@@ -163,6 +163,18 @@ export default function EnterpriseOnboarding() {
 
   const checkoutCancelled = new URLSearchParams(window.location.search).get("checkout") === "cancelled";
 
+  // Coming straight from "Create enterprise": the plan was chosen on the sign-up
+  // form, so open Paddle checkout as soon as it's ready. If it can't open (not
+  // configured, price missing), this page stays with the reason and the plans.
+  const autoStart = new URLSearchParams(window.location.search).get("checkout") === "start";
+  const [autoStarted, setAutoStarted] = useState(false);
+  useEffect(() => {
+    if (!autoStart || autoStarted || loading || !onboarding) return;
+    setAutoStarted(true);
+    window.history.replaceState(null, "", "/onboarding");
+    if (checkoutReady) choosePlan();
+  }, [autoStart, autoStarted, loading, onboarding, checkoutReady]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <main className="relative min-h-screen overflow-y-auto bg-slate-50 px-4 py-10 text-slate-900 dark:bg-slate-950 dark:text-slate-100 sm:px-8">
       <div className="mx-auto max-w-6xl">
@@ -186,9 +198,9 @@ export default function EnterpriseOnboarding() {
         ) : (
           <>
             <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-              <h1 className="text-2xl font-semibold">Checkout: choose your plan</h1>
+              <h1 className="text-2xl font-semibold">{autoStart && !autoStarted ? "Opening secure checkout…" : "Checkout: confirm your plan"}</h1>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Select a plan to start your subscription. Paddle won’t charge you during the selected plan’s free trial.
+                Your email is verified and your enterprise is created. Subscribe through Paddle to open your workspace — Paddle won’t charge you during the plan’s free trial.
               </p>
               <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3 text-sm">
                 <div>

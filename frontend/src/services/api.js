@@ -132,6 +132,9 @@ async function request(path, options = {}) {
     if (response.status === 403 && json?.code === 'TRIAL_EXPIRED') {
       window.dispatchEvent(new CustomEvent('trial:expired'));
     }
+    if (response.status === 403 && json?.code === 'SUBSCRIPTION_REQUIRED') {
+      window.dispatchEvent(new CustomEvent('subscription:required'));
+    }
     // Prefer the API's own message; otherwise a clean status-based message
     // (never surface a raw HTML body).
     const message = (isJson && (json?.message ?? json?.error)) || friendlyError(response.status);

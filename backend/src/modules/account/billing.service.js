@@ -11,7 +11,7 @@ import { SEGMENTS, BANDS, marketFor, displayPrice, currencyForCountry } from "..
 import { provider, providerId, providerInfo, billingEnabled as providerEnabled } from "../billing/providers/index.js";
 import { INDUSTRIES } from "../crm/industries/registry.js";
 import { getUsage as getAiUsage } from "../../lib/aiQuota.js";
-import { trialDurationDays } from "../billing/trial.config.js";
+import { trialDurationDays, accessBlockReason } from "../billing/trial.config.js";
 
 // PAID mode when the active payment provider is configured; FREE early-access
 // mode when it isn't — choosing a plan then activates immediately. Which
@@ -136,10 +136,14 @@ export const getBilling = async (tenantId) => {
     networkProfile: tenant.networkProfile || "office",
     entitlements: entitlementsFor(planId, customSolutions),
     ai: await getAiUsage(tenantId),
+    // subscription_required: a new enterprise that hasn't finished Paddle
+    // checkout yet — the workspace stays closed until it does.
     status: !BILLING_ENABLED() || tenant.providerPlanId === planId
       ? "active"
       : tenant.trialEndsAt
-        ? new Date(tenant.trialEndsAt) > new Date() ? "trialing" : "expired"
+        ? accessBlockReason(tenant) === "SUBSCRIPTION_REQUIRED"
+          ? "subscription_required"
+          : new Date(tenant.trialEndsAt) > new Date() ? "trialing" : "expired"
         : "none",
     planConfirmed: !BILLING_ENABLED() || tenant.providerPlanId === planId,
     trialEndsAt: tenant.trialEndsAt,

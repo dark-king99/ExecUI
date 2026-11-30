@@ -46,8 +46,24 @@ export function hasPaddleTrialPeriod(period, planId = "starter") {
   return period?.interval === expected.interval && period?.frequency === expected.frequency;
 }
 
+/**
+ * May this tenant use the workspace?
+ *
+ * A new enterprise subscribes through Paddle checkout before entering — the
+ * free trial runs inside that subscription, so nothing is charged today, but
+ * the workspace opens only once Paddle has confirmed it.
+ *   - no trialEndsAt: created before billing was switched on → keeps access
+ *   - providerPlanId === plan: Paddle confirmed the current plan (trialing or paid)
+ *   - an existing subscriber changing plan keeps access until the trial ends
+ */
 export function hasPlanAccess(tenant, now = new Date()) {
   if (!tenant.trialEndsAt) return true;
-  if (new Date(tenant.trialEndsAt) > now) return true;
-  return tenant.providerPlanId === tenant.plan;
+  if (tenant.providerPlanId && tenant.providerPlanId === tenant.plan) return true;
+  return !!tenant.providerSubscriptionId && new Date(tenant.trialEndsAt) > now;
+}
+
+/** Why access is closed: no subscription yet, or the trial/plan lapsed. */
+export function accessBlockReason(tenant, now = new Date()) {
+  if (hasPlanAccess(tenant, now)) return null;
+  return !tenant.providerSubscriptionId && new Date(tenant.trialEndsAt) > now ? "SUBSCRIPTION_REQUIRED" : "TRIAL_EXPIRED";
 }

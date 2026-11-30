@@ -106,6 +106,21 @@ test("enterprise sign-up end to end", { skip: !HAS_DB && "DATABASE_URL not set" 
     assert.ok(await bcrypt.compare("correct horse 9", u.passwordHash), "the password chosen at sign-up works");
     assert.equal(await tenants(company), 1);
 
+    // The workspace stays closed until Paddle confirms the subscription; Billing stays open.
+    const { billingEnabled } = await import("../src/modules/billing/providers/index.js");
+    const authed = (path) => original(`http://127.0.0.1:${server.address().port}/api${path}`, { headers: { Authorization: `Bearer ${ok.data.token}` } });
+    if (billingEnabled()) {
+      const blocked = await authed("/notifications");
+      assert.equal(blocked.status, 403);
+      assert.equal((await blocked.json()).code, "SUBSCRIPTION_REQUIRED");
+      const bill = await authed("/account/billing");
+      assert.equal(bill.status, 200);
+      assert.equal((await bill.json()).status, "subscription_required");
+      // Paddle's subscription.created (trialing) webhook sets these.
+      await runUnscoped(() => prisma.tenant.update({ where: { id: u.tenantId }, data: { providerPlanId: "starter", plan: "starter", providerSubscriptionId: `sub_${stamp}` } }));
+      assert.equal((await authed("/notifications")).status, 200, "the workspace opens once Paddle confirms");
+    }
+
     assert.equal((await post("/signup/verify", { email: addr("ann"), code })).status, 410, "a code works once");
     assert.equal((await post("/signup", { company: "Again", email: addr("ANN"), password: "correct horse 9" })).status, 409, "the address is taken (any case)");
   });

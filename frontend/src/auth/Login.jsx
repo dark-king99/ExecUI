@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
-  ArrowRight, BarChart3, Network, Users,
+  ArrowLeft, ArrowRight, BarChart3, Network, Users,
   Megaphone, AlertCircle, Loader2, Eye, EyeOff, Shield, KeyRound, Sun, Moon,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -9,6 +9,7 @@ import { track } from "../lib/analytics";
 import ExecUIBackground from "../components/ExecUIBackground";
 import AnimatedLogo from "../components/AnimatedLogo";
 import { ENTERPRISE_ONBOARDING_KEY } from "./EnterpriseOnboarding";
+import { PLANS } from "../lib/plans";
 
 // ─── Brand panel data ────────────────────────────────────────────────────────
 const features = [
@@ -118,10 +119,18 @@ function InputField({ label, type = "text", value, onChange, onKeyDown, placehol
   );
 }
 
-export default function Login({ onLogin }) {
+export default function Login({ onLogin, initialMode = "signin" }) {
   const navigate = useNavigate();
   const [theme, toggleTheme] = useTheme();
-  const [mode, setMode] = useState("signin");
+  const [mode, setMode] = useState(initialMode);
+  // The plan the new enterprise subscribes to (pre-selected from Home's plan
+  // cards via ?plan=). Checkout opens with it right after the email is verified.
+  const [plan, setPlan] = useState(() => {
+    const p = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("plan") : null;
+    return PLANS.some((x) => x.id === p) ? p : "starter";
+  });
+  const [billingInterval, setBillingInterval] = useState("month");
+  const [networkProfile, setNetworkProfile] = useState("office");
 
   // shared form fields
   const [email, setEmail] = useState("");
@@ -200,10 +209,15 @@ export default function Login({ onLogin }) {
           user: res.user,
           enterpriseCode: res.enterpriseCode ?? res.user?.enterpriseCode,
           employeeId: res.user?.employeeId,
+          selectedPlan: plan,
+          billingInterval,
+          networkProfile: PLANS.find((p) => p.id === plan)?.network ? networkProfile : "office",
         };
         setToken(res.token);
         sessionStorage.setItem(ENTERPRISE_ONBOARDING_KEY, JSON.stringify(onboarding));
-        navigate("/onboarding", { replace: true });
+        // Straight to Paddle checkout for the chosen plan. The workspace opens
+        // after Paddle confirms the subscription (the trial means $0 today).
+        navigate("/onboarding?checkout=start", { replace: true });
       } else {
         if (!enterpriseCode.trim() || !employeeId.trim() || !email.trim() || !password.trim()) {
           return setApiError("Enterprise code, employee ID, email and password are required.");
@@ -272,6 +286,14 @@ export default function Login({ onLogin }) {
       <div className="pointer-events-none fixed inset-0 z-0">
         <ExecUIBackground showModules={false} />
       </div>
+
+      {/* Back to the Home page */}
+      <button
+        onClick={() => navigate("/", { replace: false })}
+        className="fixed left-5 top-5 z-50 flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/70 px-3 py-2 text-xs font-medium text-slate-600 backdrop-blur transition hover:text-slate-900 dark:border-slate-700/60 dark:bg-slate-800/60 dark:text-slate-300 dark:hover:text-white"
+      >
+        <ArrowLeft size={14} /> Home
+      </button>
 
       {/* Theme toggle */}
       <button
@@ -370,6 +392,29 @@ export default function Login({ onLogin }) {
                     <InputField label="First name" value={firstName} onChange={(e) => setFirstName(e.target.value)} onKeyDown={handleKeyDown} placeholder="Jane" />
                     <InputField label="Last name" value={lastName} onChange={(e) => setLastName(e.target.value)} onKeyDown={handleKeyDown} placeholder="Doe" />
                   </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-xs font-medium text-slate-600 dark:text-slate-400">Plan</label>
+                    <div className="grid grid-cols-[1fr_auto] gap-2">
+                      <select value={plan} onChange={(e) => setPlan(e.target.value)}
+                        className="w-full bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-lg px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30">
+                        {PLANS.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.tagline}</option>)}
+                      </select>
+                      <div className="inline-flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700/60" aria-label="Billing interval">
+                        {[["month", "Monthly"], ["year", "Yearly"]].map(([v, l]) => (
+                          <button key={v} type="button" onClick={() => setBillingInterval(v)} aria-pressed={billingInterval === v}
+                            className={`rounded-md px-2.5 text-xs font-medium ${billingInterval === v ? "bg-teal-600 text-white" : "text-slate-500 dark:text-slate-400"}`}>{l}</button>
+                        ))}
+                      </div>
+                    </div>
+                    {PLANS.find((p) => p.id === plan)?.network && (
+                      <div className="flex gap-3 text-xs text-slate-600 dark:text-slate-400">
+                        {[["office", "Office network"], ["datacenter", "Datacenter network"]].map(([v, l]) => (
+                          <label key={v} className="flex items-center gap-1.5"><input type="radio" name="networkProfile" checked={networkProfile === v} onChange={() => setNetworkProfile(v)} /> {l}</label>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500">Free trial first — Paddle checkout won't charge you today. You can change plan later in Billing.</p>
+                  </div>
                 </>
               )}
 
@@ -411,7 +456,7 @@ export default function Login({ onLogin }) {
               <span className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-white/25 blur-md -translate-x-full transition-transform duration-700 ease-out group-hover:translate-x-[400%]" />
               {submitting ? <Loader2 size={16} className="animate-spin" /> : (
                 <>
-                  {mode === "signin" ? (mfaStep ? "Verify code" : "Sign in") : mode === "enterprise" ? (verify ? "Verify email & create enterprise" : "Continue — verify email") : "Activate account"}
+                  {mode === "signin" ? (mfaStep ? "Verify code" : "Sign in") : mode === "enterprise" ? (verify ? "Verify & continue to checkout" : "Create enterprise") : "Activate account"}
                   <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
                 </>
               )}

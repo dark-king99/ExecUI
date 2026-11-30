@@ -604,6 +604,12 @@ export default function Billing() {
           </p>
         </div>
       )}
+      {billing?.status === "subscription_required" && (
+        <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-4 text-sm text-cyan-900 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-100" role="alert">
+          <p className="font-semibold">Finish subscribing to open your workspace</p>
+          <p className="mt-1 text-cyan-800 dark:text-cyan-200">Choose your plan and complete Paddle checkout. Your free trial runs inside the subscription, so nothing is charged today.</p>
+        </div>
+      )}
       {billing?.status === "expired" && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100" role="alert">
           <p className="font-semibold">Your free trial has ended</p>
