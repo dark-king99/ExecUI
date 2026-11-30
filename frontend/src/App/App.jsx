@@ -362,6 +362,19 @@ export default function App() {
     return () => window.removeEventListener("trial:expired", handleTrialExpired);
   }, [navigate]);
 
+  // The enterprise hasn't finished Paddle checkout: admins are taken to Billing
+  // to subscribe (the workspace opens once Paddle confirms). Other members can't
+  // subscribe for the organization, so they just see the API's explanation.
+  useEffect(() => {
+    function handleSubscriptionRequired() {
+      if (isAdminRole(user?.role) && !window.location.pathname.startsWith("/account/billing")) {
+        navigate("/account/billing?onboarding=1", { replace: true });
+      }
+    }
+    window.addEventListener("subscription:required", handleSubscriptionRequired);
+    return () => window.removeEventListener("subscription:required", handleSubscriptionRequired);
+  }, [navigate, user?.role]);
+
   // The IdP redirects here after SSO — it must render before the login gate,
   // because the whole point is that there is no session yet.
   if (typeof window !== "undefined" && window.location.pathname === "/sso/callback") {
@@ -423,7 +436,15 @@ export default function App() {
     );
   }
 
-  if (!user) return <Login onLogin={setUser} />;
+  // Logged out: the Home page comes first. "Get started" leads to /signup
+  // (create an enterprise); everything else asks the visitor to sign in.
+  if (!user) {
+    const path = typeof window !== "undefined" ? window.location.pathname : "/";
+    if (path === "/" || path === "/home") {
+      return <PageSuspense><HomeView /></PageSuspense>;
+    }
+    return <Login onLogin={setUser} initialMode={path === "/signup" ? "enterprise" : "signin"} />;
+  }
 
   return (
     <UserProvider user={user} setUser={setUser} effectiveRole={roleToUse}>

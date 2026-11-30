@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { TRIAL_DURATION_DAYS, hasPaddleTrialPeriod, hasPlanAccess, trialDurationDays, trialEndsAtFrom, trialPeriodDays } from "../src/modules/billing/trial.config.js";
+import { TRIAL_DURATION_DAYS, accessBlockReason, hasPaddleTrialPeriod, hasPlanAccess, trialDurationDays, trialEndsAtFrom, trialPeriodDays } from "../src/modules/billing/trial.config.js";
 
 test("trial access lasts 14 days", () => {
   const startedAt = new Date("2026-10-21T12:00:00.000Z");
@@ -26,10 +26,22 @@ test("existing tenants without trial metadata retain access", () => {
   assert.equal(hasPlanAccess({ plan: "executive", providerPlanId: null, trialEndsAt: null }), true);
 });
 
-test("trial access is available up to but not at the expiry instant", () => {
+test("a new enterprise needs a Paddle subscription before the workspace opens", () => {
   const ends = new Date("2026-11-04T12:00:00.000Z");
-  assert.equal(hasPlanAccess({ plan: "starter", providerPlanId: null, trialEndsAt: ends }, new Date(ends.getTime() - 1)), true);
-  assert.equal(hasPlanAccess({ plan: "starter", providerPlanId: null, trialEndsAt: ends }, ends), false);
+  const early = new Date(ends.getTime() - 86_400_000);
+  const fresh = { plan: "starter", providerPlanId: null, providerSubscriptionId: null, trialEndsAt: ends };
+  assert.equal(hasPlanAccess(fresh, early), false, "inside the trial window but checkout not finished");
+  assert.equal(accessBlockReason(fresh, early), "SUBSCRIPTION_REQUIRED");
+  // Paddle confirmed the subscription (trialing): $0 today, workspace open.
+  assert.equal(hasPlanAccess({ ...fresh, providerPlanId: "starter", providerSubscriptionId: "sub_1" }, early), true);
+});
+
+test("a subscriber changing plan keeps access up to but not at the trial's end", () => {
+  const ends = new Date("2026-11-04T12:00:00.000Z");
+  const tenant = { plan: "premium", providerPlanId: "starter", providerSubscriptionId: "sub_1", trialEndsAt: ends };
+  assert.equal(hasPlanAccess(tenant, new Date(ends.getTime() - 1)), true);
+  assert.equal(hasPlanAccess(tenant, ends), false);
+  assert.equal(accessBlockReason(tenant, ends), "TRIAL_EXPIRED");
 });
 
 test("confirmed plans remain accessible after trial expiry", () => {

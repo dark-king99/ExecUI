@@ -13,6 +13,7 @@ import ExecUIBackground from "../components/ExecUIBackground";
 import AnimatedLogo from "../components/AnimatedLogo";
 import Footer from "../components/Footer";
 import IndustrySelect from "../components/IndustrySelect";
+import { useUser } from "../context/UserContext";
 import { PLANS, CRM_SOLUTIONS, MKT_SOLUTIONS, SERVICES_SOLUTIONS } from "../lib/plans";
 import { SOLUTIONS as NET_SOLUTIONS } from "./network/solutions.config";
 import { SOLUTIONS as ANA_SOLUTIONS } from "./analytics/solutions.config";
@@ -300,7 +301,12 @@ export default function HomeView() {
   const [email, setEmail] = useState("");
   const [scrolled, setScrolled] = useState(false);
   const [suite, setSuite] = useState(0);
-  const goToSystem = () => navigate("/overview");
+  // Visitors (not signed in) are sent to create their enterprise; signed-in
+  // people go to their workspace.
+  const { user } = useUser();
+  const signedIn = !!user?.token;
+  const goToSystem = () => navigate(signedIn ? "/overview" : "/signup");
+  const choosePlan = (planId) => navigate(signedIn ? "/account/billing" : `/signup?plan=${encodeURIComponent(planId)}`);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 16);
@@ -319,12 +325,14 @@ export default function HomeView() {
   const pickSuite = (i) => { pinned.current = Date.now(); setSuite(i); };
   const active = SUITES[suite];
 
-  const navLinks = [
-    { label: "Overview",  to: "/overview" },
-    { label: "Services",  to: "/services" },
-    { label: "Analytics", to: "/analytics" },
-    { label: "Access",   to: "/account/billing" },
-  ];
+  const navLinks = signedIn
+    ? [
+        { label: "Overview",  to: "/overview" },
+        { label: "Services",  to: "/services" },
+        { label: "Analytics", to: "/analytics" },
+        { label: "Access",   to: "/account/billing" },
+      ]
+    : [{ label: "Sign in", to: "/login" }];
 
   const cardBase =
     "rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.03] dark:shadow-none";
@@ -375,7 +383,7 @@ export default function HomeView() {
       <div className="relative z-10 mx-auto max-w-7xl px-6 pb-24">
         {/* Reminder for admins who haven't picked an industry yet (plan-gated). */}
         <div className="mx-auto max-w-2xl pt-6">
-          <IndustrySelect variant="banner" promptOnly />
+          {signedIn && <IndustrySelect variant="banner" promptOnly />}
         </div>
 
         {/* ── Hero ──────────────────────────────────────────────────────── */}
@@ -587,7 +595,7 @@ export default function HomeView() {
               return (
                 <Item key={p.id} className="h-full">
                   <Motion.button
-                    onClick={() => navigate("/account/billing")}
+                    onClick={() => choosePlan(p.id)}
                     whileHover={{ y: -6 }}
                     transition={{ type: "spring", stiffness: 300, damping: 22 }}
                     className={`relative h-full w-full overflow-hidden p-6 text-left ${cardBase} !rounded-2xl ${
@@ -600,7 +608,7 @@ export default function HomeView() {
                         <Icon size={15} className="text-indigo-500" /> {p.name}
                       </span>
                       <p className="mt-3 text-sm font-semibold tracking-tight text-indigo-600 dark:text-indigo-400">
-                        View localized pricing <ArrowRight size={14} className="inline" />
+                        {signedIn ? "View localized pricing" : "Start free trial"} <ArrowRight size={14} className="inline" />
                       </p>
                       <p className="mt-2 min-h-[38px] text-xs leading-relaxed text-slate-500 dark:text-slate-400">{p.tagline}</p>
                       <ul className="mt-4 space-y-1.5">
@@ -632,7 +640,7 @@ export default function HomeView() {
           </Stagger>
           <FadeUp delay={0.15} className="mt-4">
             <button
-              onClick={() => navigate("/account/billing")}
+              onClick={() => (signedIn ? navigate("/account/billing") : goToSystem())}
               className={`group flex w-full items-center justify-between p-5 text-left transition hover:border-indigo-300 ${cardBase} !rounded-2xl`}
             >
               <div>
