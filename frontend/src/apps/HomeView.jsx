@@ -19,82 +19,86 @@ import { SOLUTIONS as NET_SOLUTIONS } from "./network/solutions.config";
 import { SOLUTIONS as ANA_SOLUTIONS } from "./analytics/solutions.config";
 
 // ── Animated hero title ───────────────────────────────────────────────────────
-// Line 1 drops in letter by letter. Line 2 is one piece of text with a single
-// gradient (per-letter gradients sliced it into stripes), so it reveals as a
-// clean left-to-right wipe once line 1 has landed, then glides with a slow
-// sheen. After a 10s hold both lines leave and the loop starts again.
-const LINE_1 = "One Platform to Operate";
-const LINE_2 = "Your Entire Enterprise";
-const LINE_1_CLASS = "bg-gradient-to-br from-slate-900 via-slate-800 to-slate-500 bg-clip-text text-transparent dark:from-white dark:via-white dark:to-slate-300";
-const LINE_2_CLASS = "text-sheen bg-gradient-to-r from-cyan-500 via-teal-400 to-sky-500 bg-clip-text text-transparent";
+// Set in Cinzel Decorative. The first line drops in letter by letter; after a
+// 10s hold its two halves fly off to opposite sides and fade, then it loops.
+// The second line is still — a calm anchor under the moving first line.
+const TITLE_LINES = [
+  { text: "One Platform to Operate", animated: true, className: "font-bold bg-gradient-to-br from-slate-900 via-slate-800 to-slate-500 bg-clip-text text-transparent dark:from-white dark:via-white dark:to-slate-400" },
+  { text: "Your Entire Enterprise", animated: false, className: "font-normal bg-gradient-to-r from-cyan-600 via-teal-500 to-sky-500 bg-clip-text text-transparent dark:from-cyan-400 dark:via-teal-300 dark:to-sky-400" },
+];
 
 function HeroTitle() {
   const reduce = useReducedMotion();
-  const h1Class = "font-display text-4xl font-extrabold leading-[1.08] tracking-[-0.03em] sm:text-5xl lg:text-[4.25rem]";
+  const h1Class = "font-display text-3xl leading-[1.15] tracking-normal sm:text-5xl lg:text-[3.75rem]";
 
   // Respect reduced-motion: render the title statically.
   if (reduce) {
     return (
       <h1 className={h1Class}>
-        <span className="block pb-1"><span className={LINE_1_CLASS}>{LINE_1}</span></span>
-        <span className="block pb-2"><span className={LINE_2_CLASS}>{LINE_2}</span></span>
+        {TITLE_LINES.map((l) => (
+          <span key={l.text} className="block pb-1"><span className={l.className}>{l.text}</span></span>
+        ))}
       </h1>
     );
   }
 
-  // Timeline (seconds), shared by both lines so they stay in sync every loop.
-  const stagger = 0.06, dropDur = 0.55, revealDur = 1.1, hold = 10, exitStagger = 0.035, exitDur = 0.7, endPad = 0.6;
-  const letters = LINE_1.replace(/ /g, "").length;
-  const line1In = (letters - 1) * stagger + dropDur;      // line 1 has landed
-  const line2In = line1In + revealDur;                     // line 2 fully revealed
-  const holdEnd = line2In + hold;                          // both start leaving
-  const T = holdEnd + (letters - 1) * exitStagger + exitDur + endPad;
-  const loop = { duration: T, repeat: Infinity, repeatType: "loop" };
+  // Timeline (seconds) — a single looped keyframe per letter keeps every letter
+  // in sync. Stagger is baked into each letter's keyframe `times`, so the drop-in
+  // and fly-out both cascade one letter at a time.
+  const stagger = 0.08, dropDur = 0.55, hold = 10, exitStagger = 0.05, exitDur = 0.8, endPad = 0.6;
+  const totalLetters = TITLE_LINES.filter((l) => l.animated).reduce((n, l) => n + l.text.replace(/ /g, "").length, 0);
+  const dropInTotal = (totalLetters - 1) * stagger + dropDur;
+  const holdEnd = dropInTotal + hold;                                   // letters sit until here
+  const T = holdEnd + (totalLetters - 1) * exitStagger + exitDur + endPad;
 
-  let li = -1;
+  let gi = -1; // global letter index (drop-in order, across both lines)
   return (
-    <h1 className={h1Class} aria-label={`${LINE_1} ${LINE_2}`}>
-      <span className="block pb-1" aria-hidden="true">
-        {[...LINE_1].map((ch, ci) => {
-          if (ch === " ") return <span key={ci} className="inline-block">{" "}</span>;
-          li += 1;
-          const ds = li * stagger;
-          const es = holdEnd + li * exitStagger;
+    <h1 className={h1Class} aria-label={TITLE_LINES.map((l) => l.text).join(" ")}>
+      {TITLE_LINES.map((line) => {
+        const chars = [...line.text];
+        const letterCount = line.text.replace(/ /g, "").length;
+        let local = -1; // per-line letter index (drives the left/right split)
+        if (!line.animated) {
           return (
-            <Motion.span
-              key={ci}
-              className={`inline-block will-change-transform ${LINE_1_CLASS}`}
-              animate={{ y: ["-120%", "-120%", "0%", "0%", "0%", "-40%", "-40%"], opacity: [0, 0, 1, 1, 1, 0, 0] }}
-              transition={{
-                ...loop,
-                times: [0, ds / T, (ds + dropDur) / T, holdEnd / T, es / T, (es + exitDur) / T, 1],
-                // wait · drop (soft overshoot) · sit · sit · lift-and-fade · gone
-                ease: ["linear", [0.34, 1.2, 0.5, 1], "linear", "linear", [0.5, 0, 0.75, 0], "linear"],
-              }}
-            >
-              {ch}
-            </Motion.span>
+            <span key={line.text} className="block pb-2" aria-hidden="true">
+              <span className={line.className}>{line.text}</span>
+            </span>
           );
-        })}
-      </span>
-      <span className="block pb-2" aria-hidden="true">
-        <Motion.span
-          className={`inline-block will-change-[clip-path,filter] ${LINE_2_CLASS}`}
-          animate={{
-            clipPath: ["inset(0 100% 0 0)", "inset(0 100% 0 0)", "inset(0 0% 0 0)", "inset(0 0% 0 0)", "inset(0 0% 0 0)", "inset(0 0% 0 0)"],
-            filter: ["blur(8px)", "blur(8px)", "blur(0px)", "blur(0px)", "blur(6px)", "blur(6px)"],
-            opacity: [0, 0, 1, 1, 0, 0],
-            y: ["0%", "0%", "0%", "0%", "18%", "18%"],
-          }}
-          transition={{
-            ...loop,
-            times: [0, line1In / T, line2In / T, holdEnd / T, (holdEnd + exitDur) / T, 1],
-            ease: ["linear", [0.22, 1, 0.36, 1], "linear", [0.5, 0, 0.75, 0], "linear"],
-          }}
-        >
-          {LINE_2}
-        </Motion.span>
-      </span>
+        }
+        return (
+          <span key={line.text} className="block pb-1" aria-hidden="true">
+            {chars.map((ch, ci) => {
+              if (ch === " ") return <span key={ci} className="inline-block">{" "}</span>;
+              gi += 1; local += 1;
+              const ds = gi * stagger;                    // this letter's drop start
+              const es = holdEnd + gi * exitStagger;      // this letter's exit start
+              const dir = local < letterCount / 2 ? -1 : 1; // left half → left, right half → right
+              const times = [0, ds / T, (ds + dropDur) / T, holdEnd / T, es / T, (es + exitDur) / T, 1];
+              return (
+                <Motion.span
+                  key={ci}
+                  className={`inline-block will-change-transform ${line.className}`}
+                  animate={{
+                    y: ["-240%", "-240%", "0%", "0%", "0%", "0%", "0%"],
+                    x: ["0vw", "0vw", "0vw", "0vw", "0vw", `${dir * 75}vw`, `${dir * 75}vw`],
+                    opacity: [0, 0, 1, 1, 1, 0, 0],
+                  }}
+                  transition={{
+                    duration: T,
+                    times,
+                    // hold-above · drop (soft overshoot) · sit · sit · fly-out (accelerate) · off
+                    ease: ["linear", [0.34, 1.15, 0.5, 1], "linear", "linear", [0.5, 0, 0.75, 0], "linear"],
+                    repeat: Infinity,
+                    repeatType: "loop",
+                  }}
+                >
+                  {ch}
+                </Motion.span>
+              );
+            })}
+          </span>
+        );
+      })}
     </h1>
   );
 }
