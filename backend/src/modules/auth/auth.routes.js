@@ -7,6 +7,7 @@ import { authRateLimit, rateLimit } from "../../middleware/ratelimit.middleware.
 import { loginSchema, enterpriseSignupSchema, employeeSignupSchema, signupVerifySchema, signupResendSchema } from "./auth.schema.js";
 import ssoRoutes from "../sso/sso.routes.js";
 import prisma from "../../config/database.js";
+import { createHandoff, redeemHandoff } from "./handoff.service.js";
 
 const router = express.Router();
 
@@ -25,6 +26,17 @@ router.post("/register-enterprise", signupLimit, validate(enterpriseSignupSchema
 router.post("/signup", signupLimit, validate(enterpriseSignupSchema), registerEnterprise);
 router.post("/signup/verify", rateLimit({ windowMs: 60_000, max: 10 }), validate(signupVerifySchema), verifyEnterpriseSignup);
 router.post("/signup/resend", rateLimit({ windowMs: 60_000, max: 3 }), validate(signupResendSchema), resendSignupCode);
+
+// Cross-domain hand-off (executiveui.com → app.executiveui.com): the signed-in
+// site asks for a one-time code; the workspace domain trades it for a session.
+router.post("/handoff", authenticate, async (req, res) => {
+  try { res.json(await createHandoff({ userId: req.user.userId, tenantId: req.user.tenantId })); }
+  catch (e) { res.status(e.status ?? 500).json({ message: e.message }); }
+});
+router.post("/handoff/redeem", rateLimit({ windowMs: 60_000, max: 10 }), async (req, res) => {
+  try { res.json(await redeemHandoff(req.body?.code, { ipAddress: req.ip, userAgent: req.get("user-agent") })); }
+  catch (e) { res.status(e.status ?? 500).json({ message: e.message }); }
+});
 
 // Employee completes signup ("join enterprise") against an admin-issued ID
 router.post("/employee-signup", signupLimit, validate(employeeSignupSchema), employeeSignup);

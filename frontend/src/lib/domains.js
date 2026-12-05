@@ -1,0 +1,41 @@
+/**
+ * Two-domain deployment.
+ *
+ *   VITE_SITE_ORIGIN=https://executiveui.com       Home page + enterprise sign-up
+ *   VITE_APP_ORIGIN=https://app.executiveui.com    sign-in, checkout, the workspace
+ *
+ * The same build serves both hostnames and decides what to show from the one
+ * it's on. When the two aren't set (local development, single-domain hosting)
+ * everything runs on one origin, exactly as before.
+ *
+ * Browsers keep sessions per domain, so moving a signed-in person from the site
+ * to the app goes through a one-time hand-off code (see /auth/handoff).
+ */
+const clean = (v) => (v ? String(v).trim().replace(/\/+$/, "") : "");
+const SITE = clean(import.meta.env.VITE_SITE_ORIGIN);
+const APP = clean(import.meta.env.VITE_APP_ORIGIN);
+
+export const splitDomains = !!(SITE && APP && SITE !== APP);
+
+const hostOf = (origin) => { try { return new URL(origin).host; } catch { return ""; } };
+const siteHosts = splitDomains ? [hostOf(SITE), `www.${hostOf(SITE)}`] : [];
+
+/** "site" (executiveui.com), "app" (app.executiveui.com) or "single". */
+export function domainArea() {
+  if (!splitDomains || typeof window === "undefined") return "single";
+  const host = window.location.host;
+  if (siteHosts.includes(host)) return "site";
+  return "app";
+}
+
+/** Paths the marketing site serves itself; everything else belongs to the app. */
+export const SITE_PATHS = ["/", "/home", "/signup", "/privacy", "/refunds", "/terms", "/acceptable-use", "/security"];
+
+/** Absolute URL on the workspace domain (or a plain path on a single domain). */
+export const appUrl = (path = "/") => (splitDomains ? `${APP}${path}` : path);
+/** Absolute URL on the marketing site (or a plain path on a single domain). */
+export const siteUrl = (path = "/") => (splitDomains ? `${SITE}${path}` : path);
+
+/** Only same-app relative paths may be used as a post-sign-in destination. */
+export const safeNext = (next, fallback = "/home") =>
+  typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : fallback;

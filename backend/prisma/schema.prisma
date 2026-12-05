@@ -163,6 +163,7 @@ model Tenant {
   marketingIngestRuns     MarketingIngestRun[]
   marketingAssets         MarketingAsset[]
   marketingAssetVersions  MarketingAssetVersion[]
+  sessionHandoffs         SessionHandoff[]
 }
 
 // Per-tenant configuration, one row per key.
@@ -3030,6 +3031,25 @@ model SignupVerification {
   expiresAt    DateTime
   ip           String?
   createdAt    DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+// Carries a signed-in person from the marketing site (executiveui.com) to the
+// workspace (app.executiveui.com). Browsers keep sessions per domain, so the
+// site asks for a one-time code, sends the browser to the app with it, and the
+// app trades it for a session. Only a hash is stored; it lives 60 seconds and
+// works once.
+model SessionHandoff {
+  id        String    @id @default(uuid())
+  codeHash  String    @unique
+  userId    String
+  tenantId  String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([expiresAt])
 }
