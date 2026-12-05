@@ -23,7 +23,7 @@ import { SOLUTIONS as ANA_SOLUTIONS } from "./analytics/solutions.config";
 // 10s hold its two halves fly off to opposite sides and fade, then it loops.
 // The second line is still — a calm anchor under the moving first line.
 const TITLE_LINES = [
-  { text: "One Platform to Operate", animated: true, className: "font-bold bg-gradient-to-br from-slate-900 via-slate-800 to-slate-500 bg-clip-text text-transparent dark:from-white dark:via-white dark:to-slate-400" },
+  { text: "System that Operates", animated: true, className: "font-bold bg-gradient-to-br from-slate-900 via-slate-800 to-slate-500 bg-clip-text text-transparent dark:from-white dark:via-white dark:to-slate-400" },
   { text: "Your Entire Enterprise", animated: false, className: "font-normal bg-gradient-to-r from-cyan-600 via-teal-500 to-sky-500 bg-clip-text text-transparent dark:from-cyan-400 dark:via-teal-300 dark:to-sky-400" },
 ];
 
