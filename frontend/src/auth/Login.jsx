@@ -4,12 +4,13 @@ import {
   Megaphone, AlertCircle, Loader2, Eye, EyeOff, Shield, KeyRound, Sun, Moon,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { auth, sso, setToken } from "../services/api";
+import { auth, sso, setToken, clearToken } from "../services/api";
 import { track } from "../lib/analytics";
 import ExecUIBackground from "../components/ExecUIBackground";
 import AnimatedLogo from "../components/AnimatedLogo";
 import { ENTERPRISE_ONBOARDING_KEY } from "./EnterpriseOnboarding";
 import { PLANS } from "../lib/plans";
+import { domainArea, appUrl, siteUrl } from "../lib/domains";
 
 // ─── Brand panel data ────────────────────────────────────────────────────────
 const features = [
@@ -214,6 +215,16 @@ export default function Login({ onLogin, initialMode = "signin" }) {
           networkProfile: PLANS.find((p) => p.id === plan)?.network ? networkProfile : "office",
         };
         setToken(res.token);
+        if (domainArea() === "site") {
+          // Checkout and the workspace live on app.executiveui.com: hand the new
+          // session over with a one-time code (no token in the URL), and keep
+          // nothing signed in on the website.
+          const { code } = await auth.handoff();
+          clearToken();
+          const q = new URLSearchParams({ code, next: "/onboarding?checkout=start", plan: onboarding.selectedPlan, interval: onboarding.billingInterval, network: onboarding.networkProfile });
+          window.location.assign(appUrl(`/auth/handoff?${q}`));
+          return;
+        }
         sessionStorage.setItem(ENTERPRISE_ONBOARDING_KEY, JSON.stringify(onboarding));
         // Straight to Paddle checkout for the chosen plan. The workspace opens
         // after Paddle confirms the subscription (the trial means $0 today).
@@ -232,7 +243,15 @@ export default function Login({ onLogin, initialMode = "signin" }) {
     }
   };
 
-  const switchMode = (m) => { setMode(m); setApiError(null); setMfaStep(false); setMfaCode(""); setVerify(null); setVerifyCode(""); setVerifyNote(null); };
+  const switchMode = (m) => {
+    // On the website only enterprise sign-up lives here; signing in and joining
+    // an enterprise happen on the workspace domain.
+    if (domainArea() === "site" && m !== "enterprise") {
+      window.location.assign(appUrl(m === "employee" ? "/login?mode=employee" : "/login"));
+      return;
+    }
+    setMode(m); setApiError(null); setMfaStep(false); setMfaCode(""); setVerify(null); setVerifyCode(""); setVerifyNote(null);
+  };
   const resendSignup = async () => {
     setApiError(null); setVerifyNote(null);
     try {
@@ -289,7 +308,7 @@ export default function Login({ onLogin, initialMode = "signin" }) {
 
       {/* Back to the Home page */}
       <button
-        onClick={() => navigate("/", { replace: false })}
+        onClick={() => (domainArea() === "app" ? window.location.assign(siteUrl("/")) : navigate("/"))}
         className="fixed left-5 top-5 z-50 flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/70 px-3 py-2 text-xs font-medium text-slate-600 backdrop-blur transition hover:text-slate-900 dark:border-slate-700/60 dark:bg-slate-800/60 dark:text-slate-300 dark:hover:text-white"
       >
         <ArrowLeft size={14} /> Home

@@ -264,6 +264,10 @@ export const auth = {
   signup:         (data)        => post('/auth/signup', data),
   verifySignup:   (email, code) => post('/auth/signup/verify', { email, code }),
   resendSignupCode: (email)     => post('/auth/signup/resend', { email }),
+  // Cross-domain sign-in: the website asks for a one-time code; the workspace
+  // domain redeems it for its own session.
+  handoff:        ()            => post('/auth/handoff', {}),
+  redeemHandoff:  (code)        => post('/auth/handoff/redeem', { code }),
   employeeSignup: (data)        => post('/auth/employee-signup', data),   // employee joins existing enterprise
   logout:         ()            => post('/auth/logout'),
   me:             ()            => get('/auth/me'),

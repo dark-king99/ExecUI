@@ -304,7 +304,7 @@ function SuiteBars({ suite }) {
 }
 
 // ── Page ───────────────────────────────────────────────────────────────────────
-export default function HomeView() {
+export default function HomeView({ visitor = false }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [scrolled, setScrolled] = useState(false);
@@ -312,7 +312,9 @@ export default function HomeView() {
   // Visitors (not signed in) are sent to create their enterprise; signed-in
   // people go to their workspace.
   const { user } = useUser();
-  const signedIn = !!user?.token;
+  // On the website (executiveui.com) everyone is a visitor: the workspace and
+  // its session live on app.executiveui.com.
+  const signedIn = !visitor && !!user?.token;
   const goToSystem = () => navigate(signedIn ? "/overview" : "/signup");
   const choosePlan = (planId) => navigate(signedIn ? "/account/billing" : `/signup?plan=${encodeURIComponent(planId)}`);
 

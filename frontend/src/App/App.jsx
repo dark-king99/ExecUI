@@ -17,6 +17,8 @@ import CommandPalette from "../components/CommandPalette";
 import Breadcrumbs from "../components/Breadcrumbs";
 import Dashboard from "../apps/services/Dashboard";
 import { isAdminRole } from "../lib/access";
+import { domainArea, SITE_PATHS, appUrl, siteUrl } from "../lib/domains";
+import HandoffLanding from "../auth/HandoffLanding";
 import { canSee } from "../lib/visibility";
 import useRewardTracking from "../hooks/useRewardTracking";
 import { clearQueryCache } from "../hooks/useApi";
@@ -375,6 +377,28 @@ export default function App() {
     return () => window.removeEventListener("subscription:required", handleSubscriptionRequired);
   }, [navigate, user?.role]);
 
+  // ── Two domains: executiveui.com (Home + sign-up) and app.executiveui.com
+  // (sign-in, checkout, workspace). Each hostname only renders its own pages
+  // and sends everything else to the other. On a single domain nothing changes.
+  const area = domainArea();
+  const here = typeof window !== "undefined" ? window.location : null;
+  if (area === "site" && here) {
+    if (!SITE_PATHS.includes(here.pathname)) {
+      window.location.replace(appUrl(`${here.pathname}${here.search}${here.hash}`));
+      return null;
+    }
+    if (here.pathname === "/" || here.pathname === "/home") return <PageSuspense><HomeView visitor /></PageSuspense>;
+    if (here.pathname === "/signup") return <Login onLogin={setUser} initialMode="enterprise" />;
+    // legal pages fall through to their branch below
+  }
+  if (area === "app" && here) {
+    if (here.pathname === "/signup") {
+      window.location.replace(siteUrl(`/signup${here.search}`));
+      return null;
+    }
+    if (here.pathname === "/auth/handoff") return <HandoffLanding />;
+  }
+
   // The IdP redirects here after SSO — it must render before the login gate,
   // because the whole point is that there is no session yet.
   if (typeof window !== "undefined" && window.location.pathname === "/sso/callback") {
@@ -440,10 +464,13 @@ export default function App() {
   // (create an enterprise); everything else asks the visitor to sign in.
   if (!user) {
     const path = typeof window !== "undefined" ? window.location.pathname : "/";
-    if (path === "/" || path === "/home") {
+    // On the workspace domain the Home page lives on the website, so a visitor
+    // who isn't signed in gets the sign-in screen.
+    if ((path === "/" || path === "/home") && area === "single") {
       return <PageSuspense><HomeView /></PageSuspense>;
     }
-    return <Login onLogin={setUser} initialMode={path === "/signup" ? "enterprise" : "signin"} />;
+    const mode = path === "/signup" ? "enterprise" : new URLSearchParams(window.location.search).get("mode") === "employee" ? "employee" : "signin";
+    return <Login onLogin={setUser} initialMode={mode} />;
   }
 
   return (
