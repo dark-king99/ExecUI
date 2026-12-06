@@ -1,8 +1,12 @@
 /**
  * Two-domain deployment.
  *
- *   VITE_SITE_ORIGIN=https://executiveui.com       Home page + enterprise sign-up
- *   VITE_APP_ORIGIN=https://app.executiveui.com    sign-in, checkout, the workspace
+ *   VITE_SITE_ORIGIN=https://executiveui.com       Home, enterprise sign-up, Paddle checkout
+ *   VITE_APP_ORIGIN=https://app.executiveui.com    sign-in and the workspace
+ *
+ * Paddle checkout always opens on the website, so only that one domain needs
+ * Paddle approval. The workspace's Billing page sends people there to pay and
+ * Paddle brings them back.
  *
  * The same build serves both hostnames and decides what to show from the one
  * it's on. When the two aren't set (local development, single-domain hosting)
@@ -29,7 +33,9 @@ export function domainArea() {
 }
 
 /** Paths the marketing site serves itself; everything else belongs to the app. */
-export const SITE_PATHS = ["/", "/home", "/signup", "/privacy", "/refunds", "/terms", "/acceptable-use", "/security"];
+export const SITE_PATHS = ["/", "/home", "/signup", "/onboarding", "/welcome", "/checkout", "/privacy", "/refunds", "/terms", "/acceptable-use", "/security"];
+/** Website pages the workspace domain must send back to the website. */
+export const CHECKOUT_PATHS = ["/signup", "/onboarding", "/welcome", "/checkout"];
 
 /** Absolute URL on the workspace domain (or a plain path on a single domain). */
 export const appUrl = (path = "/") => (splitDomains ? `${APP}${path}` : path);

@@ -14,6 +14,7 @@ import { useUser } from "../../context/UserContext";
 import MarketCard from "./MarketCard";
 import { aiLimitFor } from "../../lib/plans";
 import { initializePaddleClient, paddleConfigurationError } from "../../lib/paddle";
+import { domainArea, siteUrl } from "../../lib/domains";
 
 const STATUS_VARIANT = {
   active: "success", trialing: "success",
@@ -446,6 +447,12 @@ export default function Billing() {
       account.billing.select({ plan, customSolutions, industry, networkProfile, billingInterval }),
     {
       onSuccess: (data) => {
+        if (data.requiresPayment && data.provider === "paddle" && data.sessionId && domainArea() === "app") {
+          // Checkout only runs on the website (the one domain approved with
+          // Paddle); it sends the browser back here when it's done.
+          window.location.assign(siteUrl(`/checkout?${new URLSearchParams({ _ptxn: data.sessionId, return: "billing" })}`));
+          return;
+        }
         if (data.requiresPayment && data.provider === "paddle" && data.sessionId) {
           if (!paddle) {
             toast({ message: paddleConfigurationError() ?? "Paddle checkout is still loading. Please try again.", type: "error" });
@@ -614,6 +621,11 @@ export default function Billing() {
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100" role="alert">
           <p className="font-semibold">Your free trial has ended</p>
           <p className="mt-1">Your account and data are safe. Choose a plan and complete checkout to restore workspace access.</p>
+        </div>
+      )}
+      {new URLSearchParams(window.location.search).get("checkout") === "success" && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-100" role="status">
+          Checkout complete. Paddle confirms the subscription in a moment — refresh this page if your plan hasn't updated yet.
         </div>
       )}
       {new URLSearchParams(window.location.search).get("onboarding") === "1" && (

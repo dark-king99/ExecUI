@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CheckCircle2, Loader2 } from "lucide-react";
-import { account, setToken } from "../../services/api";
+import { account, auth, setToken, clearToken } from "../../services/api";
+import { domainArea, appUrl } from "../../lib/domains";
 import { ENTERPRISE_ONBOARDING_KEY } from "../../auth/EnterpriseOnboarding";
 
 export default function Welcome({ onEnter }) {
@@ -30,6 +31,14 @@ export default function Welcome({ onEnter }) {
           const billing = await account.billing.get();
           if (billing.planConfirmed && billing.plan === onboarding.selectedPlan) {
             sessionStorage.removeItem(ENTERPRISE_ONBOARDING_KEY);
+            if (domainArea() === "site") {
+              // Paid up on the website; the workspace is on app.executiveui.com.
+              // Hand the session over with a one-time code, keep nothing here.
+              const { code } = await auth.handoff();
+              clearToken();
+              window.location.assign(appUrl(`/auth/handoff?${new URLSearchParams({ code, next: "/home" })}`));
+              return;
+            }
             onEnter({ ...onboarding.user, token: onboarding.token, plan: billing.plan, planSolutions: billing.customSolutions ?? [] });
             navigate("/home", { replace: true });
             return;

@@ -2,38 +2,50 @@
 
 | Domain | Serves |
 |---|---|
-| `executiveui.com` (and `www.`) | Home page, enterprise sign-up (`/signup`), legal pages |
-| `app.executiveui.com` | Sign-in (`/login`, `/login?mode=employee`), Paddle checkout (`/onboarding`, `/welcome`), the whole workspace |
+| `executiveui.com` (and `www.`) | Home page, enterprise sign-up (`/signup`), **Paddle checkout** (`/onboarding`, `/welcome`, `/checkout`), legal pages |
+| `app.executiveui.com` | Sign-in (`/login`, `/login?mode=employee`), the whole workspace |
 
-One frontend build serves both hostnames. It reads the hostname and sends any page that belongs to the other domain there.
+The same container (API and built frontend together) serves every hostname. The frontend reads the hostname and sends any page that belongs to the other domain there.
 
-## What happens at sign-up
+Paddle checkout only ever opens on the website, so the website is the **only domain Paddle needs to approve**.
 
+## Flows
+
+**New enterprise**
 1. On `executiveui.com/signup`, the person enters their details and verifies their email.
-2. The enterprise is created, and the website asks the API for a **one-time hand-off code**: 60 seconds, single use, stored only as a hash.
-3. The browser goes to `app.executiveui.com/auth/handoff?code=…`. The workspace trades the code for its own session, removes the code from the address bar, and opens Paddle checkout for the chosen plan.
-4. After Paddle confirms the subscription, the workspace opens.
+2. Paddle checkout opens on `executiveui.com`. The trial means nothing is charged today.
+3. Paddle confirms the subscription.
+4. The website asks the API for a one-time hand-off code: 60 seconds, single use, stored only as a hash. It sends the browser to `app.executiveui.com/auth/handoff?code=…`.
+5. The workspace trades the code for its own session and opens. No session token appears in a URL, and the website keeps nobody signed in.
 
-No session token appears in a URL, and the website keeps nobody signed in.
+**Changing plan from inside the workspace**
+1. Billing on `app.executiveui.com` sends the browser to `executiveui.com/checkout?_ptxn=…&return=billing`.
+2. Paddle checkout runs there.
+3. Paddle returns the person to `app.executiveui.com/account/billing?checkout=success`, or to `?checkout=cancelled`.
 
-## Configuration
+## Variables (one Railway service, one environment)
 
-**Frontend `.env` (build time):**
-```
-VITE_SITE_ORIGIN=https://executiveui.com
-VITE_APP_ORIGIN=https://app.executiveui.com
-```
-Leave both blank for a single domain. Local development works that way.
+| Variable | Value | Notes |
+|---|---|---|
+| `VITE_SITE_ORIGIN` | `https://executiveui.com` | Baked into the frontend at build time, so redeploy after changing it |
+| `VITE_APP_ORIGIN` | `https://app.executiveui.com` | Baked into the frontend at build time, so redeploy after changing it |
+| `FRONTEND_URL` | `https://app.executiveui.com` | Email links, OAuth returns, the Billing return |
+| `SITE_URL` | `https://executiveui.com` | Paddle checkout links |
 
-**Backend `.env`:**
-```
-FRONTEND_URL=https://app.executiveui.com      # email links, OAuth and checkout returns
-CORS_ORIGINS=https://executiveui.com,https://app.executiveui.com   # only if the API is on its own host
-```
+- The Dockerfile declares every `VITE_` variable as a build argument, because Railway only passes variables into a Docker build when they're declared.
+- `CORS_ORIGINS` isn't needed. The API answers on the same hostname as each page.
 
-## Outside the code
+## DNS (Railway)
 
-- **DNS:** point `executiveui.com`, `www.executiveui.com` and `app.executiveui.com` at the frontend host, with TLS certificates for all three.
-- **API routing:** route `/api` on both hostnames to the backend. Or put the API on its own host, set `VITE_API_BASE_URL` to it and fill in `CORS_ORIGINS`.
-- **Paddle:** approve `app.executiveui.com` as a checkout domain. Approve `executiveui.com` as the website domain.
-- **OAuth apps** (Google, Microsoft, Slack, Zoom and so on): redirect URLs use `FRONTEND_URL` and `APP_URL`, so register the app-domain versions.
+1. In Railway, open the service, then **Settings → Networking → Custom Domain**. Add `app.executiveui.com`, next to the `executiveui.com` and `www.executiveui.com` domains already there.
+2. Railway shows a **CNAME target** (something like `xxxx.up.railway.app`). It may also show a **TXT** record to prove you own the domain.
+3. At the company that hosts the DNS for `executiveui.com`, add:
+   - **Type** CNAME, **Name / Host** `app`, **Value** the Railway target, **TTL** automatic;
+   - the TXT record, if Railway showed one, exactly as given.
+4. If the DNS is on **Cloudflare**, set the record to **DNS only** (grey cloud) until Railway shows the domain as active and its certificate is issued. If you switch the proxy on afterwards, set Cloudflare's SSL mode to *Full*.
+5. Wait until Railway marks `app.executiveui.com` as active. That takes minutes, occasionally up to a few hours while DNS spreads. Then open `https://app.executiveui.com/login`.
+
+## Other services
+
+- **Paddle:** keep `executiveui.com` approved, and set the default payment link to `https://executiveui.com/checkout`. `app.executiveui.com` needs no approval.
+- **OAuth apps** (Google, Microsoft, Slack, Zoom): their redirect URLs use `FRONTEND_URL` and `APP_URL`, so register the app-domain versions.
