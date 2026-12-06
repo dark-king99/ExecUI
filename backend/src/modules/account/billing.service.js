@@ -19,6 +19,9 @@ import { trialDurationDays, accessBlockReason } from "../billing/trial.config.js
 // payment-provider availability varies by market.
 const BILLING_ENABLED = () => providerEnabled();
 const APP_URL = process.env.FRONTEND_URL?.replace(/\/$/, "") || "http://localhost:5173";
+// Paddle checkout runs on the website (SITE_URL, e.g. https://executiveui.com) —
+// the one domain approved with Paddle. Unset ⇒ same as the workspace.
+const SITE_URL = process.env.SITE_URL?.replace(/\/$/, "") || APP_URL;
 const PADDLE_PRICE_ENV = {
   starter: { month: "PADDLE_PRICE_STARTER_MONTH", year: "PADDLE_PRICE_STARTER_YEAR" },
   standard: { month: "PADDLE_PRICE_STANDARD_MONTH", year: "PADDLE_PRICE_STANDARD_YEAR" },
@@ -382,9 +385,9 @@ export const selectPlan = async (tenantId, {
     billingInterval,
     networkProfile: extra.networkProfile,
     metadata,
-    successUrl: `${APP_URL}/welcome`,
+    successUrl: SITE_URL === APP_URL ? `${APP_URL}/welcome` : `${APP_URL}/account/billing?checkout=success`,
     cancelUrl: `${APP_URL}/account/billing?checkout=cancelled`,
-    checkoutPageUrl: `${APP_URL}/checkout`,
+    checkoutPageUrl: `${SITE_URL}/checkout`,
   });
 
   // A provider that can't take money right now (nothing configured) activates

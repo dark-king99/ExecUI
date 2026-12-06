@@ -22,6 +22,17 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ .
 # Same-origin serving → the SPA calls /api on its own host.
 ENV VITE_API_BASE_URL=/api
+# Vite bakes these into the bundle at build time. Railway (and docker build
+# --build-arg) only pass a variable into a Docker build when it's declared here,
+# so every VITE_ setting the frontend reads is listed. Blank values are fine.
+ARG VITE_SITE_ORIGIN=""
+ARG VITE_APP_ORIGIN=""
+ARG VITE_PADDLE_ENV=""
+ARG VITE_PADDLE_CLIENT_TOKEN=""
+ARG VITE_POSTHOG_KEY=""
+ARG VITE_POSTHOG_HOST=""
+ARG VITE_ANALYTICS_CAPTURE_PII=""
+ARG VITE_WS_URL=""
 RUN npm run build
 
 # ── Stage 2: backend dependencies + Prisma client ────────────────────────────

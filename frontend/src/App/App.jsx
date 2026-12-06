@@ -17,7 +17,7 @@ import CommandPalette from "../components/CommandPalette";
 import Breadcrumbs from "../components/Breadcrumbs";
 import Dashboard from "../apps/services/Dashboard";
 import { isAdminRole } from "../lib/access";
-import { domainArea, SITE_PATHS, appUrl, siteUrl } from "../lib/domains";
+import { domainArea, SITE_PATHS, CHECKOUT_PATHS, appUrl, siteUrl } from "../lib/domains";
 import HandoffLanding from "../auth/HandoffLanding";
 import { canSee } from "../lib/visibility";
 import useRewardTracking from "../hooks/useRewardTracking";
@@ -389,11 +389,12 @@ export default function App() {
     }
     if (here.pathname === "/" || here.pathname === "/home") return <PageSuspense><HomeView visitor /></PageSuspense>;
     if (here.pathname === "/signup") return <Login onLogin={setUser} initialMode="enterprise" />;
-    // legal pages fall through to their branch below
+    // checkout (/onboarding, /welcome, /checkout) and legal pages fall through
+    // to their branches below
   }
   if (area === "app" && here) {
-    if (here.pathname === "/signup") {
-      window.location.replace(siteUrl(`/signup${here.search}`));
+    if (CHECKOUT_PATHS.includes(here.pathname)) {
+      window.location.replace(siteUrl(`${here.pathname}${here.search}`));
       return null;
     }
     if (here.pathname === "/auth/handoff") return <HandoffLanding />;

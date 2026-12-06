@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { initializePaddleClient, paddleConfigurationError } from "../../lib/paddle";
+import { appUrl } from "../../lib/domains";
 
 export default function Checkout() {
   const [loadError, setLoadError] = useState("");
   const { transactionId, fallback, setupError } = useMemo(() => {
-    const fallback = {
-      successUrl: `${window.location.origin}/welcome`,
-      cancelUrl: `${window.location.origin}/account/billing?checkout=cancelled`,
-    };
+    // Opened from the workspace's Billing page (two-domain setup): go back there.
+    const fromBilling = new URLSearchParams(window.location.search).get("return") === "billing";
+    const fallback = fromBilling
+      ? { successUrl: appUrl("/account/billing?checkout=success"), cancelUrl: appUrl("/account/billing?checkout=cancelled") }
+      : { successUrl: `${window.location.origin}/welcome`, cancelUrl: appUrl("/account/billing?checkout=cancelled") };
     const transactionId = new URLSearchParams(window.location.search).get("_ptxn");
     const setupError = (!transactionId ? "This checkout link is incomplete. Return to Billing and try again." : "")
       || paddleConfigurationError();
@@ -46,7 +48,7 @@ export default function Checkout() {
           {error || "Loading Paddle checkout…"}
         </p>
         {error && (
-          <a className="mt-5 inline-block text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400" href="/account/billing">
+          <a className="mt-5 inline-block text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400" href={appUrl("/account/billing")}>
             Return to Billing
           </a>
         )}

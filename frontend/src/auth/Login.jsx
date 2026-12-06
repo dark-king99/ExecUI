@@ -4,7 +4,7 @@ import {
   Megaphone, AlertCircle, Loader2, Eye, EyeOff, Shield, KeyRound, Sun, Moon,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { auth, sso, setToken, clearToken } from "../services/api";
+import { auth, sso, setToken } from "../services/api";
 import { track } from "../lib/analytics";
 import ExecUIBackground from "../components/ExecUIBackground";
 import AnimatedLogo from "../components/AnimatedLogo";
@@ -215,16 +215,8 @@ export default function Login({ onLogin, initialMode = "signin" }) {
           networkProfile: PLANS.find((p) => p.id === plan)?.network ? networkProfile : "office",
         };
         setToken(res.token);
-        if (domainArea() === "site") {
-          // Checkout and the workspace live on app.executiveui.com: hand the new
-          // session over with a one-time code (no token in the URL), and keep
-          // nothing signed in on the website.
-          const { code } = await auth.handoff();
-          clearToken();
-          const q = new URLSearchParams({ code, next: "/onboarding?checkout=start", plan: onboarding.selectedPlan, interval: onboarding.billingInterval, network: onboarding.networkProfile });
-          window.location.assign(appUrl(`/auth/handoff?${q}`));
-          return;
-        }
+        // Checkout stays on this domain (the website, when there are two); the
+        // hand-off to the workspace happens after Paddle confirms (Welcome).
         sessionStorage.setItem(ENTERPRISE_ONBOARDING_KEY, JSON.stringify(onboarding));
         // Straight to Paddle checkout for the chosen plan. The workspace opens
         // after Paddle confirms the subscription (the trial means $0 today).
