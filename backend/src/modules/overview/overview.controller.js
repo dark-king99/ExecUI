@@ -1,11 +1,12 @@
 import * as svc from "./overview.service.js";
+import { sendError } from "../../lib/errors.js";
 
 const tid = (req) => req.user.tenantId;
 const uid = (req) => req.user.userId;
 
 const handle = (fn) => async (req, res) => {
   try { res.json(await fn(req)); }
-  catch (err) { res.status(err.status ?? 500).json({ message: err.message }); }
+  catch (err) { sendError(res, err); }
 };
 
 export const getDashboard = handle((req) => svc.getDashboard(uid(req), tid(req)));

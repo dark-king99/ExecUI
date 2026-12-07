@@ -8,6 +8,7 @@ import { loginSchema, enterpriseSignupSchema, employeeSignupSchema, signupVerify
 import ssoRoutes from "../sso/sso.routes.js";
 import prisma from "../../config/database.js";
 import { createHandoff, redeemHandoff } from "./handoff.service.js";
+import { sendError } from "../../lib/errors.js";
 
 const router = express.Router();
 
@@ -31,11 +32,11 @@ router.post("/signup/resend", rateLimit({ windowMs: 60_000, max: 3 }), validate(
 // site asks for a one-time code; the workspace domain trades it for a session.
 router.post("/handoff", authenticate, async (req, res) => {
   try { res.json(await createHandoff({ userId: req.user.userId, tenantId: req.user.tenantId })); }
-  catch (e) { res.status(e.status ?? 500).json({ message: e.message }); }
+  catch (e) { sendError(res, e); }
 });
 router.post("/handoff/redeem", rateLimit({ windowMs: 60_000, max: 10 }), async (req, res) => {
   try { res.json(await redeemHandoff(req.body?.code, { ipAddress: req.ip, userAgent: req.get("user-agent") })); }
-  catch (e) { res.status(e.status ?? 500).json({ message: e.message }); }
+  catch (e) { sendError(res, e); }
 });
 
 // Employee completes signup ("join enterprise") against an admin-issued ID
@@ -93,7 +94,7 @@ router.get("/me", authenticate, async (req, res) => {
       trialEndsAt: user.tenant?.trialEndsAt ?? null,
     });
   } catch (err) {
-    res.status(err.status ?? 500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 

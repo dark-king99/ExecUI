@@ -20,6 +20,7 @@ import * as leave from "./leave.service.js";
 import * as time from "./time.service.js";
 import * as payroll from "./payroll.service.js";
 import { catalog } from "./hr.registry.js";
+import { sendError } from "../../lib/errors.js";
 
 const router = express.Router();
 const admin = requireRole("enterprise_admin", "system_admin");
@@ -29,7 +30,7 @@ const uid = (req) => req.user.userId;
 
 const handle = (fn, status = 200) => async (req, res) => {
   try { res.status(status).json(await fn(req)); }
-  catch (err) { res.status(err.status ?? 500).json({ message: err.message }); }
+  catch (err) { sendError(res, err); }
 };
 
 router.use(authenticate);
@@ -65,7 +66,7 @@ router.get("/me/payslips/:id/pdf", async (req, res) => {
     res.setHeader("Content-Disposition", `attachment; filename="payslip-${req.params.id.slice(0, 8)}.pdf"`);
     res.send(buffer);
   } catch (err) {
-    res.status(err.status ?? 500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -164,7 +165,7 @@ payrollRouter.get("/payslips/:id/pdf", async (req, res) => {
     res.setHeader("Content-Disposition", `attachment; filename="payslip-${req.params.id.slice(0, 8)}.pdf"`);
     res.send(buffer);
   } catch (err) {
-    res.status(err.status ?? 500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -182,6 +183,6 @@ payrollRouter.get("/runs/:id/bank-file", async (req, res) => {
     // "is this ready?", not "give me everyone's bank details".
     res.json({ ...result, csv: undefined, preview: result.csv.split("\n").slice(0, 1) });
   } catch (err) {
-    res.status(err.status ?? 500).json({ message: err.message });
+    sendError(res, err);
   }
 });

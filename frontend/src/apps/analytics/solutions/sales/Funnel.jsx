@@ -11,7 +11,7 @@ export default function Funnel() {
   const f = funnel ?? [];
   const v = velocity ?? {};
   const wl = winLoss ?? {};
-  const top = f[0]?.count || 1;
+  const top = (f[0]?.reached ?? f[0]?.count) || 1;
   const winRate = wl.won + wl.lost ? Math.round((wl.won / (wl.won + wl.lost)) * 100) : 0;
 
   const metrics = [
@@ -28,19 +28,19 @@ export default function Funnel() {
       <Section title="Conversion Funnel" icon={Filter}>
         {loading && !funnel ? <Loading rows={4} /> : (
           <div className="space-y-3">
-            {f.map((stage, i) => {
-              const width = Math.max(8, (stage.count / top) * 100);
-              const prev = f[i - 1]?.count;
-              const conv = prev ? Math.round((stage.count / prev) * 100) : null;
+            {f.map((stage) => {
+              // Reached = deals that got at least this far; conversion is computed on the server.
+              const width = Math.max(8, ((stage.reached ?? stage.count) / top) * 100);
+              const conv = stage.conversion ?? null;
               return (
                 <div key={stage.stage}>
                   <div className="flex items-center justify-between text-xs mb-1">
                     <span className="font-medium text-slate-600 dark:text-slate-300">{stage.stage}</span>
-                    <span className="text-slate-400">{fmtNum(stage.count)} · {fmtMoney(stage.value)}{conv != null && <span className="ml-2 text-orange-500">{conv}%</span>}</span>
+                    <span className="text-slate-400">{fmtNum(stage.reached ?? stage.count)} reached · {fmtNum(stage.count)} here now · {fmtMoney(stage.value)}{conv != null && <span className="ml-2 text-orange-500">{conv}%</span>}</span>
                   </div>
                   <div className="h-7 rounded-lg bg-slate-100 dark:bg-slate-800 overflow-hidden">
                     <div className="h-full rounded-lg bg-gradient-to-r from-orange-500 to-amber-600 flex items-center px-3" style={{ width: `${width}%` }}>
-                      <span className="text-[11px] font-semibold text-white">{fmtNum(stage.count)}</span>
+                      <span className="text-[11px] font-semibold text-white">{fmtNum(stage.reached ?? stage.count)}</span>
                     </div>
                   </div>
                 </div>

@@ -18,6 +18,7 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import { ipKeyGenerator } from "express-rate-limit";
 import * as portal from "./portal.service.js";
+import { sendError } from "../../lib/errors.js";
 
 const router = express.Router();
 
@@ -44,7 +45,7 @@ const bearer = (req) => {
 
 const handle = (fn, status = 200) => async (req, res) => {
   try { res.status(status).json(await fn(req)); }
-  catch (err) { res.status(err.status ?? 500).json({ message: err.message }); }
+  catch (err) { sendError(res, err); }
 };
 
 /** Resolve the caller's portal session, or fail with 401. */

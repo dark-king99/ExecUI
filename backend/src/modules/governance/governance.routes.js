@@ -8,13 +8,14 @@ import express from "express";
 import { authenticate } from "../../middleware/auth.middleware.js";
 import { requireRole } from "../../middleware/role.middleware.js";
 import * as svc from "./governance.service.js";
+import { sendError } from "../../lib/errors.js";
 
 const router = express.Router();
 const uid = (req) => req.user.userId;
 
 const handle = (fn, status = 200) => async (req, res) => {
   try { res.status(status).json(await fn(req)); }
-  catch (err) { res.status(err.status ?? 500).json({ message: err.message, requestId: err.requestId }); }
+  catch (err) { sendError(res, err); }
 };
 
 router.use(authenticate, requireRole("enterprise_admin", "system_admin"));
@@ -38,7 +39,7 @@ router.get("/requests/:id/download", async (req, res) => {
     res.setHeader("Content-Disposition", `attachment; filename="${name}"`);
     res.send(JSON.stringify(request.result, null, 2));
   } catch (err) {
-    res.status(err.status ?? 500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 

@@ -1,6 +1,7 @@
 import * as svc from "./crm.service.js";
 import * as dash from "./crm.dashboard.service.js";
 import { capture } from "../../lib/analytics.js";
+import { sendError } from "../../lib/errors.js";
 
 const tid  = (req) => req.user.tenantId;
 const uid  = (req) => req.user.userId;
@@ -9,7 +10,7 @@ const handle = (fn) => async (req, res) => {
   try {
     res.json(await fn(req, res));
   } catch (err) {
-    res.status(err.status ?? 500).json({ message: err.message });
+    sendError(res, err);
   }
 };
 
@@ -56,8 +57,8 @@ export const deleteCustomer  = handle(async (req, res) => { await svc.deleteCust
 // Deals
 export const listDeals       = handle((req) => svc.listDeals(tid(req), req.query));
 export const getDeal         = handle((req) => svc.getDeal(tid(req), req.params.id));
-export const createDeal      = captureAction("deal_created", (req) => svc.createDeal(tid(req), { ...req.body, ownerId: req.body.ownerId ?? req.user.userId }));
-export const updateDeal      = handle((req) => svc.updateDeal(tid(req), req.params.id, req.body));
+export const createDeal      = captureAction("deal_created", (req) => svc.createDeal(tid(req), { ...req.body, ownerId: req.body.ownerId ?? req.user.userId }, uid(req)));
+export const updateDeal      = handle((req) => svc.updateDeal(tid(req), req.params.id, req.body, uid(req)));
 export const getDealTimeline = handle((req) => svc.getDealTimeline(tid(req), req.params.id));
 export const getDealTasks    = handle((req) => svc.getDealTasks(tid(req), req.params.id));
 export const createDealTask  = handle((req) => svc.createDealTask(tid(req), req.params.id, req.body, uid(req)));
@@ -92,7 +93,7 @@ export const getPipelineSummary = handle((req) => svc.getPipelineSummary(tid(req
 export const getPipelineOwners  = handle((req) => svc.getPipelineOwners(tid(req)));
 
 // AI
-export const aiChat      = handle((req) => svc.aiChat(tid(req), req.body, uid(req)));
+export const aiChat      = handle((req) => svc.aiChat(tid(req), req.body, uid(req), { role: req.user.role, access: req.access }));
 export const aiSummaries = handle((req) => svc.aiSummaries(tid(req)));
 export const aiAction    = handle((req) => svc.aiAction(tid(req), req.body, uid(req)));
 

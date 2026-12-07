@@ -14,9 +14,27 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 const storage = new AsyncLocalStorage();
 
+/**
+ * Call `fn` inside `store`, and if it returns a promise-like, subscribe to it
+ * *inside* the store too.
+ *
+ * Prisma queries are lazy: `prisma.x.findMany()` doesn't run until something
+ * calls `.then` on it. So `runUnscoped(() => prisma.x.findMany())` used to hand
+ * back an unstarted query that then ran under whatever context the caller
+ * awaited it in — inside a request, still filtered to the caller's tenant;
+ * outside one (workers), with no tenant filter at all. Starting it here makes
+ * the context apply to the query it was meant for. Plain values pass through.
+ */
+function within(store, fn) {
+  return storage.run(store, () => {
+    const out = fn();
+    return out && typeof out.then === "function" ? out.then((v) => v) : out;
+  });
+}
+
 /** Run `fn` with the given tenant context active for the whole async subtree. */
 export function runWithTenant(ctx, fn) {
-  return storage.run(ctx, fn);
+  return within(ctx, fn);
 }
 
 /** Current tenantId, or undefined when running outside a request context. */
@@ -35,7 +53,7 @@ export function currentContext() {
  * Use sparingly and deliberately.
  */
 export function runUnscoped(fn) {
-  return storage.run({ tenantId: undefined, unscoped: true }, fn);
+  return within({ tenantId: undefined, unscoped: true }, fn);
 }
 
 export const isUnscoped = () => !!storage.getStore()?.unscoped;

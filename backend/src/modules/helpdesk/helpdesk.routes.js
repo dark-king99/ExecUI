@@ -14,6 +14,7 @@ import { requireRole } from "../../middleware/role.middleware.js";
 import * as tickets from "./tickets.service.js";
 import * as kb from "./kb.service.js";
 import * as portal from "./portal.service.js";
+import { sendError } from "../../lib/errors.js";
 
 const router = express.Router();
 const admin = requireRole("enterprise_admin", "system_admin");
@@ -22,7 +23,7 @@ const actor = (req) => ({ userId: req.user.userId, role: req.user.role, name: re
 
 const handle = (fn, status = 200) => async (req, res) => {
   try { res.status(status).json(await fn(req)); }
-  catch (err) { res.status(err.status ?? 500).json({ message: err.message }); }
+  catch (err) { sendError(res, err); }
 };
 
 router.use(authenticate, requireModule("crm"));

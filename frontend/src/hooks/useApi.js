@@ -127,7 +127,9 @@ export function useApi(fetchFn, deps = [], options = {}) {
 
   const refetch = useCallback(() => execute(), [execute]);
 
-  return { data, loading, error, refetch, setData, execute };
+  // `refresh` is the same function under the name several pages use; without
+  // it they called undefined after a successful save ("… is not a function").
+  return { data, loading, error, refetch, refresh: refetch, setData, execute };
 }
 
 /**

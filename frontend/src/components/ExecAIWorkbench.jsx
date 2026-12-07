@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   Activity, AlertCircle, ArrowRight, Bot, CheckCircle2, ChevronRight, Circle,
   Code2, Layers3, Loader2, Maximize2, Minimize2, Network, Play, Search,
-  ShieldCheck, Sparkles, Terminal, X, Zap, FlaskConical,
+  ShieldCheck, Sparkles, Terminal, X, Zap, FlaskConical, MessageCircleQuestion,
 } from "lucide-react";
 import { assistant } from "../services/api";
 import { useSidebar } from "./SidebarContext";
@@ -62,6 +62,8 @@ function shortSummary(reply) {
 function StatusMark({ status }) {
   if (status === "completed") return <CheckCircle2 size={16} className="text-emerald-500" />;
   if (status === "running") return <Loader2 size={16} className="animate-spin text-sky-500" />;
+  // ExecAI asked a question and did nothing yet — waiting on the person.
+  if (status === "needs_input") return <MessageCircleQuestion size={16} className="text-sky-500" aria-label="Needs your answer" />;
   if (status === "failed" || status === "blocked" || status === "needs_attention" || status === "incomplete") {
     return <AlertCircle size={16} className="text-amber-500" />;
   }
@@ -603,8 +605,8 @@ export default function ExecAIWorkbench() {
                     </p>
                   </div>
                   {activeRun && (
-                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${activeRun.status === "completed" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300" : activeRun.status === "running" ? "bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300" : "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"}`}>
-                      <StatusMark status={activeRun.status} /> {label(activeRun.status)}
+                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${activeRun.status === "completed" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300" : ["running", "needs_input"].includes(activeRun.status) ? "bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300" : "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"}`}>
+                      <StatusMark status={activeRun.status} /> {activeRun.status === "needs_input" ? "Needs your answer" : label(activeRun.status)}
                     </span>
                   )}
                 </div>

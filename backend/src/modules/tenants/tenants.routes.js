@@ -16,6 +16,7 @@ import { uploadImage } from "../../middleware/upload.middleware.js";
 import * as storage from "../../lib/storage.js";
 import * as tenants from "./tenants.service.js";
 import * as settings from "../settings/settings.service.js";
+import { sendError } from "../../lib/errors.js";
 
 const router = express.Router();
 const admin = [authenticate, requireRole("enterprise_admin", "system_admin")];
@@ -23,7 +24,7 @@ const admin = [authenticate, requireRole("enterprise_admin", "system_admin")];
 const tid = (req) => req.user.tenantId;
 const handle = (fn, status = 200) => async (req, res) => {
   try { res.status(status).json(await fn(req)); }
-  catch (e) { res.status(e.status ?? 500).json({ message: e.message }); }
+  catch (e) { sendError(res, e); }
 };
 
 // ── Settings ─────────────────────────────────────────────────────────────────
@@ -73,7 +74,7 @@ router.get("/deletion/export", ...admin, rateLimit({ windowMs: 300_000, max: 3 }
     res.setHeader("Content-Disposition", `attachment; filename="${bundle.organization.slug}-export-${stamp}.json"`);
     res.send(JSON.stringify(bundle, null, 2));
   } catch (e) {
-    res.status(e.status ?? 500).json({ message: e.message });
+    sendError(res, e);
   }
 });
 

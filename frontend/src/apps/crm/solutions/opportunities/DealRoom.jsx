@@ -105,7 +105,7 @@ export default function DealRoom() {
                   {(audit ?? []).map((a) => (
                     <div key={a.id} className="py-2.5 flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="text-sm text-slate-800 dark:text-slate-200"><span className="font-medium capitalize">{a.action}</span> {a.resource && <span className="text-slate-400">· {a.resource}</span>}</div>
+                        <div className="text-sm text-slate-800 dark:text-slate-200"><span className="font-medium capitalize">{String(a.action).replace(/_/g, " ")}</span> {a.actor && <span className="text-slate-400">· {a.actor}</span>}</div>
                         {a.detail && <div className="text-xs text-slate-400 truncate">{a.detail}</div>}
                       </div>
                       <span className="text-[11px] text-slate-400 shrink-0">{fmtDate(a.createdAt)}</span>

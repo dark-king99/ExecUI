@@ -1,11 +1,12 @@
 import * as svc from "./reports.service.js";
+import { sendError } from "../../lib/errors.js";
 
 const uid = (req) => req.user.userId;
 const tid = (req) => req.user.tenantId;
 
 const handle = (fn) => async (req, res) => {
   try { res.json(await fn(req)); }
-  catch (err) { res.status(err.status ?? 500).json({ message: err.message }); }
+  catch (err) { sendError(res, err); }
 };
 
 export const listDatasets  = handle((req) => svc.listDatasets(uid(req), tid(req)));
@@ -33,6 +34,6 @@ export const exportReport = async (req, res) => {
     res.setHeader("Content-Length", buffer.length);
     res.send(buffer);
   } catch (err) {
-    res.status(err.status ?? 500).json({ message: err.message });
+    sendError(res, err);
   }
 };

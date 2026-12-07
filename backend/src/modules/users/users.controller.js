@@ -1,4 +1,5 @@
-import { ValidationError, NotFoundError, ConflictError } from "../../lib/errors.js";
+import { ValidationError, NotFoundError, ConflictError, sendError } from "../../lib/errors.js";
+import { runUnscoped } from "../../lib/tenantContext.js";
 import prisma from "../../config/database.js";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
@@ -7,7 +8,7 @@ import { brandingFor, senderFor } from "../settings/settings.service.js";
 
 const handle = (fn) => async (req, res) => {
   try { res.json(await fn(req)); }
-  catch (err) { res.status(err.status ?? 500).json({ error: err.message }); }
+  catch (err) { sendError(res, err, "error"); }
 };
 
 const tid = (req) => req.user.tenantId;
@@ -120,6 +121,11 @@ export const inviteUser = handle(async (req) => {
   const provided = rawEmployeeId && String(rawEmployeeId).trim().toLowerCase();
   if (provided && !EMP_ID_RE.test(provided)) {
     throw new ValidationError("Employee ID must be 7 characters (letters and numbers).");
+  }
+  // Emails are unique across ExecUI. Say so plainly (without saying which
+  // organization has it) instead of letting the database refuse the insert.
+  if (await runUnscoped(() => prisma.user.findFirst({ where: { email: { equals: String(email).trim(), mode: "insensitive" } }, select: { id: true } }))) {
+    throw new ConflictError("An account with this email address already exists.");
   }
   const employeeId = provided || (await nextEmployeeId(tid(req)));
   const dupe = await prisma.user.findFirst({ where: { tenantId: tid(req), employeeId } });

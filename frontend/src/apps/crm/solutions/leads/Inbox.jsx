@@ -5,6 +5,7 @@ import { useToast } from "../../../../components/ui/Toast";
 import { useApi, useMutation } from "../../../../hooks/useApi";
 import { crm } from "../../../../services/api";
 import { SolutionShell, MetricGrid, Section, Loading, ErrorNote, Modal, Field, TextInput, SelectInput, PrimaryBtn, GhostBtn, Pill, fmtNum } from "../../components/crm-ui";
+import ContactSelect from "../../components/ContactSelect";
 
 const STAGE_VARIANT = { New: "info", Contacted: "neutral", Qualified: "indigo", "Demo Booked": "warning", "Closed Won": "success", "Closed Lost": "danger" };
 const STAGES = ["all", "New", "Contacted", "Qualified", "Demo Booked"];
@@ -29,6 +30,7 @@ function NewLeadModal({ onClose, onCreated }) {
           <Field label="Source"><SelectInput value={form.source} onChange={(e) => setForm((p) => ({ ...p, source: e.target.value }))}>{["Inbound", "Outbound", "Referral", "Website", "Event"].map((s) => <option key={s}>{s}</option>)}</SelectInput></Field>
         </div>
       </div>
+      <ContactSelect value={form.contactId} onChange={(contactId) => setForm((p) => ({ ...p, contactId }))} />
     </Modal>
   );
 }

@@ -39,20 +39,44 @@ const WRITE_PERMISSIONS = {
   },
 };
 
+// Things anyone who can see the module may create for themselves through
+// ExecAI, as they can in the app: their own CRM tasks. Assigning one to someone
+// else still needs "crm.activity.write" (checked when the record is created).
+const SELF_SERVICE_CREATE = new Set(["tasks"]);
+
 export function writableResources(access = {}, { role, permissions = [] } = {}) {
   const resources = overviewCatalog(access);
   const isAdmin = role === "enterprise_admin" || role === "system_admin";
   const granted = new Set(permissions);
   return resources.filter((resource) => {
     if (resource.readOnly || resource.id === "transactions") return false;
-    if (isAdmin) return true;
+    if (isAdmin || SELF_SERVICE_CREATE.has(resource.id)) return true;
     const policy = WRITE_PERMISSIONS[resource.id];
     return policy && Object.values(policy).some((keys) => keys.some((key) => granted.has(key)));
   }).map((resource) => ({
     id: resource.id,
-    create: isAdmin || (WRITE_PERMISSIONS[resource.id]?.create || []).some((key) => granted.has(key)),
+    create: isAdmin || SELF_SERVICE_CREATE.has(resource.id) || (WRITE_PERMISSIONS[resource.id]?.create || []).some((key) => granted.has(key)),
     update: isAdmin || (WRITE_PERMISSIONS[resource.id]?.update || []).some((key) => granted.has(key)),
   }));
+}
+
+/**
+ * "tasks: title* (text), due_date (date, YYYY-MM-DD), priority (low|medium|…)"
+ * — what the model needs to create a record without asking for things it
+ * could have filled in. * marks required fields.
+ */
+export function describeWritableFields(resourceIds) {
+  return resourceIds.map((id) => {
+    const r = listResources().find((x) => x.id === id);
+    if (!r) return null;
+    const fields = Object.entries(r.fields || {})
+      .filter(([, f]) => f.writable)
+      .map(([name, f]) => {
+        const kind = f.enum ? f.enum.join("|") : f.type === "date" ? "date, YYYY-MM-DD" : f.ref === "user" ? "user id; omit for yourself" : f.type;
+        return `${name}${f.required ? "*" : ""} (${kind})`;
+      });
+    return `${id}: ${fields.join(", ")}`;
+  }).filter(Boolean).join("; ");
 }
 
 export function assistantTools(access = {}, { pythonEnabled = false, writable = [], role, permissions = new Set(), mailbox = null, chatRoutes = [] } = {}) {
@@ -164,7 +188,7 @@ export function assistantTools(access = {}, { pythonEnabled = false, writable = 
         type: "function",
         function: {
           name: "create_record",
-          description: "Create a record in an authorized module. Only fields permitted by the resource registry are accepted.",
+          description: `Create a record in an authorized module. Only these fields are accepted (* = required): ${describeWritableFields(createIds)}.`,
           parameters: {
             type: "object",
             properties: {

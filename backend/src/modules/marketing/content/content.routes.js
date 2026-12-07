@@ -9,13 +9,14 @@ import express from "express";
 import { requirePermission } from "../../../middleware/permission.middleware.js";
 import { uploadFile } from "../../../middleware/upload.middleware.js";
 import * as svc from "./assets.service.js";
+import { sendError } from "../../../lib/errors.js";
 
 const router = express.Router();
 const tid = (req) => req.user.tenantId;
 const uid = (req) => req.user.userId;
 const handle = (fn) => async (req, res) => {
   try { res.json(await fn(req)); }
-  catch (e) { res.status(e.status ?? 500).json({ message: e.message }); }
+  catch (e) { sendError(res, e); }
 };
 const approve = requirePermission("marketing.content.approve");
 

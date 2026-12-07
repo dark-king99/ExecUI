@@ -8,6 +8,7 @@
 import express from "express";
 import { collectorForToken, collectorConfig, ingestReport } from "./network.collectors.js";
 import { log } from "../../lib/logger.js";
+import { sendError } from "../../lib/errors.js";
 
 const router = express.Router();
 
@@ -26,7 +27,7 @@ const handle = (fn) => async (req, res) => {
   try { res.json(await fn(req)); }
   catch (e) {
     log.warn?.("collector_request_failed", { collectorId: req.collector?.id, error: e.message });
-    res.status(e.status ?? 500).json({ message: e.message });
+    sendError(res, e);
   }
 };
 

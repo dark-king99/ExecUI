@@ -10,6 +10,7 @@ import { authenticate } from "../../middleware/auth.middleware.js";
 import { requireRole } from "../../middleware/role.middleware.js";
 import * as svc from "./workflows.service.js";
 import { capture } from "../../lib/analytics.js";
+import { sendError } from "../../lib/errors.js";
 
 const router = express.Router();
 const uid = (req) => req.user.userId;
@@ -17,7 +18,7 @@ const tid = (req) => req.user.tenantId;
 
 const handle = (fn, status = 200) => async (req, res) => {
   try { res.status(status).json(await fn(req)); }
-  catch (err) { res.status(err.status ?? 500).json({ message: err.message }); }
+  catch (err) { sendError(res, err); }
 };
 
 const captureAction = (event, fn, status = 200) => handle(async (req) => {

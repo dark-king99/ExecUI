@@ -12,6 +12,7 @@ import { ipKeyGenerator } from "express-rate-limit";
 import { authenticate } from "../../middleware/auth.middleware.js";
 import { attachAccess } from "../../middleware/access.middleware.js";
 import * as svc from "./search.service.js";
+import { sendError } from "../../lib/errors.js";
 
 const router = express.Router();
 
@@ -30,7 +31,7 @@ const access = (req) => ({ sections: req.access?.sections ?? [], isAdmin: ["ente
 
 const handle = (fn) => async (req, res) => {
   try { res.json(await fn(req)); }
-  catch (err) { res.status(err.status ?? 500).json({ message: err.message }); }
+  catch (err) { sendError(res, err); }
 };
 
 router.use(authenticate, attachAccess, searchLimit);

@@ -1,4 +1,5 @@
 import prisma from "../config/database.js";
+import { sendError } from "../lib/errors.js";
 
 const ADMIN_ROLES = new Set(["enterprise_admin", "system_admin"]);
 
@@ -47,7 +48,7 @@ export const requirePermission = (permissionKey) => {
 
       next();
     } catch (error) {
-      res.status(error.status ?? 500).json({ message: error.message });
+      sendError(res, error);
     }
   };
 };

@@ -189,7 +189,8 @@ export const DATASETS = {
       title:     f("Title", "string"),
       status:    f("Status", "string", { groupable: true }),
       priority:  f("Priority", "string", { groupable: true }),
-      assignee:  f("Assignee", "string", { groupable: true }),
+      // Stored as a user id; reports show the person's name (userRef).
+      assignee:  f("Assignee", "string", { groupable: true, userRef: true }),
       due_date:  f("Due", "datestr"),
       createdAt: f("Created", "date", { groupable: true }),
     },

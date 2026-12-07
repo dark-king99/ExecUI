@@ -1,10 +1,11 @@
 import * as svc from "./rewards.service.js";
+import { sendError } from "../../lib/errors.js";
 
 const uid = (req) => req.user.userId;
 
 const handle = (fn) => async (req, res) => {
   try { res.json(await fn(req)); }
-  catch (err) { res.status(err.status ?? 500).json({ message: err.message }); }
+  catch (err) { sendError(res, err); }
 };
 
 // Rules / tiers / badges catalog (for the "how to earn" panel).
