@@ -20,6 +20,7 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import { ipKeyGenerator } from "express-rate-limit";
 import * as signatures from "./signatures.service.js";
+import { sendError } from "../../lib/errors.js";
 
 const router = express.Router();
 
@@ -42,7 +43,7 @@ const from = (req) => ({
 
 const handle = (fn) => async (req, res) => {
   try { res.json(await fn(req)); }
-  catch (err) { res.status(err.status ?? 500).json({ message: err.message }); }
+  catch (err) { sendError(res, err); }
 };
 
 // Open the document.

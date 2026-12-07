@@ -20,6 +20,7 @@ import * as signatures from "./signatures.service.js";
 import * as contracts from "./contracts.service.js";
 import { catalog } from "./documents.registry.js";
 import { capture } from "../../lib/analytics.js";
+import { sendError } from "../../lib/errors.js";
 
 const router = express.Router();
 
@@ -28,7 +29,7 @@ const admin = requireRole("enterprise_admin", "system_admin");
 
 const handle = (fn, status = 200) => async (req, res) => {
   try { res.status(status).json(await fn(req)); }
-  catch (err) { res.status(err.status ?? 500).json({ message: err.message }); }
+  catch (err) { sendError(res, err); }
 };
 
 const captureAction = (event, fn, status = 200, properties = () => ({})) => handle(async (req) => {
@@ -77,7 +78,7 @@ router.get("/signatures/:id/certificate.pdf", admin, async (req, res) => {
     res.setHeader("Content-Disposition", `attachment; filename="certificate-${req.params.id.slice(0, 8)}.pdf"`);
     res.send(buffer);
   } catch (err) {
-    res.status(err.status ?? 500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 

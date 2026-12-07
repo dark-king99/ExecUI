@@ -14,6 +14,7 @@ import { runUnscoped, runWithTenant } from "../../../lib/tenantContext.js";
 import { log } from "../../../lib/logger.js";
 import { submitForm, ingestEvents } from "./ingest.js";
 import { hashKey } from "./streams.service.js";
+import { sendError } from "../../../lib/errors.js";
 
 const router = express.Router();
 
@@ -109,7 +110,7 @@ router.post("/ingest/events", express.json({ limit: "1mb" }), async (req, res) =
     });
     res.status(out.rejected.length && !out.accepted && !out.duplicates ? 400 : 200).json(out);
   } catch (e) {
-    res.status(e.status ?? 500).json({ message: e.message });
+    sendError(res, e);
   }
 });
 

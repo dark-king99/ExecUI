@@ -1,11 +1,12 @@
 import { createCustomer, listCustomers } from "./crm.service.js";
+import { sendError } from "../../lib/errors.js";
 
 export const listContacts = async (req, res) => {
   try {
     const contacts = await listCustomers(req.user.tenantId);
     res.json(contacts);
   } catch (error) {
-    res.status(error.status ?? 500).json({ error: error.message });
+    sendError(res, error, "error");
   }
 };
 
@@ -14,6 +15,6 @@ export const createContact = async (req, res) => {
     const contact = await createCustomer(req.user.tenantId, req.body);
     res.status(201).json(contact);
   } catch (error) {
-    res.status(error.status ?? 500).json({ error: error.message });
+    sendError(res, error, "error");
   }
 };

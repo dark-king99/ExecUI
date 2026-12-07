@@ -11,13 +11,14 @@ import { requirePermission } from "../../../middleware/permission.middleware.js"
 import * as svc from "./email.service.js";
 import * as foundation from "../foundation.js";
 import * as audiences from "../audiences.service.js";
+import { sendError } from "../../../lib/errors.js";
 
 const router = express.Router();
 const tid = (req) => req.user.tenantId;
 const uid = (req) => req.user.userId;
 const handle = (fn) => async (req, res) => {
   try { res.json(await fn(req)); }
-  catch (e) { res.status(e.status ?? 500).json({ message: e.message }); }
+  catch (e) { sendError(res, e); }
 };
 const send = requirePermission("marketing.email.send");
 const settings = requirePermission("marketing.settings.manage");

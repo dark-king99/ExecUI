@@ -2,6 +2,7 @@ import * as svc from "./network.service.js";
 import * as collectors from "./network.collectors.js";
 import { syncMonitoring as runMonitoringSync } from "./network.monitoring.js";
 import * as backups from "./network.backups.js";
+import { sendError } from "../../lib/errors.js";
 
 const tid = (req) => req.user.tenantId;
 
@@ -9,7 +10,7 @@ const handle = (fn) => async (req, res) => {
   try {
     res.json(await fn(req, res));
   } catch (err) {
-    res.status(err.status ?? 500).json({ message: err.message });
+    sendError(res, err);
   }
 };
 

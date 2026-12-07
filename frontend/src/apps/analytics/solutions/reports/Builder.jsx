@@ -74,6 +74,7 @@ export default function ReportBuilder() {
   const [running, setRunning] = useState(false);
   const [runError, setRunError] = useState(null);
   const [editingId, setEditingId] = useState(null);
+  const [naming, setNaming] = useState(null); // report name being typed, or null
   const [scheduleFor, setScheduleFor] = useState(null);
 
   const datasets = meta?.datasets || [];
@@ -149,10 +150,17 @@ export default function ReportBuilder() {
     }
   }
 
-  async function save() {
+  // Naming happens in an inline field, not window.prompt (which some browsers
+  // and embedded views block outright, so the report could never be saved).
+  function save() {
     if (!dataset) return;
-    const name = window.prompt("Name this report", editingId ? saved?.find((s) => s.id === editingId)?.name : `${dataset.name} report`);
-    if (!name) return;
+    setNaming(editingId ? saved?.find((s) => s.id === editingId)?.name ?? "" : `${dataset.name} report`);
+  }
+
+  async function saveNamed(raw) {
+    const name = String(raw ?? "").trim();
+    if (!name) return toast.error?.("Give the report a name.");
+    setNaming(null);
     try {
       if (editingId) {
         await reports.update(editingId, { name, dataset: dataset.id, definition });
@@ -373,10 +381,20 @@ export default function ReportBuilder() {
                         </button>
                       );
                     })}
-                    <button onClick={save}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:border-indigo-300 hover:text-indigo-600 dark:border-slate-700 dark:text-slate-300">
-                      <Save size={13} /> {editingId ? "Update" : "Save"}
-                    </button>
+                    {naming === null ? (
+                      <button onClick={save}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:border-indigo-300 hover:text-indigo-600 dark:border-slate-700 dark:text-slate-300">
+                        <Save size={13} /> {editingId ? "Update" : "Save"}
+                      </button>
+                    ) : (
+                      <form onSubmit={(e) => { e.preventDefault(); saveNamed(naming); }} className="inline-flex items-center gap-1">
+                        <input autoFocus aria-label="Report name" value={naming} onChange={(e) => setNaming(e.target.value)} maxLength={120}
+                          onKeyDown={(e) => { if (e.key === "Escape") setNaming(null); }}
+                          className="w-48 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+                        <button type="submit" className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"><Save size={13} /> {editingId ? "Update" : "Save"}</button>
+                        <button type="button" onClick={() => setNaming(null)} className="rounded-lg px-2 py-1.5 text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">Cancel</button>
+                      </form>
+                    )}
                     {editingId && (
                       <button onClick={() => setScheduleFor(saved?.find((s) => s.id === editingId) || null)}
                         className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:border-indigo-300 hover:text-indigo-600 dark:border-slate-700 dark:text-slate-300">

@@ -8,6 +8,7 @@ import prisma from "../../config/database.js";
 import { authenticate } from "../../middleware/auth.middleware.js";
 import { uploadFile } from "../../middleware/upload.middleware.js";
 import * as storage from "../../lib/storage.js";
+import { sendError } from "../../lib/errors.js";
 
 const router = express.Router();
 const tid = (req) => req.user.tenantId;
@@ -47,7 +48,7 @@ router.get("/:entityType/:entityId", authenticate, async (req, res) => {
     });
     res.json(rows.map(shape));
   } catch (err) {
-    res.status(err.status ?? 500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -76,7 +77,7 @@ router.post("/:entityType/:entityId", authenticate, ...uploadFile, async (req, r
     });
     res.status(201).json(shape(row));
   } catch (err) {
-    res.status(err.status ?? 500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -93,7 +94,7 @@ router.delete("/:id", authenticate, async (req, res) => {
     storage.remove(row.url);
     res.status(204).end();
   } catch (err) {
-    res.status(err.status ?? 500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 

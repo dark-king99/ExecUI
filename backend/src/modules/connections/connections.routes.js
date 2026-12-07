@@ -15,6 +15,7 @@ import { syncConnection } from "./sync.service.js";
 import { getProvider } from "./providers.js";
 import * as chat from "./chat.service.js";
 import * as workspace from "./workspace.service.js";
+import { sendError } from "../../lib/errors.js";
 
 const router = express.Router();
 /** The OAuth callback alone — mounted before the app's session check. */
@@ -23,7 +24,7 @@ const actor = (req) => ({ tenantId: req.user.tenantId, userId: req.user.userId, 
 
 const handle = (fn) => async (req, res) => {
   try { res.json(await fn(req)); }
-  catch (e) { res.status(e.status ?? 500).json({ message: e.message }); }
+  catch (e) { sendError(res, e); }
 };
 
 // The provider's redirect. Outcome goes back to the page as a query flag only.

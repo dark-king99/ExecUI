@@ -14,13 +14,14 @@ import { uploadCsv } from "../../../middleware/upload.middleware.js";
 import prisma from "../../../config/database.js";
 import * as svc from "./streams.service.js";
 import { preview, importCsv } from "./csv.js";
+import { sendError } from "../../../lib/errors.js";
 
 const router = express.Router();
 const tid = (req) => req.user.tenantId;
 const uid = (req) => req.user.userId;
 const handle = (fn) => async (req, res) => {
   try { res.json(await fn(req)); }
-  catch (e) { res.status(e.status ?? 500).json({ message: e.message }); }
+  catch (e) { sendError(res, e); }
 };
 const manage = requirePermission("marketing.settings.manage");
 const write = requirePermission("marketing.audience.write");

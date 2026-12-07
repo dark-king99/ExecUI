@@ -7,6 +7,7 @@ import {
   getRolePermissions,
   getRoleWithPermissions
 } from "./role.service.js";
+import { sendError } from "../../lib/errors.js";
 
 
 export const addPermissionToRole = async (req, res) => {
@@ -33,7 +34,7 @@ export const addPermissionToRole = async (req, res) => {
     res.status(201).json(mapping);
 
   } catch (error) {
-    res.status(error.status ?? 500).json({ error: error.message });
+    sendError(res, error, "error");
   }
 };
 
@@ -53,7 +54,7 @@ export const listRolePermissions = async (req, res) => {
     res.json(permissions);
 
   } catch (error) {
-    res.status(error.status ?? 500).json({ error: error.message });
+    sendError(res, error, "error");
   }
 };
 
@@ -66,7 +67,7 @@ export const listRoles = async (req, res) => {
     res.json(roles);
 
   } catch (error) {
-    res.status(error.status ?? 500).json({ error: error.message });
+    sendError(res, error, "error");
   }
 };
 
@@ -88,6 +89,6 @@ export const createTenantRole = async (req, res) => {
     res.status(201).json(role);
 
   } catch (error) {
-    res.status(error.status ?? 500).json({ error: error.message });
+    sendError(res, error, "error");
   }
 };

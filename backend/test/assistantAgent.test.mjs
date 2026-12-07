@@ -81,20 +81,23 @@ test("policy retrieval ranks relevant current ExecUI policy excerpts and include
 
 test("non-admin write tools require explicit resource-level role permissions", () => {
   const access = planned(["crm", "marketing"]);
+  // Everyone may create their own CRM tasks (as in the app); nothing else.
+  const tasksOnly = { id: "tasks", create: true, update: false };
   const none = writableResources(access, { role: "sales_rep" });
-  assert.deepEqual(none, []);
+  assert.deepEqual(none, [tasksOnly]);
 
   const contactWrite = writableResources(access, {
     role: "sales_rep",
     permissions: ["crm.contact.write"],
   });
-  assert.deepEqual(contactWrite, [{ id: "contacts", create: true, update: true }]);
+  assert.deepEqual([...contactWrite].sort((a, b) => a.id.localeCompare(b.id)), [{ id: "contacts", create: true, update: true }, tasksOnly]);
 
   const campaignCreate = writableResources(access, {
     role: "marketing_specialist",
     permissions: ["marketing.campaign.create"],
   });
-  assert.deepEqual(campaignCreate, [{ id: "campaigns", create: true, update: false }]);
+  const byId = (rows) => [...rows].sort((a, b) => a.id.localeCompare(b.id));
+  assert.deepEqual(byId(campaignCreate), byId([{ id: "campaigns", create: true, update: false }, tasksOnly]));
 });
 
 test("agent message validation rejects empty, oversized, and explicit prompt injection", () => {

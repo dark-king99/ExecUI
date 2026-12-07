@@ -38,7 +38,7 @@ const toDbStage = (stage = "") => {
   const map = {
     discovery: "prospecting", prospecting: "prospecting",
     new: "prospecting", contacted: "prospecting",
-    qualified: "qualification", "demo booked": "qualification",
+    qualified: "qualification", qualification: "qualification", "demo booked": "qualification",
     proposal: "proposal", negotiation: "negotiation",
     "closed won": "closed_won", closed_won: "closed_won",
     "closed lost": "closed_lost", closed_lost: "closed_lost",
@@ -71,11 +71,33 @@ const extractAccount = (name = "") => {
 
 const oppInclude = {
   owner: { select: { firstName: true, lastName: true, email: true } },
+  contact: { select: { id: true, name: true } },
 };
+
+const notFound = (what) => Object.assign(new Error(`${what} not found`), { status: 404 });
+
+/** A contact id from a request: must be one of this tenant's contacts (or empty). */
+async function contactRef(tenantId, raw) {
+  if (raw === undefined) return undefined;
+  if (raw === null || raw === "") return null;
+  const c = await prisma.contact.findFirst({ where: { id: String(raw), tenantId }, select: { id: true } });
+  if (!c) throw Object.assign(new Error("That contact doesn't exist in this workspace"), { status: 400 });
+  return c.id;
+}
+
+/** Record a deal change on the deal's own audit trail (Deal Room → Audit). */
+function auditDeal(tenantId, actorId, dealId, action, detail) {
+  if (!actorId) return Promise.resolve();
+  return prisma.auditLog.create({
+    data: { tenantId, userId: actorId, action, resource: "deal", resourceId: dealId, detail: String(detail).slice(0, 300) },
+  }).catch(() => {});
+}
 
 const dealShape = (o) => ({
   id: o.id, name: o.name,
-  account: extractAccount(o.name),
+  // The linked contact; deals without one fall back to the name's prefix for display only.
+  account: o.contact?.name ?? extractAccount(o.name),
+  contactId: o.contactId ?? null,
   owner: o.owner ? `${o.owner.firstName} ${o.owner.lastName}` : null,
   ownerId: o.ownerId,
   stage: DEAL_STAGE_MAP[o.stage] ?? o.stage,
@@ -99,6 +121,7 @@ const leadShape = (o) => ({
   source: o.source ?? "Inbound",
   value: fmtValue(o.value), rawValue: o.value ?? 0,
   owner: o.owner ? `${o.owner.firstName} ${o.owner.lastName}` : null,
+  contactId: o.contactId ?? null, contact: o.contact?.name ?? null,
   status: o.status, createdAt: o.createdAt,
 });
 
@@ -141,7 +164,8 @@ export const getDeal = async (tenantId, id) => {
   return o ? dealShape(o) : null;
 };
 
-export const createDeal = async (tenantId, data) => {
+export const createDeal = async (tenantId, data, actorId = null) => {
+  const contactId = await contactRef(tenantId, data.contactId);
   const o = await prisma.crmOpportunity.create({
     data: {
       name: data.name,
@@ -150,14 +174,18 @@ export const createDeal = async (tenantId, data) => {
       probability: Number(data.probability) || 0,
       status: "active",
       tenantId,
+      ...(contactId ? { contactId } : {}),
       ...(data.ownerId ? { ownerId: data.ownerId } : {}),
     },
     include: oppInclude,
   });
+  await auditDeal(tenantId, actorId, o.id, "deal_created", `Deal created in ${DEAL_STAGE_MAP[o.stage] ?? o.stage}${o.contact ? ` with ${o.contact.name}` : ""}`);
   return dealShape(o);
 };
 
-export const updateDeal = async (tenantId, id, data) => {
+export const updateDeal = async (tenantId, id, data, actorId = null) => {
+  const before = await prisma.crmOpportunity.findFirst({ where: { id, tenantId }, include: oppInclude });
+  if (!before) throw notFound("Deal");
   const update = {};
   if (data.name !== undefined) update.name = data.name;
   if (data.stage !== undefined) update.stage = toDbStage(data.stage);
@@ -165,7 +193,17 @@ export const updateDeal = async (tenantId, id, data) => {
   if (data.probability !== undefined) update.probability = Number(data.probability);
   if (data.status !== undefined) update.status = data.status;
   if (data.ownerId !== undefined) update.ownerId = data.ownerId;
-  const o = await prisma.crmOpportunity.update({ where: { id }, data: update, include: oppInclude });
+  const contactId = await contactRef(tenantId, data.contactId);
+  if (contactId !== undefined) update.contactId = contactId;
+  const o = await prisma.crmOpportunity.update({ where: { id: before.id }, data: update, include: oppInclude });
+  const changes = [];
+  if (o.stage !== before.stage) changes.push(`stage ${DEAL_STAGE_MAP[before.stage] ?? before.stage} → ${DEAL_STAGE_MAP[o.stage] ?? o.stage}`);
+  if (o.value !== before.value) changes.push(`value ${fmtValue(before.value)} → ${fmtValue(o.value)}`);
+  if (o.ownerId !== before.ownerId) changes.push("owner changed");
+  if (o.contactId !== before.contactId) changes.push(o.contact ? `linked to ${o.contact.name}` : "contact removed");
+  if (o.status !== before.status) changes.push(`status ${before.status} → ${o.status}`);
+  if (o.name !== before.name) changes.push("renamed");
+  if (changes.length) await auditDeal(tenantId, actorId, o.id, "deal_updated", changes.join(", "));
   return dealShape(o);
 };
 
@@ -179,8 +217,9 @@ export const getDealTimeline = async (tenantId, id) => {
 };
 
 export const getDealTasks = async (tenantId, dealId) => {
+  // Only this deal's tasks (it used to return the tenant's first ten tasks).
   const rows = await prisma.crmTask.findMany({
-    where: { tenantId },
+    where: { tenantId, opportunityId: String(dealId) },
     include: { user: { select: { firstName: true, lastName: true } } },
     orderBy: { due_date: "asc" },
     take: 10,
@@ -192,17 +231,21 @@ export const getDealTasks = async (tenantId, dealId) => {
 };
 
 export const createDealTask = async (tenantId, dealId, data, actorId = null) => {
+  const deal = await prisma.crmOpportunity.findFirst({ where: { id: String(dealId), tenantId }, include: { contact: { select: { name: true } } } });
+  if (!deal) throw notFound("Deal");
   const firstUser = await prisma.user.findFirst({ where: { tenantId } });
   const task = await prisma.crmTask.create({
     data: {
       title: data.title, task_type: data.task_type ?? "follow_up",
       status: "pending", priority: data.priority ?? "medium",
       due_date: data.dueDate ? new Date(data.dueDate) : null,
-      relatedCustomerName: data.relatedCustomerName ?? null,
+      relatedCustomerName: data.relatedCustomerName ?? deal.contact?.name ?? null,
+      opportunityId: deal.id,
       tenantId, userId: data.userId ?? actorId ?? firstUser?.id ?? "",
     },
   });
   notifyTaskAssignee(tenantId, task, actorId);
+  await auditDeal(tenantId, actorId, deal.id, "deal_task_created", `Task added: ${task.title}`);
   return task;
 };
 
@@ -212,18 +255,23 @@ export const updateDealTask = async (tenantId, dealId, taskId, data) => {
   if (data.status !== undefined) update.status = data.status;
   if (data.priority !== undefined) update.priority = data.priority;
   if (data.dueDate !== undefined) update.due_date = data.dueDate ? new Date(data.dueDate) : null;
-  return prisma.crmTask.update({ where: { id: taskId }, data: update });
+  const task = await prisma.crmTask.findFirst({ where: { id: String(taskId), tenantId, opportunityId: String(dealId) } });
+  if (!task) throw notFound("Task");
+  return prisma.crmTask.update({ where: { id: task.id }, data: update });
 };
 
+/** This deal's own history (it used to show the tenant's latest 20 audit entries of any kind). */
 export const getDealAudit = async (tenantId, dealId) => {
   const logs = await prisma.auditLog.findMany({
-    where: { tenantId },
+    where: { tenantId, resourceId: String(dealId), resource: { in: ["deal", "opportunities"] } },
     orderBy: { createdAt: "desc" },
-    take: 20,
+    take: 50,
+    include: { user: { select: { firstName: true, lastName: true } } },
   });
   return logs.map((l) => ({
     id: l.id, action: l.action, resource: l.resource,
     detail: l.detail, createdAt: l.createdAt,
+    actor: l.user ? `${l.user.firstName ?? ""} ${l.user.lastName ?? ""}`.trim() : null,
   }));
 };
 
@@ -244,8 +292,10 @@ export const getLead = async (tenantId, id) => {
 };
 
 export const createLead = async (tenantId, data) => {
+  const contactId = await contactRef(tenantId, data.contactId);
   const o = await prisma.crmOpportunity.create({
     data: {
+      ...(contactId ? { contactId } : {}),
       name: data.name ?? data.company ?? "New Lead",
       stage: toDbStage(data.stage ?? "New"),
       source: data.source ?? "Inbound",
@@ -261,6 +311,8 @@ export const createLead = async (tenantId, data) => {
 
 export const updateLead = async (tenantId, id, data) => {
   const update = {};
+  const contactId = await contactRef(tenantId, data.contactId);
+  if (contactId !== undefined) update.contactId = contactId;
   if (data.stage !== undefined) update.stage = toDbStage(data.stage);
   if (data.value !== undefined) update.value = Number(data.value);
   if (data.probability !== undefined) update.probability = Number(data.probability);
@@ -283,6 +335,7 @@ export const convertLead = async (tenantId, id, actorId = null) => {
     data: { stage: "qualification", probability: Math.max(lead.probability ?? 0, 40), status: "active" },
     include: oppInclude,
   });
+  await auditDeal(tenantId, actorId, opp.id, "lead_converted", "Lead converted to an opportunity (Qualified)");
   if (opp.ownerId && opp.ownerId !== actorId) {
     notify({
       tenantId, userId: opp.ownerId, type: "task",
@@ -520,8 +573,9 @@ export const getPipelineOwners = async (tenantId) => {
 // allowance, the answer is model-generated; otherwise it falls back to the
 // deterministic advisory below (free). Data-lookup questions are delegated to
 // the assistant module, which answers from tenant data without spending tokens.
-export const aiChat = async (tenantId, body = {}, userId = null) => {
-  const message = body?.message ?? "";
+export const aiChat = async (tenantId, body = {}, userId = null, { role = null, access = null } = {}) => {
+  const message = typeof body?.message === "string" ? body.message : "";
+  if (!message.trim()) { const e = new Error("Enter a message for ExecAI."); e.status = 400; throw e; }
   const msg = message.toLowerCase();
 
   if (/pipeline|forecast|revenue|quota|risk|churn|qualify/.test(msg)) {
@@ -556,7 +610,9 @@ export const aiChat = async (tenantId, body = {}, userId = null) => {
 
   // Data questions ("how many contacts…", "show my tasks…") → assistant.
   const { chat } = await import("../assistant/assistant.service.js");
-  const res = await chat(userId, tenantId, message);
+  // chat takes one object (it used to be called positionally, so the message
+  // never arrived and every non-pipeline question came back "Enter a message").
+  const res = await chat({ userId, tenantId, role, access, message });
   return { reply: res?.reply ?? "I can help with pipeline analysis, deal risk, lead qualification and forecasting — or ask me about your contacts, tasks and opportunities." };
 };
 
@@ -597,13 +653,18 @@ export const aiAction = async (tenantId, body = {}, userId = null) => {
 // ── Accounts ──────────────────────────────────────────────────────────────────
 export const listAccounts = async (tenantId, params = {}) => {
   const contacts = await prisma.contact.findMany({ where: { tenantId } });
+  // Deals belong to an account only when linked to it (contactId). Matching
+  // deal names against the contact's first name attached unrelated deals.
+  const linked = await prisma.crmOpportunity.findMany({
+    where: { tenantId, contactId: { in: contacts.map((c) => c.id) } },
+    select: { value: true, stage: true, contactId: true },
+  });
+  const byContact = new Map();
+  for (const o of linked) (byContact.get(o.contactId) ?? byContact.set(o.contactId, []).get(o.contactId)).push(o);
 
   const enriched = await Promise.all(
     contacts.map(async (c) => {
-      const opps = await prisma.crmOpportunity.findMany({
-        where: { tenantId, name: { contains: c.name.split(" ")[0] } },
-        select: { value: true, stage: true },
-      });
+      const opps = byContact.get(c.id) ?? [];
       const revenue = opps.reduce((s, o) => s + (o.value ?? 0), 0);
       const openDeals = opps.filter((o) => !["closed_won", "closed_lost"].includes(o.stage)).length;
 
@@ -624,8 +685,8 @@ export const getAccount = async (tenantId, id) => {
   const c = await prisma.contact.findFirst({ where: { id, tenantId } });
   if (!c) return null;
   const opps = await prisma.crmOpportunity.findMany({
-    where: { tenantId, name: { contains: c.name.split(" ")[0] } },
-    select: { value: true, stage: true, name: true },
+    where: { tenantId, contactId: c.id },
+    include: oppInclude,
   });
   const revenue = opps.reduce((s, o) => s + (o.value ?? 0), 0);
   return { ...c, revenue, revenueFmt: fmtValue(revenue), deals: opps.map(dealShape) };
@@ -635,7 +696,7 @@ export const getAccountDeals = async (tenantId, accountId) => {
   const c = await prisma.contact.findFirst({ where: { id: accountId, tenantId } });
   if (!c) return [];
   const opps = await prisma.crmOpportunity.findMany({
-    where: { tenantId, name: { contains: c.name.split(" ")[0] } },
+    where: { tenantId, contactId: c.id },
     include: oppInclude,
     orderBy: { createdAt: "desc" },
   });
@@ -766,12 +827,23 @@ export const getCrmAnalyticsFunnel = async (tenantId) => {
     select: { stage: true, value: true },
   });
 
+  // A funnel counts deals that *reached* each stage: one now in Negotiation has
+  // been through Prospecting, Qualification and Proposal. Conversion is
+  // reached(stage) ÷ reached(previous stage), so it can never exceed 100%.
+  // (It used to divide the number of deals *sitting* in each stage, which
+  // showed e.g. 100% for one deal in Prospecting and one in Qualified.)
+  // Lost deals have no stage history, so they count as having entered only.
   const stages = ["prospecting", "qualification", "proposal", "negotiation", "closed_won"];
-  return stages.map((s) => {
-    const group = opps.filter((o) => o.stage === s);
+  const rank = (stage) => (stage === "closed_lost" ? 0 : stages.indexOf(stage));
+  const reached = stages.map((_, i) => opps.filter((o) => rank(o.stage) >= i).length);
+  return stages.map((s, i) => {
+    const group = opps.filter((o) => o.stage === s || (i === 0 && o.stage === "closed_lost"));
     return {
-      stage: DEAL_STAGE_MAP[s] ?? s, count: group.length,
-      value: group.reduce((sum, o) => sum + (o.value ?? 0), 0),
+      stage: DEAL_STAGE_MAP[s] ?? s,
+      count: opps.filter((o) => o.stage === s).length, // currently in this stage
+      reached: reached[i],
+      conversion: i === 0 ? null : reached[i - 1] ? Math.round((reached[i] / reached[i - 1]) * 100) : null,
+      value: group.filter((o) => o.stage === s).reduce((sum, o) => sum + (o.value ?? 0), 0),
     };
   });
 };
@@ -837,8 +909,10 @@ export const listOpportunities = async (tenantId, params = {}) => {
 };
 
 export const createOpportunity = async (tenantId, data) => {
+  const contactId = await contactRef(tenantId, data.contactId);
   const o = await prisma.crmOpportunity.create({
     data: {
+      ...(contactId ? { contactId } : {}),
       name: data.name,
       stage: toDbStage(data.stage ?? "Prospecting"),
       value: Number(data.value) || 0,

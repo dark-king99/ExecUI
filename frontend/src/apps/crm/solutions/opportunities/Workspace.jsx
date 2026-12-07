@@ -5,6 +5,7 @@ import { useToast } from "../../../../components/ui/Toast";
 import { useApi, useMutation } from "../../../../hooks/useApi";
 import { crm } from "../../../../services/api";
 import { SolutionShell, MetricGrid, Section, Loading, ErrorNote, Modal, Field, TextInput, SelectInput, PrimaryBtn, GhostBtn, fmtNum } from "../../components/crm-ui";
+import ContactSelect from "../../components/ContactSelect";
 
 const STAGE_VARIANT = { Prospecting: "neutral", Qualified: "info", Proposal: "indigo", Negotiation: "warning", "Closed Won": "success", "Closed Lost": "danger" };
 const STAGES = ["all", "Prospecting", "Qualified", "Proposal", "Negotiation"];
@@ -27,6 +28,7 @@ function NewOppModal({ onClose, onCreated }) {
         <Field label="Value ($)"><TextInput type="number" value={form.value} onChange={(e) => setForm((p) => ({ ...p, value: e.target.value }))} placeholder="0" /></Field>
         <Field label="Prob. %"><TextInput type="number" value={form.probability} onChange={(e) => setForm((p) => ({ ...p, probability: e.target.value }))} placeholder="10" /></Field>
       </div>
+      <ContactSelect value={form.contactId} onChange={(contactId) => setForm((p) => ({ ...p, contactId }))} />
     </Modal>
   );
 }

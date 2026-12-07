@@ -506,6 +506,7 @@ model Contact {
   audienceMembers    MarketingAudienceMember[]
   emailDeliveries    MarketingEmailDelivery[]
   journeyEnrollments MarketingJourneyEnrollment[]
+  opportunities      CrmOpportunity[]
 }
 
 model RolePermission {
@@ -529,12 +530,17 @@ model CrmTask {
   due_date            DateTime?
   relatedCustomerName String?
   userId              String
+  // The deal this task belongs to (Deal Room); null for standalone tasks.
+  opportunityId       String?
   tenantId            String
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
-  user   User   @relation(fields: [userId], references: [id])
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user        User            @relation(fields: [userId], references: [id])
+  opportunity CrmOpportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  tenant      Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, opportunityId])
 }
 
 model CrmTicket {
@@ -609,12 +615,19 @@ model CrmOpportunity {
   probability Int      @default(0)
   status      String   @default("active") // active | won | lost
   ownerId     String
+  // The CRM contact (account) this deal is with. Accounts list only deals
+  // linked here — they used to match deal names against the contact's name.
+  contactId   String?
   tenantId    String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  owner  User   @relation(fields: [ownerId], references: [id])
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  owner   User      @relation(fields: [ownerId], references: [id])
+  contact Contact?  @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  tenant  Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tasks   CrmTask[]
+
+  @@index([tenantId, contactId])
 }
 
 model CrmServiceUsage {

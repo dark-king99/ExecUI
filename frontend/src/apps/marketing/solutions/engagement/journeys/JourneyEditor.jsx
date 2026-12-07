@@ -403,6 +403,7 @@ export default function JourneyEditor({ id, kind, onClose, onChanged }) {
   const [dirty, setDirty] = useState(false);
   const [selected, setSelected] = useState("trigger");
   const [problems, setProblems] = useState(null);
+  const [publishNote, setPublishNote] = useState(null); // null = not confirming
   const [sim, setSim] = useState(null);
   const [busy, run] = useRun(toast, async () => { await refetch(); await restat(); onChanged?.(); });
 
@@ -461,8 +462,11 @@ export default function JourneyEditor({ id, kind, onClose, onChanged }) {
     const chk = await marketing.journeys.check(id).catch((e) => ({ ready: false, problems: [e.message] }));
     setProblems(chk.problems);
     if (!chk.ready) return;
-    const note = window.prompt(j.version ? `Publish version ${j.version + 1}? People already inside stay on version ${j.version}. Optional note:` : "Publish and start this journey? Optional note:", "");
-    if (note === null) return;
+    setPublishNote(""); // opens the inline confirm below (window.prompt is blocked in some browsers)
+  };
+  const confirmPublish = () => {
+    const note = publishNote ?? "";
+    setPublishNote(null);
     run("pub", () => marketing.journeys.publish(id, note), (r) => `Version ${r.version} is live`);
   };
   const test = async (contact) => {
@@ -497,6 +501,16 @@ export default function JourneyEditor({ id, kind, onClose, onChanged }) {
         <GhostBtn onClick={onClose}>Close</GhostBtn>
       </div>
       {j.lastError && <p className="flex items-start gap-2 rounded-lg bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"><AlertTriangle size={15} className="mt-0.5 shrink-0" /> {j.lastError}</p>}
+      {publishNote !== null && (
+        <div className="space-y-2 rounded-lg border border-violet-200 bg-violet-50 p-3 text-sm dark:border-violet-500/30 dark:bg-violet-500/10">
+          <p className="text-slate-800 dark:text-slate-100">{j.version ? `Publish version ${j.version + 1}? People already inside stay on version ${j.version}.` : "Publish and start this journey?"}</p>
+          <TextInput value={publishNote} onChange={(e) => setPublishNote(e.target.value)} placeholder="Optional note, e.g. what changed" maxLength={300} />
+          <div className="flex gap-2">
+            <PrimaryBtn disabled={busy === "pub"} onClick={confirmPublish}><CheckCircle2 size={13} /> Publish</PrimaryBtn>
+            <GhostBtn onClick={() => setPublishNote(null)}>Cancel</GhostBtn>
+          </div>
+        </div>
+      )}
       {problems?.length > 0 && <ul className="list-disc space-y-0.5 rounded-lg bg-amber-50 p-3 pl-8 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
       {j.version && j.status !== "archived" && <p className="text-[11px] text-slate-500">Editing changes the draft only. Version {j.version} keeps running until you publish.</p>}
 

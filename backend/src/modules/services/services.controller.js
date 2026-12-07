@@ -1,4 +1,5 @@
 import * as svc from "./services.service.js";
+import { sendError } from "../../lib/errors.js";
 
 const handle = (fn) => async (req, res) => {
   try {
@@ -7,7 +8,7 @@ const handle = (fn) => async (req, res) => {
     res.json(result);
   } catch (err) {
     console.error("[services]", err.message);
-    res.status(err.status ?? 500).json({ message: err.message });
+    sendError(res, err);
   }
 };
 

@@ -1,9 +1,9 @@
-import { statusOf } from "../lib/errors.js";
+import { httpError } from "../lib/errors.js";
 import { log } from "../lib/logger.js";
 import { captureError } from "../lib/analytics.js";
 
 export function errorHandler(err, req, res, _next) {
-  const status = statusOf(err);
+  const { status, message } = httpError(err);
 
   // 4xx are the caller's mistake — one warn line. 5xx are ours — full stack.
   if (status >= 500) {
@@ -25,8 +25,8 @@ export function errorHandler(err, req, res, _next) {
   }
 
   res.status(status).json({
-    // Never leak internals on a 500 — the reqId lets you find the stack in logs.
-    message: status >= 500 ? "Something went wrong on our side. Please try again." : err.message,
+    // Never leak internals (raw database errors included) — the reqId finds the stack in logs.
+    message,
     status,
     requestId: req.id,
   });

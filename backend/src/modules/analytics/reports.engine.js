@@ -223,6 +223,21 @@ export function buildWhere(dataset, def, now = new Date()) {
 }
 
 // ── Execution ────────────────────────────────────────────────────────────────
+/** Replace user ids with names in the given columns (fields marked userRef). */
+async function nameUserRefs(dataset, rows, keys) {
+  const refKeys = keys.filter((k) => dataset.fields[k]?.userRef);
+  if (!refKeys.length || !rows.length) return rows;
+  const ids = [...new Set(rows.flatMap((r) => refKeys.map((k) => r[k])).filter((v) => typeof v === "string" && v && v !== "—"))];
+  if (!ids.length) return rows;
+  const users = await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, firstName: true, lastName: true, email: true } });
+  const name = new Map(users.map((u) => [u.id, `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim() || u.email]));
+  return rows.map((r) => {
+    const out = { ...r };
+    for (const k of refKeys) if (name.has(out[k])) out[k] = name.get(out[k]);
+    return out;
+  });
+}
+
 const flattenRelation = (row, key, meta) => {
   const rel = row[meta.relation.path];
   if (!rel) return null;
@@ -275,7 +290,7 @@ export async function runReport(dataset, def, { now = new Date() } = {}) {
       rows.sort((x, y) => (x[k] > y[k] ? dir : x[k] < y[k] ? -dir : 0));
     }
     const totalRows = rows.length;
-    rows = rows.slice(0, def.limit);
+    rows = await nameUserRefs(dataset, rows.slice(0, def.limit), [def.groupBy]);
 
     const columns = [
       { key: def.groupBy, label: dataset.fields[def.groupBy].label, type: dataset.fields[def.groupBy].type },
@@ -308,14 +323,14 @@ export async function runReport(dataset, def, { now = new Date() } = {}) {
 
   const [raw, totalRows] = await Promise.all([delegate.findMany(args), delegate.count({ where })]);
 
-  const rows = raw.map((r) => {
+  const rows = await nameUserRefs(dataset, raw.map((r) => {
     const out = {};
     for (const key of def.fields) {
       const meta = dataset.fields[key];
       out[key] = meta.relation ? flattenRelation(r, key, meta) : r[key];
     }
     return out;
-  });
+  }), def.fields);
 
   const columns = def.fields.map((key) => ({
     key,
