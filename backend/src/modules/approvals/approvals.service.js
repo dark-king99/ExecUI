@@ -40,6 +40,18 @@ const shape = (r, { decisions = [] } = {}) => ({
   })),
   workflowId: r.workflowId,
   requestedById: r.requestedById,
+  // ExecAI operations: exactly what will run, how risky it is, and what happened.
+  kind: r.kind ?? "record",
+  actionId: r.actionId ?? null,
+  params: r.kind === "execai" ? r.params : undefined,
+  riskLevel: r.riskLevel ?? null,
+  reason: r.reason ?? null,
+  consequences: r.consequences ?? null,
+  expiresAt: r.expiresAt ?? null,
+  executionStatus: r.executionStatus ?? null,
+  executionResult: r.executionResult ?? null,
+  executionError: r.executionError ?? null,
+  executedAt: r.executedAt ?? null,
   decidedAt: r.decidedAt,
   createdAt: r.createdAt,
   decisions: decisions.map((d) => ({
@@ -107,7 +119,7 @@ export async function createRequest({
   return shape(request);
 }
 
-async function notifyStep(tenantId, request, stepIndex) {
+export async function notifyStep(tenantId, request, stepIndex) {
   const step = request.steps?.[stepIndex];
   if (!step?.approverIds?.length) return;
   try {
@@ -127,7 +139,15 @@ async function notifyStep(tenantId, request, stepIndex) {
 }
 
 // ── Reading ──────────────────────────────────────────────────────────────────
-export async function listRequests({ status, mine, userId, workflowId, resource, recordId, limit = 100 } = {}) {
+/**
+ * ExecAI requests carry the exact parameters of an operation, so they're shown
+ * to the people involved — the requester, the approvers — and administrators.
+ */
+const visibleTo = (r, userId, isAdmin) =>
+  r.kind !== "execai" || isAdmin || r.requestedById === userId ||
+  (r.steps || []).some((s) => s.approverIds?.includes(userId));
+
+export async function listRequests({ status, mine, userId, isAdmin = false, workflowId, resource, recordId, kind, limit = 100 } = {}) {
   const where = {};
   if (status) where.status = status;
   // "What has this workflow actually raised?" and "where is the sign-off on this
@@ -135,12 +155,13 @@ export async function listRequests({ status, mine, userId, workflowId, resource,
   if (workflowId) where.workflowId = workflowId;
   if (resource) where.resource = resource;
   if (recordId) where.recordId = recordId;
+  if (kind) where.kind = kind;
   const rows = await prisma.approvalRequest.findMany({
     where, orderBy: { createdAt: "desc" },
     take: Math.min(200, Math.max(1, Number(limit) || 100)),
     include: { decisions: true },
   });
-  const list = rows.map((r) => shape(r, { decisions: r.decisions }));
+  const list = rows.filter((r) => visibleTo(r, userId, isAdmin)).map((r) => shape(r, { decisions: r.decisions }));
   if (!mine || !userId) return list;
   // "Awaiting me": pending, on a step I'm an approver for, and I haven't voted.
   return list.filter((r) =>
@@ -150,9 +171,9 @@ export async function listRequests({ status, mine, userId, workflowId, resource,
   );
 }
 
-export async function getRequest(id) {
+export async function getRequest(id, { userId = null, isAdmin = true } = {}) {
   const row = await prisma.approvalRequest.findFirst({ where: { id }, include: { decisions: true } });
-  if (!row) throw err("Approval not found", 404);
+  if (!row || !visibleTo(row, userId, isAdmin)) throw err("Approval not found", 404);
   return shape(row, { decisions: row.decisions });
 }
 
@@ -174,7 +195,7 @@ export async function pendingCountFor(userId) {
  * step — being an approver on a later step confers nothing yet.
  */
 export async function decide(userId, requestId, { decision, comment = null } = {}) {
-  if (!["approve", "reject"].includes(decision)) throw err('Decision must be "approve" or "reject"');
+  if (!["approve", "reject", "request_changes"].includes(decision)) throw err('Decision must be "approve", "reject" or "request_changes"');
 
   const request = await prisma.approvalRequest.findFirst({ where: { id: requestId }, include: { decisions: true } });
   if (!request) throw err("Approval not found", 404);
@@ -187,6 +208,11 @@ export async function decide(userId, requestId, { decision, comment = null } = {
   if (request.decisions.some((d) => d.stepIndex === stepIndex && d.userId === userId)) {
     throw err("You've already recorded a decision on this step.", 409);
   }
+  const execai = request.kind === "execai";
+  if (execai) {
+    const { assertCanDecide } = await import("../execai/approvals.js");
+    await assertCanDecide(request, userId);
+  }
 
   const user = await prisma.user.findFirst({ where: { id: userId }, select: { firstName: true, lastName: true, email: true } });
   await prisma.approvalDecision.create({
@@ -197,16 +223,23 @@ export async function decide(userId, requestId, { decision, comment = null } = {
     },
   });
 
-  // ── Rejection ends the chain immediately ──
-  if (decision === "reject") {
+  // ── Rejection (or a request for changes) ends the chain immediately ──
+  // An ExecAI operation can't be edited in place: changed parameters are a new
+  // operation and need a new approval, so "request changes" closes this one.
+  if (decision === "reject" || decision === "request_changes") {
+    const outcome = decision === "reject" ? "rejected" : "changes_requested";
     const steps = [...request.steps];
     steps[stepIndex] = { ...step, status: "rejected" };
     const updated = await prisma.approvalRequest.update({
       where: { id: requestId },
-      data: { status: "rejected", steps, decidedAt: new Date() },
+      data: { status: outcome, steps, decidedAt: new Date() },
       include: { decisions: true },
     });
-    await notifyOutcome(request.tenantId, updated, "rejected", comment);
+    if (execai) {
+      const { settleLedger } = await import("../execai/approvals.js");
+      await settleLedger(requestId, outcome);
+    }
+    await notifyOutcome(request.tenantId, updated, outcome === "rejected" ? "rejected" : "sent back for changes", comment);
     return shape(updated, { decisions: updated.decisions });
   }
 
@@ -239,9 +272,20 @@ export async function decide(userId, requestId, { decision, comment = null } = {
   // ── Fully approved ──
   const updated = await prisma.approvalRequest.update({
     where: { id: requestId },
-    data: { status: "approved", steps, decidedAt: new Date() },
+    data: { status: "approved", steps, decidedAt: new Date(), ...(execai ? { executionStatus: "queued" } : {}) },
     include: { decisions: true },
   });
+
+  // An approved ExecAI operation runs now, as the requester, after every check
+  // is made again. A crash between here and there is picked up by the worker.
+  if (execai) {
+    await settleLedgerApproved(requestId);
+    const { executeApproved } = await import("../execai/engine.js");
+    await executeApproved(requestId).catch((e) => log.error("execai_approved_run_failed", { requestId, error: e.message }));
+    await notifyOutcome(request.tenantId, updated, "approved", comment);
+    const fresh = await prisma.approvalRequest.findFirst({ where: { id: requestId }, include: { decisions: true } });
+    return shape(fresh, { decisions: fresh.decisions });
+  }
 
   // Whatever the workflow said to do on approval now runs.
   if (Array.isArray(updated.onApprove) && updated.onApprove.length) {
@@ -260,6 +304,11 @@ export async function decide(userId, requestId, { decision, comment = null } = {
 
   await notifyOutcome(request.tenantId, updated, "approved", comment);
   return shape(updated, { decisions: updated.decisions });
+}
+
+async function settleLedgerApproved(requestId) {
+  const { settleLedger } = await import("../execai/approvals.js");
+  await settleLedger(requestId, "approved");
 }
 
 async function loadRecord(resourceId, recordId) {
@@ -324,5 +373,9 @@ export async function cancelRequest(userId, requestId, { isAdmin = false } = {})
   const updated = await prisma.approvalRequest.update({
     where: { id: requestId }, data: { status: "cancelled", decidedAt: new Date() }, include: { decisions: true },
   });
+  if (request.kind === "execai") {
+    const { settleLedger } = await import("../execai/approvals.js");
+    await settleLedger(requestId, "cancelled");
+  }
   return shape(updated, { decisions: updated.decisions });
 }

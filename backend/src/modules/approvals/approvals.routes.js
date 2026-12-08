@@ -28,17 +28,21 @@ const captureAction = (event, fn) => handle(async (req) => {
 
 router.get("/", authenticate, handle((req) =>
   svc.listRequests({
-    status: req.query.status, mine: req.query.mine === "true", userId: uid(req),
+    status: req.query.status, mine: req.query.mine === "true", userId: uid(req), isAdmin: isAdmin(req), kind: req.query.kind,
     workflowId: req.query.workflowId, resource: req.query.resource, recordId: req.query.recordId,
     limit: req.query.limit,
   })));
 
 router.get("/pending-count", authenticate, handle((req) => svc.pendingCountFor(uid(req)).then((count) => ({ count }))));
 
-router.post("/", authenticate, handle((req) =>
-  svc.createRequest({ ...req.body, tenantId: req.user.tenantId, requestedById: uid(req) }), 201));
+// Only the fields a person may set. ExecAI requests are raised by the engine,
+// never by this route, so kind/actionId/params can't be posted here.
+router.post("/", authenticate, handle((req) => {
+  const { title, summary, resource, recordId, recordLabel, steps } = req.body || {};
+  return svc.createRequest({ title, summary, resource, recordId, recordLabel, steps, tenantId: req.user.tenantId, requestedById: uid(req) });
+}, 201));
 
-router.get("/:id", authenticate, handle((req) => svc.getRequest(req.params.id)));
+router.get("/:id", authenticate, handle((req) => svc.getRequest(req.params.id, { userId: uid(req), isAdmin: isAdmin(req) })));
 router.post("/:id/decide", authenticate, captureAction("approval_decided", (req) => svc.decide(uid(req), req.params.id, req.body || {})));
 router.post("/:id/cancel", authenticate, handle((req) => svc.cancelRequest(uid(req), req.params.id, { isAdmin: isAdmin(req) })));
 

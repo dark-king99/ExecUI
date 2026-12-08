@@ -8,23 +8,23 @@ generator client {
 
 datasource db {
   provider = "postgresql"
- // url      = env("DATABASE_URL")
+  // url      = env("DATABASE_URL")
 }
 
 // -- Core multi-tenant models --------------------------------------------------
 
 model Tenant {
-  id               String   @id @default(uuid())
-  name             String
-  slug             String   @unique
-  code             String?  @unique
-  createdAt        DateTime @default(now())
-  providerCustomerId      String?
-  providerPlanId           String?
-  providerSubscriptionId   String?
-  plan             String   @default("executive")
-  planSolutions    String[] @default([])
-  trialEndsAt      DateTime?
+  id                     String    @id @default(uuid())
+  name                   String
+  slug                   String    @unique
+  code                   String?   @unique
+  createdAt              DateTime  @default(now())
+  providerCustomerId     String?
+  providerPlanId         String?
+  providerSubscriptionId String?
+  plan                   String    @default("executive")
+  planSolutions          String[]  @default([])
+  trialEndsAt            DateTime?
 
   // ── Where and what this customer is: the two axes of the price book ───────
   // Deliberately columns rather than TenantSetting rows. Settings are
@@ -32,8 +32,8 @@ model Tenant {
   // could set itself to "sme" and pay a sixth of the price. `country` is
   // admin-settable (and audited) because it must match their billing address;
   // `segment` is system_admin only. See modules/billing/pricing.book.js.
-  country          String?  // ISO-3166 alpha-2. null ⇒ the high-income default.
-  segment          String   @default("sme")
+  country String? // ISO-3166 alpha-2. null ⇒ the high-income default.
+  segment String  @default("sme")
 
   // Selected industry vertical. "general" ⇒ core CRM only (unchanged behavior);
   // any other value additively unlocks that industry's modules.
@@ -90,6 +90,8 @@ model Tenant {
   workflowRuns            WorkflowRun[]
   assistantRuns           AssistantRun[]
   approvalRequests        ApprovalRequest[]
+  execAiPolicy            ExecAiPolicy?
+  execAiExecutions        ExecAiExecution[]
   approvalDecisions       ApprovalDecision[]
   retentionPolicies       RetentionPolicy[]
   dataRequests            DataRequest[]
@@ -130,40 +132,40 @@ model Tenant {
   // and a scheduler carries it out once the grace window has passed. The window
   // is what makes the action recoverable — a mistaken or malicious request can
   // be cancelled right up until the purge runs.
-  deletionRequestedAt   DateTime?
-  deletionRequestedById String?
-  deletionScheduledFor  DateTime?
-  deletionReason        String?
+  deletionRequestedAt      DateTime?
+  deletionRequestedById    String?
+  deletionScheduledFor     DateTime?
+  deletionReason           String?
+  oauthConnections         OAuthConnection[]
+  oauthRequests            OAuthRequest[]
+  mailActivities           MailActivity[]
+  supportEmails            SupportEmail[]
+  networkCollectors        NetworkCollector[]
+  networkLinks             NetworkLink[]
+  networkMetricSamples     NetworkMetricSample[]
+  networkSettings          NetworkSettings?
+  chatRoutes               ChatRoute[]
+  networkFlowStats         NetworkFlowStat[]
+  networkFlowConversations NetworkFlowConversation[]
+  networkConfigBackups     NetworkConfigBackup[]
+  marketingConsents        MarketingConsent[]
+  marketingSuppressions    MarketingSuppression[]
+  marketingEvents          MarketingEvent[]
+  marketingDomains         MarketingSendingDomain[]
+  marketingEmailSettings   MarketingEmailSettings?
+  marketingDeliveries      MarketingEmailDelivery[]
+  audienceMembers          MarketingAudienceMember[]
+  marketingJourneys        MarketingJourney[]
+  journeyVersions          MarketingJourneyVersion[]
+  journeyEnrollments       MarketingJourneyEnrollment[]
+  journeySteps             MarketingJourneyStep[]
+  marketingSources         MarketingDataSource[]
+  marketingIngestRuns      MarketingIngestRun[]
+  marketingAssets          MarketingAsset[]
+  marketingAssetVersions   MarketingAssetVersion[]
+  sessionHandoffs          SessionHandoff[]
 
   @@index([deletionScheduledFor])
-  oauthConnections        OAuthConnection[]
-  oauthRequests           OAuthRequest[]
-  mailActivities          MailActivity[]
-  supportEmails           SupportEmail[]
-  networkCollectors       NetworkCollector[]
-  networkLinks            NetworkLink[]
-  networkMetricSamples    NetworkMetricSample[]
-  networkSettings         NetworkSettings?
-  chatRoutes              ChatRoute[]
-  networkFlowStats        NetworkFlowStat[]
-  networkFlowConversations NetworkFlowConversation[]
-  networkConfigBackups    NetworkConfigBackup[]
-  marketingConsents       MarketingConsent[]
-  marketingSuppressions   MarketingSuppression[]
-  marketingEvents         MarketingEvent[]
-  marketingDomains        MarketingSendingDomain[]
-  marketingEmailSettings  MarketingEmailSettings?
-  marketingDeliveries     MarketingEmailDelivery[]
-  audienceMembers         MarketingAudienceMember[]
-  marketingJourneys       MarketingJourney[]
-  journeyVersions         MarketingJourneyVersion[]
-  journeyEnrollments      MarketingJourneyEnrollment[]
-  journeySteps            MarketingJourneyStep[]
-  marketingSources        MarketingDataSource[]
-  marketingIngestRuns     MarketingIngestRun[]
-  marketingAssets         MarketingAsset[]
-  marketingAssetVersions  MarketingAssetVersion[]
-  sessionHandoffs         SessionHandoff[]
 }
 
 // Per-tenant configuration, one row per key.
@@ -175,11 +177,11 @@ model Tenant {
 // may be read without a session. Adding a setting is a registry entry now, not a
 // schema change.
 model TenantSetting {
-  id        String   @id @default(uuid())
-  tenantId  String
-  key       String
-  value     Json
-  updatedAt DateTime @updatedAt
+  id          String   @id @default(uuid())
+  tenantId    String
+  key         String
+  value       Json
+  updatedAt   DateTime @updatedAt
   updatedById String?
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -387,19 +389,19 @@ model User {
   updatedAt DateTime @default(now())
 
   // Dashboard back-relations
-  crmTasks         CrmTask[]
-  crmFollowUps     CrmFollowUp[]
-  crmOpportunities CrmOpportunity[]
-  crmServiceUsages CrmServiceUsage[]
-  marketingTodos   MarketingTodo[]
-  scheduleEvents   MarketingScheduleEvent[]
-  activities       MarketingActivity[]
-  sessions         UserSession[]
-  auditLogs        AuditLog[]
-  submittedRefundRequests RefundRequest[] @relation("RefundRequestSubmitter")
-  rewardEvents     RewardEvent[]
-  rewardStat       RewardStat?
-  reports          Report[]
+  crmTasks                CrmTask[]
+  crmFollowUps            CrmFollowUp[]
+  crmOpportunities        CrmOpportunity[]
+  crmServiceUsages        CrmServiceUsage[]
+  marketingTodos          MarketingTodo[]
+  scheduleEvents          MarketingScheduleEvent[]
+  activities              MarketingActivity[]
+  sessions                UserSession[]
+  auditLogs               AuditLog[]
+  submittedRefundRequests RefundRequest[]          @relation("RefundRequestSubmitter")
+  rewardEvents            RewardEvent[]
+  rewardStat              RewardStat?
+  reports                 Report[]
 
   // HR / People Ops
   employment       EmploymentProfile?
@@ -410,11 +412,11 @@ model User {
   leaveRequests    LeaveRequest[]
   timeEntries      TimeEntry[]
   employmentEvents EmploymentEvent[]
+  oauthConnections OAuthConnection[]
 
   @@unique([tenantId, employeeId])
   @@unique([tenantId, externalId])
   @@index([tenantId, ssoSubject])
-  oauthConnections  OAuthConnection[]
 }
 
 model UserSession {
@@ -445,24 +447,24 @@ model AuditLog {
 }
 
 model RefundRequest {
-  id                    String   @id @default(uuid())
+  id                    String    @id @default(uuid())
   tenantId              String
-  tenant                Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant                Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   submittedById         String?
-  submittedBy           User?    @relation("RefundRequestSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
+  submittedBy           User?     @relation("RefundRequestSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
   transactionId         String
-  amount                Decimal  @db.Decimal(12, 2)
-  currency              String   @default("USD")
+  amount                Decimal   @db.Decimal(12, 2)
+  currency              String    @default("USD")
   firstPaidAt           DateTime
   reason                String
   details               String
-  status                String   @default("submitted")
+  status                String    @default("submitted")
   adminNote             String?
   paddleRefundReference String?
   reviewedById          String?
   resolvedAt            DateTime?
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
   @@unique([tenantId, transactionId])
   @@index([status, createdAt])
@@ -594,8 +596,8 @@ model CrmFollowUp {
 
   // Set when the meeting came from a connected calendar ("google:<eventId>"),
   // so a re-sync updates the same row instead of adding another.
-  externalRef    String?
-  contactId      String?
+  externalRef     String?
+  contactId       String?
   // A video meeting created for it (e.g. Zoom), so the join link travels with the meeting.
   meetingUrl      String?
   meetingProvider String?
@@ -714,19 +716,19 @@ model NetworkDevice {
 
   // Where this device's data comes from. Only "collector" and "monitoring"
   // devices have measured metrics; "manual" ones show what a person typed.
-  source        String    @default("manual") // manual | collector | monitoring
-  mac           String?
-  vendor        String?
-  sys_descr     String?
-  lastSeenAt    DateTime?
-  metricsAt     DateTime? // when cpu/mem/traffic were last measured
-  latency_ms    Float?
-  in_bps        Float?
-  out_bps       Float?
-  uptime_sec    Int?
-  snmp          Boolean   @default(false) // answered SNMP
-  collectorId   String?
-  externalRef   String? // id in the connected monitoring tool, e.g. "librenms:42"
+  source            String    @default("manual") // manual | collector | monitoring
+  mac               String?
+  vendor            String?
+  sys_descr         String?
+  lastSeenAt        DateTime?
+  metricsAt         DateTime? // when cpu/mem/traffic were last measured
+  latency_ms        Float?
+  in_bps            Float?
+  out_bps           Float?
+  uptime_sec        Int?
+  snmp              Boolean   @default(false) // answered SNMP
+  collectorId       String?
+  externalRef       String? // id in the connected monitoring tool, e.g. "librenms:42"
   monitoringAddedAt DateTime? // when ExecUI asked the monitoring tool to start monitoring it
 
   tenant Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -860,23 +862,23 @@ model FirewallRule {
 }
 
 model MarketingCampaign {
-  id          String    @id @default(uuid())
-  name        String
-  objective   String    @default("lead_generation")
-  channel     String    @default("email")
-  status      String    @default("draft")
-  budget      Float     @default(0)
-  spent       Float     @default(0)
-  leads       Int       @default(0)
-  clicks      Int       @default(0)
-  opens       Int       @default(0)
-  conversions Int       @default(0)
-  revenue     Float     @default(0)
-  ctr         Float?
-  openRate    Float?
-  roi         Float?
-  startDate   DateTime?
-  endDate     DateTime?
+  id              String                   @id @default(uuid())
+  name            String
+  objective       String                   @default("lead_generation")
+  channel         String                   @default("email")
+  status          String                   @default("draft")
+  budget          Float                    @default(0)
+  spent           Float                    @default(0)
+  leads           Int                      @default(0)
+  clicks          Int                      @default(0)
+  opens           Int                      @default(0)
+  conversions     Int                      @default(0)
+  revenue         Float                    @default(0)
+  ctr             Float?
+  openRate        Float?
+  roi             Float?
+  startDate       DateTime?
+  endDate         DateTime?
   // ── Email execution (channel = "email") ─────────────────────────────────
   // Status for email campaigns is set only by the engine:
   // draft → scheduled → running ⇄ paused → completed | failed | cancelled.
@@ -885,7 +887,7 @@ model MarketingCampaign {
   htmlBody        String?
   textBody        String?
   fromName        String?
-  fromLocalPart   String?   // "news" in news@<verified domain>
+  fromLocalPart   String? // "news" in news@<verified domain>
   replyTo         String?
   sendingDomainId String?
   audienceId      String?
@@ -896,30 +898,30 @@ model MarketingCampaign {
   createdById     String?
   // batch: sent once to an audience. triggered: a journey email — "active"
   // while journeys may send it, one delivery per journey step.
-  mode            String    @default("batch")
+  mode            String                   @default("batch")
   deliveries      MarketingEmailDelivery[]
-  tenantId    String
-  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  tenantId        String
+  tenant          Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
 }
 
 model MarketingAudience {
-  id          String   @id @default(uuid())
+  id          String                    @id @default(uuid())
   name        String
-  type        String   @default("behavioral")
-  size        Int      @default(0)
-  status      String   @default("draft")
+  type        String                    @default("behavioral")
+  size        Int                       @default(0)
+  status      String                    @default("draft")
   description String?
   // static: explicit members · dynamic: `definition` rules evaluated live
-  kind        String   @default("dynamic")
+  kind        String                    @default("dynamic")
   definition  Json?
   lastCountAt DateTime?
   members     MarketingAudienceMember[]
   tenantId    String
-  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  tenant      Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
 }
 
 model MarketingExperiment {
@@ -1555,9 +1557,28 @@ model ApprovalRequest {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
+  // ── ExecAI operations (kind = "execai") ──
+  // The approval is bound to one action with exact parameters: paramsHash
+  // covers the tenant, requester, action and parameters, and is checked again
+  // just before the action runs. Approving it authorizes that and nothing else.
+  kind            String    @default("record") // record | execai
+  actionId        String?
+  params          Json?
+  paramsHash      String?
+  riskLevel       Int?
+  reason          String? // why approval is needed
+  consequences    String? // what will happen when it runs
+  expiresAt       DateTime?
+  runId           String?
+  executionStatus String? // queued | executing | completed | failed
+  executionResult Json?
+  executionError  String?
+  executedAt      DateTime?
+
   tenant    Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   decisions ApprovalDecision[]
 
+  @@index([tenantId, kind, executionStatus])
   @@index([tenantId, status])
   @@index([tenantId, createdAt])
 }
@@ -1578,6 +1599,66 @@ model ApprovalDecision {
 
   @@unique([requestId, stepIndex, userId])
   @@index([tenantId])
+}
+
+// How ExecAI may act in one enterprise. Admins tighten it; they cannot loosen
+// the platform floor (high-risk work always needs approval, critical work is
+// never done by ExecAI) because that floor isn't stored here at all.
+model ExecAiPolicy {
+  tenantId           String    @id
+  writesSuspended    Boolean   @default(false) // the enterprise kill switch
+  suspendedReason    String?
+  suspendedById      String?
+  suspendedAt        DateTime?
+  disabledModules    String[]  @default([])
+  requireApproval    String[]  @default([]) // action ids that need approval regardless of risk
+  approveModerate    Boolean   @default(false) // every moderate-risk action needs approval
+  twoPersonActions   String[]  @default([]) // action ids that need two approvers
+  approverIds        String[]  @default([]) // who may approve, besides administrators
+  bulkLimit          Int       @default(10) // more records than this in one action is high risk
+  allowExternalComms Boolean   @default(true) // ExecAI may prepare sends (they still need approval)
+  approvalTtlHours   Int       @default(72)
+  maxWritesPerRun    Int       @default(8)
+  updatedById        String?
+  updatedAt          DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+// One row per operation ExecAI was asked to perform, whatever the outcome.
+// Append-only from the application's side: rows move forward through status
+// and are never edited by an API. The idempotency key stops a retried tool
+// call from creating the record twice.
+model ExecAiExecution {
+  id             String    @id @default(uuid())
+  tenantId       String
+  userId         String // who asked; ExecAI always acts as this person
+  runId          String?
+  actionId       String
+  module         String
+  riskLevel      Int
+  origin         String // ai_executed | human_approved
+  decision       String // AUTHORIZED | AUTHORIZED_WITH_APPROVAL | PERMISSION_DENIED | ...
+  status         String // denied | awaiting_approval | executing | completed | failed
+  targetType     String?
+  targetId       String?
+  approvalId     String?
+  approverIds    String[]  @default([])
+  paramsHash     String
+  idempotencyKey String?
+  resultRef      String?
+  external       String? // submitted | accepted | confirmed | failed — for provider-backed actions
+  verified       Boolean   @default(false)
+  failureReason  String?
+  createdAt      DateTime  @default(now())
+  completedAt    DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, userId, createdAt])
+  @@index([approvalId])
 }
 
 // ── Compliance & data governance ─────────────────────────────────────────────
@@ -1846,15 +1927,15 @@ model Contract {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  document  Document?         @relation(fields: [documentId], references: [id], onDelete: SetNull)
-  signature SignatureRequest? @relation(fields: [signatureRequestId], references: [id], onDelete: SetNull)
-  events    ContractEvent[]
+  tenant      Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  document    Document?         @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  signature   SignatureRequest? @relation(fields: [signatureRequestId], references: [id], onDelete: SetNull)
+  events      ContractEvent[]
   // The renewal chain as a real relation, so "what did this replace?" and "what
   // replaced it?" are answerable in one query — and a renewal can't point at a
   // contract that no longer exists.
-  renewedFrom Contract?       @relation("ContractRenewal", fields: [renewedFromId], references: [id], onDelete: SetNull)
-  renewals    Contract[]      @relation("ContractRenewal")
+  renewedFrom Contract?         @relation("ContractRenewal", fields: [renewedFromId], references: [id], onDelete: SetNull)
+  renewals    Contract[]        @relation("ContractRenewal")
 
   @@index([tenantId, status])
   @@index([tenantId, endDate])
@@ -2542,52 +2623,51 @@ model NetworkMetricSample {
 
 // What the collectors do, per organization. Secrets are AES-256-GCM ciphertext.
 model NetworkSettings {
-  tenantId             String    @id
-  subnets              String[]  @default([])
-  pollingIntervalSec   Int       @default(60)
-  discoveryIntervalMin Int       @default(60)
-  snmpVersion          String    @default("v2c")
-  snmpCommunityCipher  String?
-  snmpCommunityIv      String?
-  snmpCommunityTag     String?
+  tenantId              String    @id
+  subnets               String[]  @default([])
+  pollingIntervalSec    Int       @default(60)
+  discoveryIntervalMin  Int       @default(60)
+  snmpVersion           String    @default("v2c")
+  snmpCommunityCipher   String?
+  snmpCommunityIv       String?
+  snmpCommunityTag      String?
   // SNMPv3 (USM). Passwords are ciphertext.
-  snmpV3User           String?
-  snmpV3Level          String    @default("authPriv") // noAuthNoPriv | authNoPriv | authPriv
-  snmpV3AuthProtocol   String    @default("sha256")   // md5 | sha | sha224 | sha256 | sha384 | sha512
-  snmpV3AuthCipher     String?
-  snmpV3AuthIv         String?
-  snmpV3AuthTag        String?
-  snmpV3PrivProtocol   String    @default("aes")
-  snmpV3PrivCipher     String?
-  snmpV3PrivIv         String?
-  snmpV3PrivTag        String?
+  snmpV3User            String?
+  snmpV3Level           String    @default("authPriv") // noAuthNoPriv | authNoPriv | authPriv
+  snmpV3AuthProtocol    String    @default("sha256") // md5 | sha | sha224 | sha256 | sha384 | sha512
+  snmpV3AuthCipher      String?
+  snmpV3AuthIv          String?
+  snmpV3AuthTag         String?
+  snmpV3PrivProtocol    String    @default("aes")
+  snmpV3PrivCipher      String?
+  snmpV3PrivIv          String?
+  snmpV3PrivTag         String?
   // Push devices the collector discovers into the monitoring tool.
-  monitoringAutoAdd    Boolean   @default(false)
+  monitoringAutoAdd     Boolean   @default(false)
   // NetFlow v5/v9/IPFIX reception on the collector.
-  flowEnabled          Boolean   @default(false)
-  flowPort             Int       @default(2055)
+  flowEnabled           Boolean   @default(false)
+  flowPort              Int       @default(2055)
   // Configuration backup over SSH (key stays on the collector machine).
-  backupEnabled        Boolean   @default(false)
-  backupSshUser        String?
-  backupLastQueuedAt   DateTime?
-  cpuThreshold         Int       @default(85)
-  memThreshold         Int       @default(90)
-  autoResolveAlerts    Boolean   @default(true)
-  alertEmail           String?
-  metricRetentionDays  Int       @default(30)
+  backupEnabled         Boolean   @default(false)
+  backupSshUser         String?
+  backupLastQueuedAt    DateTime?
+  cpuThreshold          Int       @default(85)
+  memThreshold          Int       @default(90)
+  autoResolveAlerts     Boolean   @default(true)
+  alertEmail            String?
+  metricRetentionDays   Int       @default(30)
   // Optional existing monitoring tool to import from.
-  monitoringTool       String? // librenms
-  monitoringUrl        String?
+  monitoringTool        String? // librenms
+  monitoringUrl         String?
   monitoringTokenCipher String?
-  monitoringTokenIv    String?
-  monitoringTokenTag   String?
-  monitoringLastSyncAt DateTime?
-  monitoringLastError  String?
-  updatedAt            DateTime  @updatedAt
+  monitoringTokenIv     String?
+  monitoringTokenTag    String?
+  monitoringLastSyncAt  DateTime?
+  monitoringLastError   String?
+  updatedAt             DateTime  @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 }
-
 
 // Where ExecUI posts a category of event in Slack or Teams. Slack routes name a
 // channel the connected Slack app can post to; Teams routes hold a Workflows
@@ -2678,10 +2758,10 @@ model MarketingConsent {
   id          String   @id @default(uuid())
   tenantId    String
   contactId   String
-  channel     String   // email
-  status      String   // subscribed | unsubscribed | bounced | complained
-  source      String   // form | import | manual | unsubscribe_link | provider
-  evidence    String?  // e.g. form name, import file, note
+  channel     String // email
+  status      String // subscribed | unsubscribed | bounced | complained
+  source      String // form | import | manual | unsubscribe_link | provider
+  evidence    String? // e.g. form name, import file, note
   changedById String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -2699,7 +2779,7 @@ model MarketingSuppression {
   id        String   @id @default(uuid())
   tenantId  String
   email     String
-  reason    String   // hard_bounce | complaint | manual
+  reason    String // hard_bounce | complaint | manual
   detail    String?
   createdAt DateTime @default(now())
 
@@ -2713,13 +2793,13 @@ model MarketingSuppression {
 model MarketingEvent {
   id             String   @id @default(uuid())
   tenantId       String
-  type           String   // email.sent | email.delivered | email.opened | email.clicked | email.bounced | email.complained | email.unsubscribed | consent.changed | ...
-  channel        String?  // email | social | web | commerce | crm
+  type           String // email.sent | email.delivered | email.opened | email.clicked | email.bounced | email.complained | email.unsubscribed | consent.changed | ...
+  channel        String? // email | social | web | commerce | crm
   contactId      String?
   email          String?
   campaignId     String?
   deliveryId     String?
-  source         String   // engine | provider | user | import
+  source         String // engine | provider | user | import
   properties     Json     @default("{}")
   idempotencyKey String?
   occurredAt     DateTime @default(now())
@@ -2740,10 +2820,10 @@ model MarketingSendingDomain {
   id               String    @id @default(uuid())
   tenantId         String
   domain           String
-  provider         String    // resend
+  provider         String // resend
   providerDomainId String?
   status           String    @default("pending") // pending | verified | failed
-  records          Json      @default("[]")      // DNS records to publish (SPF, DKIM, MX…)
+  records          Json      @default("[]") // DNS records to publish (SPF, DKIM, MX…)
   dmarcFound       Boolean   @default(false)
   lastCheckedAt    DateTime?
   verifiedAt       DateTime?
@@ -2757,11 +2837,11 @@ model MarketingSendingDomain {
 
 // Organization-wide email marketing settings.
 model MarketingEmailSettings {
-  tenantId      String   @id
-  postalAddress String?  // required in every marketing email (CAN-SPAM and similar laws)
+  tenantId        String   @id
+  postalAddress   String? // required in every marketing email (CAN-SPAM and similar laws)
   defaultFromName String?
-  replyTo       String?
-  updatedAt     DateTime @updatedAt
+  replyTo         String?
+  updatedAt       DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 }
@@ -2960,20 +3040,20 @@ model MarketingDataSource {
 }
 
 model MarketingIngestRun {
-  id         String    @id @default(uuid())
-  tenantId   String
-  sourceId   String
-  fileName   String?
-  status     String    @default("running") // running | completed | failed
-  rows       Int       @default(0)
-  created    Int       @default(0)
-  updated    Int       @default(0)
-  consented  Int       @default(0)
-  skipped    Int       @default(0)
-  errors     Json      @default("[]") // first problems, with row numbers
+  id          String    @id @default(uuid())
+  tenantId    String
+  sourceId    String
+  fileName    String?
+  status      String    @default("running") // running | completed | failed
+  rows        Int       @default(0)
+  created     Int       @default(0)
+  updated     Int       @default(0)
+  consented   Int       @default(0)
+  skipped     Int       @default(0)
+  errors      Json      @default("[]") // first problems, with row numbers
   startedById String?
-  startedAt  DateTime  @default(now())
-  finishedAt DateTime?
+  startedAt   DateTime  @default(now())
+  finishedAt  DateTime?
 
   tenant Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   source MarketingDataSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
@@ -2985,22 +3065,22 @@ model MarketingIngestRun {
 // Brand assets in object storage. Each upload of a new file is a version;
 // only approved assets can be inserted into emails.
 model MarketingAsset {
-  id             String    @id @default(uuid())
-  tenantId       String
-  name           String
-  kind           String // image | video | document
-  mimeType       String
-  size           Int
-  url            String // the current version's public URL
-  altText        String?
-  tags           String[]  @default([])
-  status         String    @default("draft") // draft | approved | archived
-  version        Int       @default(1)
-  approvedById   String?
-  approvedAt     DateTime?
-  createdById    String?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  id           String    @id @default(uuid())
+  tenantId     String
+  name         String
+  kind         String // image | video | document
+  mimeType     String
+  size         Int
+  url          String // the current version's public URL
+  altText      String?
+  tags         String[]  @default([])
+  status       String    @default("draft") // draft | approved | archived
+  version      Int       @default(1)
+  approvedById String?
+  approvedAt   DateTime?
+  createdById  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   tenant   Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   versions MarketingAssetVersion[]

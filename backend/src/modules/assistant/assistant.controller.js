@@ -1,5 +1,6 @@
 import * as svc from "./assistant.service.js";
 import { sendError } from "../../lib/errors.js";
+import { validateChatPayload } from "./assistant.policy.js";
 
 const tid = (req) => req.user.tenantId;
 const uid = (req) => req.user.userId;
@@ -18,8 +19,7 @@ export const chat = handle((req) =>
     tenantId: tid(req),
     role: req.user.role,
     access: req.access,
-    message: req.body?.message,
-    history: req.body?.history,
+    ...validateChatPayload(req.body),
   })
 );
 
@@ -41,8 +41,7 @@ export const streamChat = async (req, res) => {
       tenantId: tid(req),
       role: req.user.role,
       access: req.access,
-      message: req.body?.message,
-      history: req.body?.history,
+      ...validateChatPayload(req.body),
       onEvent: async (event) => {
         if (!disconnected && !res.destroyed && !res.writableEnded) {
           res.write(`data: ${JSON.stringify(event)}\n\n`);

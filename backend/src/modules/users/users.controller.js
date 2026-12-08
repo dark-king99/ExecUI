@@ -1,10 +1,6 @@
-import { ValidationError, NotFoundError, ConflictError, sendError } from "../../lib/errors.js";
-import { runUnscoped } from "../../lib/tenantContext.js";
+import { ValidationError, NotFoundError, sendError } from "../../lib/errors.js";
 import prisma from "../../config/database.js";
-import bcrypt from "bcrypt";
-import crypto from "crypto";
-import { sendEmail } from "../../lib/email.js";
-import { brandingFor, senderFor } from "../settings/settings.service.js";
+import { inviteMember } from "./users.service.js";
 
 const handle = (fn) => async (req, res) => {
   try { res.json(await fn(req)); }
@@ -63,110 +59,11 @@ export const listRoles = handle(async (req) => {
   return roles;
 });
 
-// ── Invite / create user ──────────────────────────────────────────────────────
-// Employee IDs are opaque 7-character codes (lowercase letters + digits) that
-// double as a login credential, so they're random rather than sequential and
-// are never displayed in the app outside the one-time issuance moment.
-const EMP_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
-export const EMP_ID_RE = /^[a-z0-9]{7}$/;
-
-function randomEmployeeId() {
-  let id = "";
-  for (let i = 0; i < 7; i++) id += EMP_ALPHABET[crypto.randomInt(EMP_ALPHABET.length)];
-  return id;
-}
-
-// A random, unused 7-char employee ID for a tenant.
-async function nextEmployeeId(tenantId) {
-  for (let i = 0; i < 25; i++) {
-    const id = randomEmployeeId();
-    const taken = await prisma.user.findFirst({ where: { tenantId, employeeId: id }, select: { id: true } });
-    if (!taken) return id;
-  }
-  return randomEmployeeId(); // 36^7 space — collisions here are effectively impossible
-}
-
 // ── Provision an employee ─────────────────────────────────────────────────────
-// The admin issues the employee ID; the account is created in "invited" status
-// with no password. The employee completes signup via /auth/employee-signup.
-export const inviteUser = handle(async (req) => {
-  const { email, firstName, lastName, employeeId: rawEmployeeId, roleId: rawRoleId, role: roleName, department, jobTitle, phone } = req.body;
-
-  if (!email || !firstName || !lastName) {
-    throw new ValidationError("Email, first name and last name are required");
-  }
-
-  // Resolve roleId — accept UUID directly or fall back to name lookup → default
-  // A role id is honoured only if the role is this organization's. Unchecked,
-  // an id from another tenant — a platform system_admin role, say — would put
-  // the new member in it.
-  let resolvedRoleId = rawRoleId && rawRoleId.length === 36
-    ? (await prisma.role.findFirst({ where: { id: rawRoleId, tenantId: tid(req) }, select: { id: true } }))?.id ?? null
-    : null;
-  if (!resolvedRoleId && roleName) {
-    const found = await prisma.role.findFirst({ where: { tenantId: tid(req), name: roleName } });
-    resolvedRoleId = found?.id ?? null;
-  }
-  if (!resolvedRoleId) {
-    const fallback = await prisma.role.findFirst({
-      where: { tenantId: tid(req), NOT: { name: "enterprise_admin" } },
-      orderBy: { name: "asc" },
-    });
-    resolvedRoleId = fallback?.id;
-  }
-  if (!resolvedRoleId) throw new Error("No valid role found for this tenant");
-
-  // Employee ID code — admin-issued, unique within the enterprise. Auto-assign if
-  // omitted; a supplied one must be exactly 7 letters/digits.
-  const provided = rawEmployeeId && String(rawEmployeeId).trim().toLowerCase();
-  if (provided && !EMP_ID_RE.test(provided)) {
-    throw new ValidationError("Employee ID must be 7 characters (letters and numbers).");
-  }
-  // Emails are unique across ExecUI. Say so plainly (without saying which
-  // organization has it) instead of letting the database refuse the insert.
-  if (await runUnscoped(() => prisma.user.findFirst({ where: { email: { equals: String(email).trim(), mode: "insensitive" } }, select: { id: true } }))) {
-    throw new ConflictError("An account with this email address already exists.");
-  }
-  const employeeId = provided || (await nextEmployeeId(tid(req)));
-  const dupe = await prisma.user.findFirst({ where: { tenantId: tid(req), employeeId } });
-  if (dupe) throw new ConflictError(`Employee ID "${employeeId}" is already in use.`);
-
-  const user = await prisma.user.create({
-    // No password yet — the employee sets it when they complete signup.
-    data: {
-      email, firstName, lastName, employeeId,
-      status: "invited", isActive: true,
-      roleId: resolvedRoleId, tenantId: tid(req), department, jobTitle, phone,
-    },
-    include: { role: true },
-  });
-  await prisma.auditLog.create({
-    data: { userId: req.user.userId, tenantId: tid(req), action: "create_user", resource: "user", resourceId: user.id, detail: `Provisioned employee ${employeeId} (${email})` },
-  });
-
-  // Send the invite email via Resend (no-op/skip if email isn't configured).
-  const tenant = await prisma.tenant.findUnique({ where: { id: tid(req) }, select: { name: true, code: true } });
-  // The person being invited works for the tenant, not for us — the mail says
-  // whatever they've branded the product as.
-  const brand = await brandingFor(tid(req));
-  sendEmail({
-    tenantId: tid(req), userId: req.user.userId, to: email, context: "auth:invite",
-    from: senderFor(brand),
-    subject: `You've been invited to ${tenant?.name ?? "your enterprise"} on ${brand.productName}`,
-    html: `<div style="font-family:system-ui,sans-serif;line-height:1.6">
-      <h2>Welcome to ${tenant?.name ?? brand.productName} 👋</h2>
-      <p>Hi ${firstName}, an admin has created your account. Complete sign-up with:</p>
-      <ul>
-        <li><b>Enterprise code:</b> ${tenant?.code ?? "(ask your admin)"}</li>
-        <li><b>Employee ID:</b> ${employeeId}</li>
-        <li><b>Email:</b> ${email}</li>
-      </ul>
-      <p>Choose “Join Enterprise” on the sign-in screen, enter these, and set your password.</p>
-    </div>`,
-  }).catch(() => {});
-
-  return userShape(user);
-});
+// The logic lives in users.service so ExecAI's workspace_invite_member runs the
+// same checks (role belongs to this tenant, email unique, employee ID format).
+export const inviteUser = handle(async (req) =>
+  userShape(await inviteMember(tid(req), req.user.userId, req.body)));
 
 // ── Update user ───────────────────────────────────────────────────────────────
 export const updateUser = handle(async (req) => {

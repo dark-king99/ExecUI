@@ -3,6 +3,7 @@ import {
   Activity, AlertCircle, ArrowRight, Bot, CheckCircle2, ChevronRight, Circle,
   Code2, Layers3, Loader2, Maximize2, Minimize2, Network, Play, Search,
   ShieldCheck, Sparkles, Terminal, X, Zap, FlaskConical, MessageCircleQuestion,
+  Clock, Ban, ExternalLink, SlidersHorizontal,
 } from "lucide-react";
 import { assistant } from "../services/api";
 import { useSidebar } from "./SidebarContext";
@@ -10,6 +11,52 @@ import { useUser } from "../context/UserContext";
 
 // Admin-only, and the builder is sizeable — only load it when someone opens it.
 const AutomationPanel = lazy(() => import("./execai/AutomationPanel"));
+const ExecAIControls = lazy(() => import("./execai/ExecAIControls"));
+
+// What a run or step is doing, in words. The server decides these; the page
+// only shows them.
+const STATUS_LABEL = {
+  running: "Running",
+  completed: "Completed",
+  partially_completed: "Partially completed",
+  awaiting_approval: "Awaiting approval",
+  needs_input: "Needs your answer",
+  failed: "Failed",
+  denied: "Not permitted",
+  cancelled: "Cancelled",
+  needs_attention: "Needs attention",
+  unavailable: "Unavailable",
+};
+const statusText = (status) => STATUS_LABEL[status] ?? label(status);
+
+const PHASE_LABEL = {
+  understanding_request: "Understanding your request…",
+  checking_permissions: "Checking your permissions…",
+  preparing_action: "Preparing the action for approval…",
+  executing: "Making the change…",
+  verifying: "Confirming the change was saved…",
+};
+
+// The record on screen, from the page address. The server checks it belongs
+// to this workspace and that you can open it; it's only a hint.
+const RECORD_PARAMS = [["deal", "deal"], ["lead", "lead"], ["opportunity", "opportunity"], ["contact", "contact"],
+  ["account", "account"], ["task", "task"], ["campaign", "campaign"], ["incident", "incident"]];
+
+function screenContext() {
+  try {
+    const path = window.location.pathname;
+    if (!/^\/[a-z0-9/_-]{0,160}$/i.test(path)) return undefined;
+    const params = new URLSearchParams(window.location.search);
+    let found = RECORD_PARAMS.find(([param]) => params.get(param));
+    if (!found && path.startsWith("/network") && params.get("open")) found = ["open", "incident"];
+    const recordId = found ? params.get(found[0]) : null;
+    return recordId && recordId.length <= 100
+      ? { path, recordType: found[1], recordId }
+      : { path };
+  } catch {
+    return undefined;
+  }
+}
 
 const QUICK_ACTIONS = [
   { label: "Workspace overview", icon: Layers3, prompt: "Give me an overview of my authorized workspace modules." },
@@ -55,17 +102,20 @@ function label(value) {
 }
 
 function shortSummary(reply) {
-  return String(reply || "").split("\n").find((line) => line.trim())?.replaceAll("**", "").slice(0, 140)
+  return String(reply || "").split("\n").find((line) => line.trim())?.replaceAll("**", "").replace(/^- /, "").slice(0, 140)
     || "ExecAI finished the workspace task.";
 }
 
 function StatusMark({ status }) {
-  if (status === "completed") return <CheckCircle2 size={16} className="text-emerald-500" />;
-  if (status === "running") return <Loader2 size={16} className="animate-spin text-sky-500" />;
+  if (status === "completed") return <CheckCircle2 size={16} className="text-emerald-500" aria-label="Completed" />;
+  if (status === "running") return <Loader2 size={16} className="animate-spin text-sky-500" aria-label="Running" />;
   // ExecAI asked a question and did nothing yet — waiting on the person.
   if (status === "needs_input") return <MessageCircleQuestion size={16} className="text-sky-500" aria-label="Needs your answer" />;
-  if (status === "failed" || status === "blocked" || status === "needs_attention" || status === "incomplete") {
-    return <AlertCircle size={16} className="text-amber-500" />;
+  if (status === "awaiting_approval") return <Clock size={16} className="text-violet-500" aria-label="Awaiting approval" />;
+  if (status === "denied") return <Ban size={16} className="text-rose-500" aria-label="Not permitted" />;
+  if (status === "failed") return <AlertCircle size={16} className="text-rose-500" aria-label="Failed" />;
+  if (status === "partially_completed" || status === "blocked" || status === "needs_attention" || status === "incomplete") {
+    return <AlertCircle size={16} className="text-amber-500" aria-label={statusText(status)} />;
   }
   return <Circle size={16} className="text-slate-400" />;
 }
@@ -191,7 +241,19 @@ function RecordCanvas({ view }) {
   const record = view.record || {};
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-      <h4 className="mb-3 font-semibold">{view.title || "Record"} {view.action === "create" ? "created" : "updated"}</h4>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <h4 className="font-semibold">{view.title || "Record"} {view.action === "create" ? "created" : "updated"}</h4>
+        {view.verified && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+            <CheckCircle2 size={11} /> Confirmed saved
+          </span>
+        )}
+        {view.external === "submitted" && (
+          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+            Submitted to provider · delivery not yet confirmed
+          </span>
+        )}
+      </div>
       <dl className="grid gap-3 sm:grid-cols-2">
         {Object.entries(record)
           .filter(([key]) => !["object", "id", "createdAt", "updatedAt"].includes(key))
@@ -202,6 +264,62 @@ function RecordCanvas({ view }) {
             </div>
           ))}
       </dl>
+    </section>
+  );
+}
+
+const RISK_STYLE = {
+  low: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+  moderate: "bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300",
+  high: "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300",
+  critical: "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300",
+};
+
+function ApprovalCard({ view }) {
+  return (
+    <section className="rounded-xl border border-violet-200 bg-violet-50/60 p-4 dark:border-violet-900 dark:bg-violet-950/20">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-2">
+          <Clock size={17} className="mt-0.5 shrink-0 text-violet-600 dark:text-violet-300" />
+          <div className="min-w-0">
+            <h4 className="font-semibold">{view.title} — waiting for approval</h4>
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+              Prepared, not done. It runs only after {view.approvers?.length ? view.approvers.slice(0, 3).join(", ") : "an approver"}
+              {view.approvers?.length > 3 ? ` or ${view.approvers.length - 3} other(s)` : ""} approves it, and every check is made again then.
+            </p>
+            {view.reason && <p className="mt-1 text-xs text-slate-500">Why: {view.reason}</p>}
+            {view.expiresAt && <p className="mt-1 text-[11px] text-slate-500">Expires {new Date(view.expiresAt).toLocaleString()}</p>}
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {view.riskLabel && <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium capitalize ${RISK_STYLE[view.riskLabel] || RISK_STYLE.moderate}`}>{view.riskLabel} risk</span>}
+          {view.approvalId && (
+            <a href={`/approvals?request=${encodeURIComponent(view.approvalId)}`}
+              className="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-white px-2.5 py-1.5 text-xs font-medium text-violet-700 hover:border-violet-400 dark:border-violet-800 dark:bg-slate-900 dark:text-violet-300">
+              <ExternalLink size={12} /> View request
+            </a>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function OutcomeCard({ view }) {
+  const denied = view.status === "DENIED";
+  const asking = view.status === "NEEDS_USER_INPUT";
+  return (
+    <section className={`rounded-xl border p-4 ${asking ? "border-sky-200 bg-sky-50/60 dark:border-sky-900 dark:bg-sky-950/20" : denied ? "border-rose-200 bg-rose-50/60 dark:border-rose-900 dark:bg-rose-950/20" : "border-amber-200 bg-amber-50/60 dark:border-amber-900 dark:bg-amber-950/20"}`}>
+      <div className="flex items-start gap-2">
+        {asking ? <MessageCircleQuestion size={17} className="mt-0.5 text-sky-600" /> : denied ? <Ban size={17} className="mt-0.5 text-rose-600" /> : <AlertCircle size={17} className="mt-0.5 text-amber-600" />}
+        <div className="min-w-0">
+          <h4 className="font-semibold">{view.title}: {asking ? "more information needed" : denied ? "not permitted" : "not completed"}</h4>
+          <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">{view.message}</p>
+          {asking && view.missing?.length > 0 && (
+            <p className="mt-2 text-xs text-slate-500">Missing: {view.missing.map(label).join(", ")}</p>
+          )}
+        </div>
+      </div>
     </section>
   );
 }
@@ -329,7 +447,7 @@ export default function ExecAIWorkbench() {
   useEffect(() => {
     const onOpen = (event) => {
       const wanted = event.detail?.section;
-      setSection(wanted === "automation" ? "automation" : "run");
+      setSection(["automation", "controls"].includes(wanted) ? wanted : "run");
       setOpen(true);
       setMinimized(false);
     };
@@ -385,10 +503,13 @@ export default function ExecAIWorkbench() {
     let streamRunId = null;
     const streamedSteps = [];
     try {
-      const data = await assistant.stream({ message: command, history: [] }, (event) => {
+      const data = await assistant.stream({ message: command, history: [], context: screenContext() }, (event) => {
         if (event.type === "started") {
           streamRunId = event.runId;
           setActiveRun((current) => ({ ...current, runId: event.runId }));
+        }
+        if (event.type === "phase") {
+          setActiveRun((current) => ({ ...current, phase: event.phase }));
         }
         if (event.type === "step") {
           const nextSteps = [...streamedSteps.filter((step) => step.id !== event.step.id), event.step];
@@ -511,7 +632,7 @@ export default function ExecAIWorkbench() {
                 <div>
                   <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Workbench</p>
                   <div className="space-y-1">
-                    {[["run", "Current run", Activity], ...(isAdmin ? [["automation", "Automation", Zap]] : [])].map(([id, text, Icon]) => (
+                    {[["run", "Current run", Activity], ...(isAdmin ? [["automation", "Automation", Zap], ["controls", "ExecAI controls", SlidersHorizontal]] : [])].map(([id, text, Icon]) => (
                       <button key={id} type="button" onClick={() => setSection(id)} aria-current={pane === id ? "page" : undefined}
                         className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium ${pane === id ? "bg-slate-100 dark:bg-slate-800" : "text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/60"}`}>
                         <Icon size={16} className="text-sky-600 dark:text-sky-400" /> {text}
@@ -563,7 +684,7 @@ export default function ExecAIWorkbench() {
                         title={run.request}
                       >
                         <span className="block truncate">{run.request}</span>
-                        <span className="mt-1 block text-[10px] text-slate-400">{label(run.status)} · {new Date(run.startedAt).toLocaleString()}</span>
+                        <span className="mt-1 block text-[10px] text-slate-400">{statusText(run.status)} · {new Date(run.startedAt).toLocaleString()}</span>
                       </button>
                     ))}
                     {!runHistory.length && <p className="px-2 text-xs text-slate-400">No saved runs yet.</p>}
@@ -573,7 +694,7 @@ export default function ExecAIWorkbench() {
                   <div className="flex items-center gap-2 text-xs font-medium">
                     <Code2 size={14} /> Execution policy
                   </div>
-                  <p className="mt-2 text-[11px] leading-5 text-slate-500">Autonomous within your existing module access. Record changes use validated fields and are audited. Deletes and external messages are unavailable.</p>
+                  <p className="mt-2 text-[11px] leading-5 text-slate-500">ExecAI acts with your permissions, never more. Routine changes run straight away and are audited; high-risk ones (sending email, closing deals, access changes) wait for someone else's approval. Nothing is reported done until it's confirmed saved.</p>
                 </div>
               </aside>
 
@@ -581,7 +702,7 @@ export default function ExecAIWorkbench() {
                 {isAdmin && (
                   // The left rail is hidden below lg, so small screens switch here.
                   <div className="mb-4 flex rounded-lg bg-slate-100 p-0.5 lg:hidden dark:bg-slate-800">
-                    {[["run", "Current run"], ["automation", "Automation"]].map(([id, text]) => (
+                    {[["run", "Current run"], ["automation", "Automation"], ["controls", "Controls"]].map(([id, text]) => (
                       <button key={id} type="button" onClick={() => setSection(id)}
                         className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium ${pane === id ? "bg-white shadow-sm dark:bg-slate-700" : "text-slate-500"}`}>
                         {text}
@@ -589,7 +710,11 @@ export default function ExecAIWorkbench() {
                     ))}
                   </div>
                 )}
-                {pane === "automation" ? (
+                {pane === "controls" ? (
+                  <Suspense fallback={<div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Loading controls…</div>}>
+                    <ExecAIControls />
+                  </Suspense>
+                ) : pane === "automation" ? (
                   <Suspense fallback={<div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Loading automation…</div>}>
                     <AutomationPanel refreshKey={activeRun?.completedAt} onLeave={close} />
                   </Suspense>
@@ -605,8 +730,8 @@ export default function ExecAIWorkbench() {
                     </p>
                   </div>
                   {activeRun && (
-                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${activeRun.status === "completed" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300" : ["running", "needs_input"].includes(activeRun.status) ? "bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300" : "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"}`}>
-                      <StatusMark status={activeRun.status} /> {activeRun.status === "needs_input" ? "Needs your answer" : label(activeRun.status)}
+                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${activeRun.status === "completed" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300" : ["running", "needs_input"].includes(activeRun.status) ? "bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300" : activeRun.status === "awaiting_approval" ? "bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300" : activeRun.status === "failed" ? "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300" : "bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"}`}>
+                      <StatusMark status={activeRun.status} /> {statusText(activeRun.status)}
                     </span>
                   )}
                 </div>
@@ -614,8 +739,16 @@ export default function ExecAIWorkbench() {
                 {loading && (
                   <div className="mb-4 flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-100" role="status">
                     <Loader2 size={18} className="animate-spin" />
-                    <span>Planning and running authorized workspace tools. Results will appear here.</span>
+                    <span>{PHASE_LABEL[activeRun?.phase] ?? "Planning and running authorized workspace tools. Results will appear here."}</span>
                   </div>
+                )}
+
+                {hasCompletedRun && activeRun.reply && (
+                  // The full answer: a question ExecAI needs answered, or each
+                  // step's confirmed outcome. The summary line above is only its start.
+                  <section className="mb-4 whitespace-pre-wrap rounded-xl border border-slate-200 bg-white p-4 text-sm leading-6 dark:border-slate-700 dark:bg-slate-900" aria-label="ExecAI reply">
+                    {activeRun.reply.replaceAll("**", "")}
+                  </section>
                 )}
 
                 {error && <p role="alert" className="mb-4 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300">{error}</p>}
@@ -628,6 +761,8 @@ export default function ExecAIWorkbench() {
                         {view.kind === "records" && <RecordsCanvas view={view} />}
                         {view.kind === "summary" && <SummaryCanvas view={view} />}
                         {view.kind === "record" && <RecordCanvas view={view} />}
+                        {view.kind === "approval" && <ApprovalCard view={view} />}
+                        {view.kind === "outcome" && <OutcomeCard view={view} />}
                         {view.kind === "python" && <PythonCanvas view={view} />}
                         {view.kind === "policies" && <PoliciesCanvas documents={view.documents} />}
                         {view.kind === "workflows" && (
@@ -769,7 +904,7 @@ export default function ExecAIWorkbench() {
             <button type="button" onClick={() => { if (!activeRun) setActiveRun(lastRun); setOpen(true); }} className={`flex w-80 max-w-full items-start gap-3 rounded-xl border p-3 text-left shadow-lg ${shell}`}>
               <StatusMark status={lastRun.status} />
               <span className="min-w-0">
-                <span className="block text-xs font-semibold">{lastRun.label} · {label(lastRun.status)}</span>
+                <span className="block text-xs font-semibold">{lastRun.label} · {statusText(lastRun.status)}</span>
                 <span className="mt-1 block truncate text-xs text-slate-500 dark:text-slate-400">{lastRun.summary}</span>
                 {lastRun.steps?.length > 0 && (
                   <span className="mt-2 block space-y-1 border-t border-slate-200 pt-2 text-[10px] dark:border-slate-700">
