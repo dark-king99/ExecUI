@@ -16,6 +16,7 @@ import { startConnectionScheduler, stopConnectionScheduler } from "./modules/con
 import { startNetworkScheduler, stopNetworkScheduler } from "./modules/network/network.scheduler.js";
 import { startEmailWorker, stopEmailWorker } from "./modules/marketing/email/worker.js";
 import { startJourneyWorker, stopJourneyWorker } from "./modules/marketing/journeys/engine.js";
+import { startExecAiWorker, stopExecAiWorker } from "./modules/execai/worker.js";
 const PORT = process.env.PORT || 5555;
 
 // ── Apply pending migrations on boot ──────────────────────────────────────────
@@ -108,6 +109,9 @@ startNetworkScheduler();
 startEmailWorker();
 startJourneyWorker();
 
+// ExecAI: expire stale approvals, run approved operations a restart interrupted.
+startExecAiWorker();
+
 // Flush buffered analytics on graceful shutdown so nothing is lost.
 for (const sig of ["SIGTERM", "SIGINT"]) {
   process.on(sig, async () => {
@@ -121,6 +125,7 @@ for (const sig of ["SIGTERM", "SIGINT"]) {
     stopNetworkScheduler();
     stopEmailWorker();
     stopJourneyWorker();
+    stopExecAiWorker();
     stopTenantScheduler();
     await shutdownAnalytics();
     await shutdownPostHogLogs();

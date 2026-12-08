@@ -1328,6 +1328,17 @@ export const account = {
 };
 
 // ── Services ──────────────────────────────────────────────────────────────────
+// ExecAI governance: what it may do for me, its execution ledger, and the
+// organization's policy and kill switch (administrators).
+export const execai = {
+  actions:    ()       => get('/execai/actions'),
+  executions: (params) => get('/execai/executions', params),
+  policy:     ()       => get('/execai/policy'),
+  savePolicy: (data)   => put('/execai/policy', data),
+  suspend:    (reason) => post('/execai/policy/suspend', { reason }),
+  resume:     ()       => post('/execai/policy/resume', {}),
+};
+
 export const assistant = {
   chat: (data) => post('/assistant/chat', data),
   stream: (data, onEvent) => postEventStream('/assistant/chat/stream', data, onEvent),

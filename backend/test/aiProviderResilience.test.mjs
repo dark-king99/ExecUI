@@ -24,6 +24,12 @@ const delegates = [
   [prisma.crmOpportunity, "count"],
   [prisma.crmTask, "count"],
   [prisma.crmTicket, "count"],
+  [prisma.crmTask, "findFirst"],
+  [prisma.auditLog, "create"],
+  [prisma.execAiExecution, "create"],
+  [prisma.execAiExecution, "update"],
+  [prisma.execAiExecution, "findFirst"],
+  [prisma.execAiPolicy, "findFirst"],
 ];
 const originalMethods = delegates.map(([delegate, name]) => delegate[name]);
 
@@ -191,7 +197,7 @@ test("simple policy questions return the retrieved text without a model paraphra
   } finally { restore(); }
 });
 
-test("subsequent tool turn retains read tools but does not reoffer writes", async () => {
+test("multi-step runs: writes for the first three turns, then read-only, then a final answer", async () => {
   fakeDatabase();
   const offered = [];
   globalThis.fetch = async (_url, options) => {
@@ -201,7 +207,7 @@ test("subsequent tool turn retains read tools but does not reoffer writes", asyn
     const turn = offered.length;
     return {
       ok: true, status: 200,
-      json: async () => ({ choices: [{ message: turn < 3 ? {
+      json: async () => ({ choices: [{ message: turn < 5 ? {
         content: null,
         tool_calls: [{ id: `call-${turn}`, function: { name: "search_execui_policy", arguments: '{"query":"refund policy"}' } }],
       } : { content: "Completed the read-only review." } }] }),
@@ -209,25 +215,34 @@ test("subsequent tool turn retains read tools but does not reoffer writes", asyn
   };
   try {
     const result = await chat({ ...request, message: "Find open work and explain the refund policy" });
-    assert.equal(result.task.steps.length, 2);
-    assert.ok(offered[0].includes("create_record"));
-    assert.ok(offered[0].includes("run_action"), "domain actions are offered on the first turn");
-    assert.ok(offered[1].includes("search_records"));
-    assert.ok(offered[1].includes("read_solution"), "read views survive into later turns");
-    assert.ok(!offered[1].includes("create_record"));
-    assert.ok(!offered[1].includes("run_action"), "a write must never be chained off a tool result");
-    assert.deepEqual(offered[2], []);
+    assert.equal(result.task.steps.length, 4);
+    for (const turn of [0, 1, 2]) {
+      assert.ok(offered[turn].includes("create_record"), `turn ${turn} offers writes`);
+      assert.ok(offered[turn].includes("run_action"), `turn ${turn} offers actions`);
+    }
+    // The last turns report rather than keep acting.
+    assert.ok(offered[3].includes("search_records"));
+    assert.ok(offered[3].includes("read_solution"), "read views survive into later turns");
+    assert.ok(!offered[3].includes("create_record"));
+    assert.ok(!offered[3].includes("run_action"));
+    assert.deepEqual(offered[4], []);
   } finally { restore(); }
 });
 
-test("task creation defaults to the signed-in user and preserves tool names in saved runs", async () => {
+test("task creation defaults to the signed-in user, is verified, and preserves tool names in saved runs", async () => {
   const db = fakeDatabase();
   let created;
   let audit;
   prisma.$transaction = async (fn) => fn({
     crmTask: { create: async ({ data }) => { created = data; return { id: "task-id", ...data }; } },
-    auditLog: { create: async ({ data }) => { audit = data; } },
   });
+  // The engine confirms the write by reading it back, and records it in the ledger.
+  prisma.crmTask.findFirst = async ({ where }) => (where.id === "task-id" && where.tenantId === request.tenantId ? { id: "task-id" } : null);
+  prisma.auditLog.create = async ({ data }) => { audit = data; return data; };
+  prisma.execAiPolicy.findFirst = async () => null;
+  prisma.execAiExecution.findFirst = async () => null;
+  prisma.execAiExecution.create = async ({ data }) => ({ id: "exec-1", ...data });
+  prisma.execAiExecution.update = async ({ data }) => data;
   let calls = 0;
   globalThis.fetch = async () => ({
     ok: true, status: 200,
@@ -243,10 +258,11 @@ test("task creation defaults to the signed-in user and preserves tool names in s
     assert.equal(result.task.status, "completed");
     assert.equal(created.userId, request.userId);
     assert.equal(audit.resourceId, "task-id");
-    assert.equal(audit.action, "ai_agent.record_created");
-    assert.match(result.reply, /Created a crmtask record/);
+    assert.equal(audit.action, "ai_agent.record.create:tasks");
+    assert.match(result.reply, /CrmTask created/);
     assert.doesNotMatch(result.reply, /could not create/i);
     assert.equal(result.task.visualization[0].action, "create");
+    assert.equal(result.task.visualization[0].verified, true);
     assert.equal(db.updates.at(-1).steps[0].name, "create_record");
     assert.equal(db.updates.at(-1).result.task.steps[0].name, "create_record");
   } finally { restore(); }

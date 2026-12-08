@@ -29,18 +29,24 @@ const names = (catalog) => catalog.map(({ name, id }) => name ?? id).sort();
 // ── Who is offered what ──────────────────────────────────────────────────────
 test("every action declares a section, a known effect, and input it validates", () => {
   for (const [name, action] of Object.entries(ACTIONS)) {
-    assert.ok(["crm", "marketing", "network", "services"].includes(action.section), `${name} section`);
-    assert.ok(["create", "update"].includes(action.effect), `${name} effect`);
+    assert.ok(["crm", "marketing", "network", "services", "workspace"].includes(action.section), `${name} section`);
+    assert.ok(["create", "update", "send", "close"].includes(action.effect), `${name} effect`);
+    assert.ok([1, 2, 3].includes(action.risk), `${name} declares a risk ExecAI can run (critical is never registered)`);
     assert.ok(action.title && action.description, `${name} needs a title and description for the model`);
     assert.ok(Object.keys(action.input).length > 0, `${name} accepts nothing`);
     assert.equal(typeof action.run, "function", `${name} has no run`);
   }
 });
 
-// The whole point of the list in assistant.actions.js: these never exist.
-test("no action deletes, approves, closes, starts, resolves, converts or executes", () => {
-  for (const name of Object.keys(ACTIONS)) {
-    assert.doesNotMatch(name, /delete|remove|approve|reject|close|start|pause|resolve|convert|restart|restore|run_|execute/, name);
+// Deleting, approving, resolving and operating infrastructure stay human. The
+// commercially or externally significant actions that do exist are high risk,
+// which means they can't run without someone else's approval.
+test("nothing deletes, approves, resolves or operates infrastructure; sends, closes and access changes are high risk", () => {
+  for (const [name, action] of Object.entries(ACTIONS)) {
+    assert.doesNotMatch(name, /delete|remove|approve|reject|pause|resolve|restart|restore|run_|execute/, name);
+    if (/send|close|role/.test(name) || action.effect === "send" || action.effect === "close") {
+      assert.ok(action.risk >= 3, `${name} must need approval`);
+    }
   }
 });
 
@@ -76,7 +82,7 @@ test("Business Services actions are never offered to a non-admin, whatever they 
 
 test("without permissions a member gets only self-service actions", () => {
   const offered = names(actionCatalog(accessAs({ department: "general" }), { role: "employee" }));
-  assert.deepEqual(offered, ["crm_complete_task", "crm_create_task", "crm_schedule_meeting"]);
+  assert.deepEqual(offered, ["crm_bulk_create_tasks", "crm_complete_task", "crm_create_task", "crm_schedule_meeting", "crm_update_task"]);
 });
 
 test("each permission unlocks exactly its own actions", () => {
@@ -105,7 +111,7 @@ test("run_action is offered only with the caller's actions, and counts as a writ
   const memberTools = assistantTools(accessAs({ department: "general" }), { role: "employee" });
   const run = memberTools.find(({ function: fn }) => fn.name === "run_action");
   assert.deepEqual(run.function.parameters.properties.action.enum.sort(),
-    ["crm_complete_task", "crm_create_task", "crm_schedule_meeting"]);
+    ["crm_bulk_create_tasks", "crm_complete_task", "crm_create_task", "crm_schedule_meeting", "crm_update_task"]);
   // Nothing in the description may advertise an action the enum doesn't hold.
   assert.doesNotMatch(run.function.description, /network_|marketing_create|services_/);
   // No module access at all → no actions tool.

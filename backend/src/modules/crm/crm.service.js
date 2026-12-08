@@ -391,6 +391,9 @@ export const createTask = async (tenantId, data, actorId = null) => {
       status: data.status ?? "pending", priority: data.priority ?? "medium",
       due_date: data.dueDate ? new Date(data.dueDate) : null,
       relatedCustomerName: data.relatedCustomerName ?? null,
+      // An explicit deal link only. The caller has already checked the id is
+      // this tenant's; nothing here infers a deal from a customer's name.
+      ...(data.opportunityId ? { opportunityId: data.opportunityId } : {}),
       tenantId, userId: data.userId ?? actorId ?? firstUser?.id ?? "",
     },
   });

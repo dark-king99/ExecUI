@@ -4,6 +4,7 @@ import { hasSolutionAccess, solutionCatalog } from "./assistant.solutions.js";
 import { actionCatalog, describeAction } from "./assistant.actions.js";
 import { automationTools } from "./assistant.automation.js";
 import { mailboxTools } from "./assistant.mailbox.js";
+import { validateContext } from "./assistant.context.js";
 
 /**
  * Tools that change data. After the first turn these are withdrawn, so a model
@@ -232,7 +233,8 @@ export function assistantTools(access = {}, { pythonEnabled = false, writable = 
       function: {
         name: "run_action",
         description: "Perform ONE permitted workspace action. Fields marked * are required; send no other fields. " +
-          "Only act when the user asked for this change. Available actions: " +
+          "Only act when the user asked for this change. Actions marked [needs approval] are prepared and sent to an approver; " +
+          "they have not happened until approved. The result's status says what actually happened. Available actions: " +
           actions.map(({ name, ...action }) => describeAction(name, action)).join(" | "),
         parameters: {
           type: "object",
@@ -287,6 +289,21 @@ export function validateAgentMessage(message) {
     throw error;
   }
   return message.trim();
+}
+
+/**
+ * The one request shape ExecAI accepts from a browser:
+ *   { message: string, history?: [{ role, content }], context?: { path, recordType, recordId } }
+ * Anything else is a 400 with a plain message, not a confusing failure later.
+ */
+export function validateChatPayload(body) {
+  const bad = (message) => Object.assign(new Error(message), { status: 400 });
+  if (!body || typeof body !== "object" || Array.isArray(body)) throw bad("Send a JSON object with a message for ExecAI.");
+  const unknown = Object.keys(body).filter((k) => !["message", "history", "context"].includes(k));
+  if (unknown.length) throw bad(`ExecAI doesn't accept: ${unknown.join(", ")}.`);
+  if (typeof body.message !== "string" || !body.message.trim()) throw bad("Enter a message for ExecAI.");
+  if (body.history !== undefined && !Array.isArray(body.history)) throw bad("history must be a list of messages.");
+  return { message: body.message, history: body.history ?? [], context: validateContext(body.context) };
 }
 
 export function safeHistory(history = []) {
