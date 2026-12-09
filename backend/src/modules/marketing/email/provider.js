@@ -62,6 +62,12 @@ export const resend = {
     const d = await call("/domains", { method: "POST", body: { name } });
     return { providerDomainId: d.id, status: d.status, records: d.records ?? [] };
   },
+  /** A domain already registered in this provider account, by name. */
+  async findDomain(name) {
+    const d = await call("/domains");
+    const hit = (d?.data ?? []).find((row) => String(row.name).toLowerCase() === name);
+    return hit ? { providerDomainId: hit.id, status: hit.status } : null;
+  },
   async getDomain(id) {
     const d = await call(`/domains/${encodeURIComponent(id)}`);
     return { status: d.status, records: d.records ?? [] };

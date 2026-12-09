@@ -91,6 +91,7 @@ test("email campaigns end to end", { skip: !HAS_DB && "DATABASE_URL not set" }, 
   // Fake Resend.
   const sends = [];
   let domainStatus = "pending";
+  let deletedExisting = false;
   const failFor = new Map(); // email → status code
   const original = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
@@ -98,7 +99,11 @@ test("email campaigns end to end", { skip: !HAS_DB && "DATABASE_URL not set" }, 
     if (!u.startsWith("https://api.resend.com")) return original(url, init);
     const json = (b, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
     const path = new URL(u).pathname;
+    if (path === "/domains" && init.method === "POST" && JSON.parse(init.body).name.startsWith("existing-")) return json({ name: "validation_error", message: "This domain is already registered." }, 403);
     if (path === "/domains" && init.method === "POST") return json({ id: "dom_1", status: "pending", records: [{ record: "SPF", type: "TXT", name: "send", value: "v=spf1 include:amazonses.com ~all" }, { record: "DKIM", type: "TXT", name: "resend._domainkey", value: "p=MIG..." }] });
+    if (path === "/domains" && init.method !== "POST") return json({ data: [{ id: "dom_existing", name: `existing-${stamp}.test`, status: "verified" }] });
+    if (path === "/domains/dom_existing" && init.method === "DELETE") { deletedExisting = true; return json({}); }
+    if (path === "/domains/dom_existing") return json({ id: "dom_existing", status: "verified", records: [] });
     if (path === "/domains/dom_1/verify") return json({ object: "domain", id: "dom_1" });
     if (path === "/domains/dom_1") return json({ id: "dom_1", status: domainStatus, records: [] });
     if (path === "/emails") {
@@ -151,6 +156,23 @@ test("email campaigns end to end", { skip: !HAS_DB && "DATABASE_URL not set" }, 
     r = await inT(() => email.readiness(tenantId, campaign.id));
     assert.equal(r.ready, true);
     assert.deepEqual(r.audience, { members: 5, sendable: 2 });
+  });
+
+  await t.test("a domain already verified in the provider is linked only when the operator allows it", async () => {
+    const name = `existing-${stamp}.test`;
+    const saved = process.env.MARKETING_LINK_EXISTING_DOMAINS;
+    try {
+      delete process.env.MARKETING_LINK_EXISTING_DOMAINS;
+      await assert.rejects(inT(() => email.addDomain(tenantId, ws.admin.id, name)), /already registered/);
+      process.env.MARKETING_LINK_EXISTING_DOMAINS = `other.test, ${name}`;
+      const linked = await inT(() => email.addDomain(tenantId, ws.admin.id, name));
+      assert.equal(linked.status, "verified");
+      assert.equal(linked.linkedExisting, true);
+      await inT(() => email.removeDomain(tenantId, linked.id));
+      assert.equal(deletedExisting, false, "unlinking never deletes it from the provider account");
+    } finally {
+      if (saved === undefined) delete process.env.MARKETING_LINK_EXISTING_DOMAINS; else process.env.MARKETING_LINK_EXISTING_DOMAINS = saved;
+    }
   });
 
   await t.test("a test goes only to workspace members, and isn't a delivery", async () => {

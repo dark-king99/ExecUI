@@ -679,6 +679,7 @@ export async function chat({
     : SYSTEM_PROMPT;
   reservation = await consume(tenantId);
   let writes = 0;
+  const readResults = new Set();
 
   // Multi-step work: writes are offered for the first WRITE_TURNS turns so a
   // request like "find X, then create tasks, then draft a campaign" can finish;
@@ -697,7 +698,7 @@ export async function chat({
         system,
         messages,
         tools: offeredTools,
-        maxTokens: 480,
+        maxTokens: 900,
         route: modelRoute,
       });
     } catch (error) {
@@ -732,6 +733,22 @@ export async function chat({
     }
     completionReceived = true;
 
+    if (!completion.toolCalls.length && !String(completion.content ?? "").trim()) {
+      // The model returned nothing (usually it ran out of output while
+      // thinking). That is not a completed run, and it must not be cached.
+      const result = buildResult(
+        composeReply(trace, completion.finishReason === "length"
+          ? "The AI model ran out of room before it answered. Please try again."
+          : "The AI model returned an empty answer. Please try again."),
+        trace,
+        modelRoute,
+        trace.some((step) => step.status === "completed" || step.status === "awaiting_approval") ? "partially_completed" : "failed",
+        trace.map(({ visualization: view }) => view).filter(Boolean),
+        runId,
+      );
+      return await finishRun(runId, result, onEvent);
+    }
+
     if (!completion.toolCalls.length) {
       const reply = composeReply(trace, completion.content);
       // Nothing was done and ExecAI is asking something back: that run is
@@ -759,6 +776,18 @@ export async function chat({
 
     for (const call of completion.toolCalls) {
       const name = call.function.name;
+      // The same read with the same arguments again: hand back what it already
+      // returned instead of running it twice, and tell the model to move on.
+      const callKey = `${name}|${call.function.arguments}`;
+      if (!WRITE_TOOL_NAMES.includes(name) && readResults.has(callKey)) {
+        messages.push({
+          role: "tool",
+          tool_call_id: call.id,
+          name,
+          content: JSON.stringify({ alreadyReturned: true, note: "You already ran this exact lookup; its result is above. Use it and continue." }),
+        });
+        continue;
+      }
       const started = Date.now();
       const stepId = `${name}-${trace.length}`;
       let output;
@@ -840,6 +869,7 @@ export async function chat({
       log.info("ai_agent_tool_call", {
         runId, userId, tenantId, role, tool: name, status, ms: Date.now() - started,
       });
+      if (!WRITE_TOOL_NAMES.includes(name) && status === "completed") readResults.add(callKey);
       messages.push({
         role: "tool",
         tool_call_id: call.id,

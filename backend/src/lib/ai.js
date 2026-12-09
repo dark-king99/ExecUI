@@ -54,6 +54,11 @@ const AI_PROVIDER = providerForBaseUrl(AI_BASE);
 
 // Cost knobs — deliberately small. Raise via env only if you accept the cost.
 const MAX_OUTPUT_TOKENS = Number(process.env.AI_MAX_TOKENS) || 320;
+// Agent turns on a reasoning model spend part of the output on thinking before
+// they write a tool call or answer; too small a limit leaves an empty reply.
+const MAX_AGENT_OUTPUT_TOKENS = Number(process.env.AI_AGENT_MAX_TOKENS) || 1_024;
+/** Reasoning models (gpt-oss) take a thinking budget; keep it low for tool turns. */
+export const reasoningOptions = (model) => (/gpt-oss/i.test(String(model)) ? { reasoning_effort: "low" } : {});
 const MAX_INPUT_CHARS   = Number(process.env.AI_MAX_INPUT_CHARS) || 1_200; // per message
 const MAX_HISTORY_TURNS = Number(process.env.AI_MAX_HISTORY) || 4;         // last N messages
 const TIMEOUT_MS        = Number(process.env.AI_TIMEOUT_MS) || 12_000;
@@ -340,7 +345,7 @@ export async function completeWithTools({ system, messages = [], tools = [], max
     })),
   ];
   rejectPromptInjection(prepared);
-  const outputLimit = Math.min(Number(maxTokens) || MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS);
+  const outputLimit = Math.min(Number(maxTokens) || MAX_AGENT_OUTPUT_TOKENS, MAX_AGENT_OUTPUT_TOKENS);
   const traceId = randomUUID();
   const started = Date.now();
   let response;
@@ -351,6 +356,7 @@ export async function completeWithTools({ system, messages = [], tools = [], max
       model,
       messages: prepared,
       ...(tools.length ? { tools, tool_choice: "auto" } : {}),
+      ...reasoningOptions(model),
       max_tokens: outputLimit,
       temperature: 0.2,
       stream: false,
@@ -377,6 +383,7 @@ export async function completeWithTools({ system, messages = [], tools = [], max
     return {
       content: redactPersonalData(message.content ?? ""),
       toolCalls,
+      finishReason: data?.choices?.[0]?.finish_reason ?? null,
       traceId,
       model,
     };

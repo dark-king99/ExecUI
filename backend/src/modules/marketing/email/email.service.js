@@ -50,9 +50,13 @@ export async function updateSettings(tenantId, body = {}) {
 // ── Sending domains ──────────────────────────────────────────────────────────
 const domainShape = (d) => ({
   id: d.id, domain: d.domain, provider: d.provider, status: d.status, records: d.records, dmarcFound: d.dmarcFound,
-  lastCheckedAt: d.lastCheckedAt, verifiedAt: d.verifiedAt, createdAt: d.createdAt,
+  lastCheckedAt: d.lastCheckedAt, verifiedAt: d.verifiedAt, createdAt: d.createdAt, linkedExisting: !!d.linkedExisting,
   dmarcRecommended: { type: "TXT", name: `_dmarc.${d.domain}`, value: `v=DMARC1; p=none; rua=mailto:dmarc@${d.domain}` },
 });
+
+/** Domains already in the provider account that a workspace may link (MARKETING_LINK_EXISTING_DOMAINS). */
+export const linkableDomains = () => String(process.env.MARKETING_LINK_EXISTING_DOMAINS ?? "")
+  .split(",").map((d) => d.trim().toLowerCase().replace(/\.$/, "")).filter(Boolean);
 
 export async function listDomains(tenantId) {
   return (await prisma.marketingSendingDomain.findMany({ where: { tenantId }, orderBy: { createdAt: "asc" } })).map(domainShape);
@@ -64,9 +68,25 @@ export async function addDomain(tenantId, userId, name) {
   const provider = emailProvider();
   if (!provider.configured()) throw err("Marketing email isn't set up on this server (MARKETING_RESEND_API_KEY).", 409);
   if (await prisma.marketingSendingDomain.findFirst({ where: { tenantId, domain } })) throw err("That domain is already added", 409);
-  const r = await provider.createDomain(domain);
+  if (await prisma.marketingSendingDomain.findFirst({ where: { domain, tenantId: { not: tenantId } } })) {
+    throw err("That domain is already used by another organization", 409);
+  }
+  let r;
+  let linkedExisting = false;
+  try {
+    r = await provider.createDomain(domain);
+  } catch (e) {
+    // Already set up in the provider account (e.g. verified in the Resend
+    // dashboard). Link it only if the platform operator allows that domain:
+    // otherwise any workspace could claim a domain it doesn't own.
+    if (e.transient || !linkableDomains().includes(domain) || !provider.findDomain) throw e;
+    const found = await provider.findDomain(domain);
+    if (!found) throw e;
+    r = { ...found, ...(await provider.getDomain(found.providerDomainId)) };
+    linkedExisting = true;
+  }
   const row = await prisma.marketingSendingDomain.create({
-    data: { tenantId, domain, provider: provider.id, providerDomainId: r.providerDomainId, status: r.status === "verified" ? "verified" : "pending", records: r.records, createdById: userId, ...(r.status === "verified" ? { verifiedAt: new Date() } : {}) },
+    data: { tenantId, domain, provider: provider.id, providerDomainId: r.providerDomainId, status: r.status === "verified" ? "verified" : "pending", records: r.records ?? [], linkedExisting, createdById: userId, ...(r.status === "verified" ? { verifiedAt: new Date() } : {}) },
   });
   return domainShape(row);
 }
@@ -92,7 +112,9 @@ export async function removeDomain(tenantId, id) {
   if (!d) throw err("Domain not found", 404);
   const inUse = await prisma.marketingCampaign.count({ where: { tenantId, sendingDomainId: d.id, status: { in: ["scheduled", "running", "paused", "active"] } } });
   if (inUse) throw err("A scheduled, running or active campaign uses this domain", 409);
-  await emailProvider().deleteDomain(d.providerDomainId);
+  // A linked domain belongs to the provider account (it may also carry the
+  // app's own email), so it is only unlinked here, never deleted there.
+  if (!d.linkedExisting) await emailProvider().deleteDomain(d.providerDomainId);
   await prisma.marketingSendingDomain.delete({ where: { id: d.id } });
   return { deleted: true };
 }

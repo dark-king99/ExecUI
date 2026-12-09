@@ -210,7 +210,7 @@ test("multi-step runs: writes for the first three turns, then read-only, then a 
       ok: true, status: 200,
       json: async () => ({ choices: [{ message: turn < 5 ? {
         content: null,
-        tool_calls: [{ id: `call-${turn}`, function: { name: "search_execui_policy", arguments: '{"query":"refund policy"}' } }],
+        tool_calls: [{ id: `call-${turn}`, function: { name: "search_execui_policy", arguments: `{"query":"refund policy ${turn}"}` } }],
       } : { content: "Completed the read-only review." } }] }),
     };
   };
@@ -373,4 +373,31 @@ test("only the tools a request could use are sent, keeping each turn inside rate
 
   const size = JSON.stringify(assistantTools(access, opts("Create a task to follow up with James tomorrow"))).length;
   assert.ok(size < 10_000, `tool catalog for a task request is ${size} chars`);
+});
+
+test("an empty model answer is a failed run, not a completed one", async () => {
+  fakeDatabase();
+  let sent;
+  globalThis.fetch = async (_u, init) => { sent = JSON.parse(init.body); return { ok: true, status: 200, headers: headers({}), json: async () => ({ choices: [{ message: { content: "" }, finish_reason: "length" }] }) }; };
+  try {
+    const result = await chat({ ...request, message: "Create a task to follow up with James tomorrow" });
+    assert.equal(result.task.status, "failed");
+    assert.match(result.reply, /ran out of room/);
+    assert.equal(sent.reasoning_effort, "low", "reasoning models get a small thinking budget");
+    assert.ok(sent.max_tokens >= 900, "room for thinking plus a tool call");
+  } finally { restore(); }
+});
+
+test("the same lookup asked twice runs once", async () => {
+  fakeDatabase();
+  let calls = 0;
+  const lookup = { id: "c", function: { name: "search_execui_policy", arguments: '{"query":"refund policy"}' } };
+  globalThis.fetch = async () => (++calls <= 2
+    ? answer({ content: null, tool_calls: [{ ...lookup, id: `c${calls}` }] })
+    : answer({ content: "Refunds are allowed within 30 days." }));
+  try {
+    const result = await chat({ ...request, message: "Explain the refund policy" });
+    assert.equal(result.task.status, "completed");
+    assert.equal(result.task.steps.length, 1, "the repeat is answered from the first result");
+  } finally { restore(); }
 });
