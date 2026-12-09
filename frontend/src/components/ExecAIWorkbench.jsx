@@ -503,7 +503,12 @@ export default function ExecAIWorkbench() {
     let streamRunId = null;
     const streamedSteps = [];
     try {
-      const data = await assistant.stream({ message: command, history: [], context: screenContext() }, (event) => {
+      // Answering a question ExecAI just asked? Send that exchange along, so
+      // "tomorrow" completes the original request instead of arriving alone.
+      const previous = activeRun && activeRun.status === "needs_input" && activeRun.request && activeRun.reply
+        ? [{ role: "user", content: activeRun.request }, { role: "assistant", content: activeRun.reply }]
+        : [];
+      const data = await assistant.stream({ message: command, history: previous, context: screenContext() }, (event) => {
         if (event.type === "started") {
           streamRunId = event.runId;
           setActiveRun((current) => ({ ...current, runId: event.runId }));
@@ -842,7 +847,7 @@ export default function ExecAIWorkbench() {
                     maxLength={1200}
                     value={input}
                     onChange={(event) => setInput(event.target.value)}
-                    placeholder="Example: Find high-priority open tickets and summarize them"
+                    placeholder={activeRun?.status === "needs_input" ? "Answer ExecAI's question here…" : "Example: Find high-priority open tickets and summarize them"}
                     className="min-h-28 w-full resize-y rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100 dark:border-slate-700 dark:bg-slate-950 dark:focus:ring-sky-950"
                   />
                   <button

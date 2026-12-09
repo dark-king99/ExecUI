@@ -115,6 +115,71 @@ function networkFailure(error) {
   );
 }
 
+// ── Rate limits ──────────────────────────────────────────────────────────────
+// Free and low tiers (Groq's especially) cap tokens per minute, so a multi-step
+// ExecAI run can hit a 429 part way through. The provider says how long to wait;
+// if that's short, waiting is far better than failing a run that has already
+// done work. Longer waits fail fast with the usual message.
+const MAX_RATE_LIMIT_WAIT_MS = Number(process.env.AI_RATE_LIMIT_WAIT_MS) || 12_000;
+const MAX_RATE_LIMIT_RETRIES = 2;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** "7.66s", "1m2.5s", "450ms" → milliseconds. */
+function parseDuration(text) {
+  const value = String(text ?? "").trim();
+  if (/^\d+(\.\d+)?$/.test(value)) return Math.ceil(Number(value) * 1000);
+  const parts = [...value.matchAll(/(\d+(?:\.\d+)?)(ms|s|m|h)/g)];
+  if (!parts.length) return null;
+  const unit = { ms: 1, s: 1000, m: 60_000, h: 3_600_000 };
+  return Math.ceil(parts.reduce((sum, [, n, u]) => sum + Number(n) * unit[u], 0));
+}
+
+/** How long the provider asked us to wait before retrying, if it said. */
+export function retryDelayMs(response) {
+  const header = (name) => response?.headers?.get?.(name) ?? null;
+  for (const name of ["retry-after", "x-ratelimit-reset-tokens", "x-ratelimit-reset-requests"]) {
+    const ms = parseDuration(header(name));
+    if (ms !== null && Number.isFinite(ms)) return ms;
+  }
+  return null;
+}
+
+/**
+ * POST a completion, waiting out short rate limits. Each attempt has its own
+ * timeout; the caller must call `clear()` once it has read the body.
+ */
+async function postCompletion(payload, { traceId, model, route } = {}) {
+  let waited = 0;
+  for (let attempt = 0; ; attempt += 1) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    let response;
+    try {
+      response = await fetch(`${AI_BASE}/chat/completions`, {
+        method: "POST",
+        signal: ctrl.signal,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${AI_KEY}` },
+        body: JSON.stringify(payload),
+      });
+    } catch (error) {
+      clearTimeout(timer);
+      throw networkFailure(error);
+    }
+    if (response.status === 429 && attempt < MAX_RATE_LIMIT_RETRIES) {
+      const delay = retryDelayMs(response);
+      if (delay !== null && waited + delay <= MAX_RATE_LIMIT_WAIT_MS) {
+        clearTimeout(timer);
+        try { await response.body?.cancel?.(); } catch { /* nothing to release */ }
+        log.warn("ai_rate_limited_retrying", { traceId, model, route, attempt: attempt + 1, waitMs: delay + 250 });
+        await sleep(delay + 250);
+        waited += delay + 250;
+        continue;
+      }
+    }
+    return { response, clear: () => clearTimeout(timer) };
+  }
+}
+
 async function assertProviderResponse(response) {
   if (response.ok) return;
   let providerCode;
@@ -228,28 +293,18 @@ export async function complete({ system, user, history = [], maxTokens, route = 
   rejectPromptInjection(messages);
   const outputLimit = Math.min(Number(maxTokens) || MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS);
   const traceId = randomUUID();
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   const started = Date.now();
   let response;
+  let clear = () => {};
   logPrompt(traceId, model, route, messages);
   try {
-    try {
-      response = await fetch(`${AI_BASE}/chat/completions`, {
-      method: "POST",
-      signal: ctrl.signal,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${AI_KEY}` },
-      body: JSON.stringify({
-        model,
-        messages,
-        max_tokens: outputLimit,
-        temperature: 0.3,
-        stream: false,
-      }),
-      });
-    } catch (error) {
-      throw networkFailure(error);
-    }
+    ({ response, clear } = await postCompletion({
+      model,
+      messages,
+      max_tokens: outputLimit,
+      temperature: 0.3,
+      stream: false,
+    }, { traceId, model, route }));
     await assertProviderResponse(response);
     const data = await response.json();
     const text = data?.choices?.[0]?.message?.content?.trim();
@@ -262,7 +317,7 @@ export async function complete({ system, user, history = [], maxTokens, route = 
     logFailure(traceId, model, route, started, error);
     throw error;
   } finally {
-    clearTimeout(timer);
+    clear();
   }
 }
 
@@ -274,7 +329,9 @@ export async function completeWithTools({ system, messages = [], tools = [], max
   if (!Array.isArray(tools) || tools.length > 12) throw new Error("Invalid AI tool catalog");
   const model = modelForRoute(route);
   const prepared = [
-    { role: "system", content: `${CORE_SYSTEM_PROMPT}\n\n${clamp(system, 2_000)}` },
+    // Server-written instructions (plus screen context). Bounded, but large
+    // enough that the agent's rules are never cut off mid-sentence.
+    { role: "system", content: `${CORE_SYSTEM_PROMPT}\n\n${clamp(system, 4_000)}` },
     ...messages.slice(-MAX_HISTORY_TURNS * 2).map((message) => ({
       ...message,
       ...(typeof message.content === "string"
@@ -285,29 +342,19 @@ export async function completeWithTools({ system, messages = [], tools = [], max
   rejectPromptInjection(prepared);
   const outputLimit = Math.min(Number(maxTokens) || MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS);
   const traceId = randomUUID();
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   const started = Date.now();
   let response;
+  let clear = () => {};
   logPrompt(traceId, model, route, prepared);
   try {
-    try {
-      response = await fetch(`${AI_BASE}/chat/completions`, {
-        method: "POST",
-        signal: ctrl.signal,
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + AI_KEY },
-        body: JSON.stringify({
-          model,
-          messages: prepared,
-          ...(tools.length ? { tools, tool_choice: "auto" } : {}),
-          max_tokens: outputLimit,
-          temperature: 0.2,
-          stream: false,
-        }),
-      });
-    } catch (error) {
-      throw networkFailure(error);
-    }
+    ({ response, clear } = await postCompletion({
+      model,
+      messages: prepared,
+      ...(tools.length ? { tools, tool_choice: "auto" } : {}),
+      max_tokens: outputLimit,
+      temperature: 0.2,
+      stream: false,
+    }, { traceId, model, route }));
     await assertProviderResponse(response);
     const data = await response.json();
     const message = data?.choices?.[0]?.message;
@@ -338,7 +385,7 @@ export async function completeWithTools({ system, messages = [], tools = [], max
     logFailure(traceId, model, route, started, error);
     throw error;
   } finally {
-    clearTimeout(timer);
+    clear();
   }
 }
 

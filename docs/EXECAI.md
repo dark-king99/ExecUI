@@ -365,3 +365,17 @@ All tenant-owned rows cascade on tenant deletion.
 2. Optional environment variable: `EXECAI_WRITES_DISABLED=true` is the platform-wide stop for ExecAI changes. It's off unless set.
 3. After deploying, an administrator should review the tenant's policy under ExecAI Workbench → ExecAI controls (approvers, bulk limit, moderate-risk approval).
 4. The ExecAI worker starts with the server. No extra process is needed.
+
+## AI provider rate limits
+
+Every ExecAI model turn re-sends the system prompt and the tool definitions. On a provider with a low tokens-per-minute cap (Groq's free tier, for example), a multi-step run can be rate-limited part way through. Three things keep that in check:
+
+- **Tools are focused on the request.**
+  - Only the tools and actions a request could use are sent: no write tools for a read-only question, no automation builder unless the request mentions automations, and only the matching actions (a task request doesn't carry the marketing and admin actions).
+  - A typical turn is about 2,300 to 3,400 tokens, down from about 7,800.
+- **Short rate limits are waited out.**
+  - A 429 with a provider-supplied wait (`retry-after`, `x-ratelimit-reset-tokens` / `-requests`) is retried, up to 2 times and 12 seconds in total (`AI_RATE_LIMIT_WAIT_MS`).
+  - A longer wait fails straight away.
+- **Interrupted runs keep their work.** If the provider fails after steps have run, the run finishes as `partially_completed` and reports the verified steps, instead of failing.
+
+If ExecAI is used regularly, a paid provider tier, or a model with a higher tokens-per-minute limit, removes the problem. Set it with `AI_MODEL` / `AI_MODEL_AGENT`.

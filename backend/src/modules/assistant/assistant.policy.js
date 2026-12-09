@@ -80,7 +80,56 @@ export function describeWritableFields(resourceIds) {
   }).filter(Boolean).join("; ");
 }
 
-export function assistantTools(access = {}, { pythonEnabled = false, writable = [], role, permissions = new Set(), mailbox = null, chatRoutes = [] } = {}) {
+// ── Focusing the tool catalog on the request ─────────────────────────────────
+// Every tool definition is re-sent on every model turn, and providers cap
+// tokens per minute (Groq's free tier: ~8k). Sending all 29 actions, every
+// read view and the automation builder for "create a task" used most of a
+// minute's budget in one turn, so the next turn was rate-limited. Offering only
+// what a request can plausibly need keeps runs inside the limit. Nothing here
+// grants anything: an action left out simply isn't offered this time.
+const TOPICS = {
+  task: /\b(tasks?|to-?dos?|follow[- ]?ups?|remind(er)?|assign|complete|done)\b/i,
+  deal: /\b(leads?|deals?|opportunit(y|ies)|pipeline|prospects?|won|lost|close|closing|convert|forecast|renewals?|stage)\b/i,
+  contact: /\b(contacts?|accounts?|customers?|clients?|notes?|people)\b/i,
+  meeting: /\b(meet(ing)?s?|calls?|calendar|zoom|schedule|book)\b/i,
+  ticket: /\b(tickets?|support|cases?|helpdesk)\b/i,
+  marketing: /\b(campaigns?|e-?mails?|newsletters?|send|audiences?|segments?|experiments?|a\/b|marketing)\b/i,
+  network: /\b(network|alerts?|incidents?|outages?|devices?|change requests?|servers?|firewall)\b/i,
+  services: /\b(goals?|okrs?|sops?|procedures?|projects?|team|workload|strategy|strategic)\b/i,
+  workspace: /\b(invite|members?|employees?|roles?|access|hire|onboard|staff)\b/i,
+};
+const ACTION_TOPICS = (name) => (
+  name.includes("task") ? ["task"]
+    : name.startsWith("crm_schedule") ? ["meeting"]
+    : name.startsWith("crm_add_account") ? ["contact"]
+    : name === "crm_link_contact" ? ["deal", "contact"]
+    : name.startsWith("crm_") ? ["deal"]
+    : name.startsWith("marketing_") ? ["marketing"]
+    : name.startsWith("network_") ? ["network"]
+    : name.startsWith("services_") ? ["services"]
+    : name.startsWith("workspace_") ? ["workspace"] : []
+);
+const RESOURCE_TOPICS = {
+  tasks: ["task"], contacts: ["contact"], opportunities: ["deal"], tickets: ["ticket"], campaigns: ["marketing"],
+  projects: ["services"], "team-tasks": ["services", "task"],
+};
+const SECTION_TOPICS = { crm: ["task", "deal", "contact", "meeting", "ticket"], marketing: ["marketing"], network: ["network"], services: ["services"] };
+export const WRITE_INTENT = /\b(create|add|make|new|update|change|edit|set|move|assign|reassign|complete|finish|mark|close|send|schedule|book|invite|link|convert|draft|open|log|acknowledge|ack|progress|rename|promote|remind|follow[- ]?up)\b/i;
+export const AUTOMATION_INTENT = /\b(automat\w*|workflows?|rules?|whenever|triggers?)\b/i;
+
+/** The topics a request mentions; empty means "unclear — offer everything". */
+export function requestTopics(text) {
+  return new Set(Object.entries(TOPICS).filter(([, re]) => re.test(String(text ?? ""))).map(([t]) => t));
+}
+const matches = (topics, list) => !topics.size || list.some((t) => topics.has(t));
+
+export function assistantTools(access = {}, { pythonEnabled = false, writable = [], role, permissions = new Set(), mailbox = null, chatRoutes = [], focus = null } = {}) {
+  // With `focus` (the request text), only tools and actions it could use are
+  // offered. Without it, everything the caller may use — as before.
+  const topics = focus === null ? new Set() : requestTopics(focus);
+  const wantsWrite = focus === null || WRITE_INTENT.test(focus);
+  const wantsAutomation = focus === null || AUTOMATION_INTENT.test(focus);
+  writable = wantsWrite ? writable.filter(({ id }) => matches(topics, RESOURCE_TOPICS[id] ?? [])) : [];
   const resources = overviewCatalog(access);
   const ids = resources.map(({ id }) => id);
   const searchFilters = resources.map((resource) => {
@@ -107,7 +156,10 @@ export function assistantTools(access = {}, { pythonEnabled = false, writable = 
       },
     },
   ];
-  const solutions = solutionCatalog(access);
+  const solutions = solutionCatalog(access).filter(({ id }) => {
+    const section = id.split("_")[0];
+    return matches(topics, SECTION_TOPICS[section] ?? []);
+  });
   if (solutions.length) tools.push({
     type: "function",
     function: {
@@ -181,7 +233,7 @@ export function assistantTools(access = {}, { pythonEnabled = false, writable = 
         },
       },
     });
-    tools.push(...automationTools(role, { chatRoutes }));
+    if (wantsAutomation) tools.push(...automationTools(role, { chatRoutes }));
   }
   if (createIds.length) {
     tools.push(
@@ -226,16 +278,17 @@ export function assistantTools(access = {}, { pythonEnabled = false, writable = 
   }
   // Domain actions. The enum is this caller's permitted actions and nothing
   // else, so a model can't even name an action the user isn't allowed to take.
-  const actions = actionCatalog(access, { role, permissions });
+  const actions = wantsWrite
+    ? actionCatalog(access, { role, permissions }).filter(({ name }) => matches(topics, ACTION_TOPICS(name)))
+    : [];
   if (actions.length) {
     tools.push({
       type: "function",
       function: {
         name: "run_action",
-        description: "Perform ONE permitted workspace action. Fields marked * are required; send no other fields. " +
-          "Only act when the user asked for this change. Actions marked [needs approval] are prepared and sent to an approver; " +
-          "they have not happened until approved. The result's status says what actually happened. Available actions: " +
-          actions.map(({ name, ...action }) => describeAction(name, action)).join(" | "),
+        description: "Perform ONE workspace action the user asked for. * = required; send no other fields. " +
+          "[needs approval] actions are only prepared until someone approves them. Actions: " +
+          actions.map(({ name, ...action }) => describeAction(name, action)).join("; "),
         parameters: {
           type: "object",
           properties: {

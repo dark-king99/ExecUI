@@ -239,7 +239,7 @@ export async function decide(userId, requestId, { decision, comment = null } = {
       const { settleLedger } = await import("../execai/approvals.js");
       await settleLedger(requestId, outcome);
     }
-    await notifyOutcome(request.tenantId, updated, outcome === "rejected" ? "rejected" : "sent back for changes", comment);
+    await notifyOutcome(request.tenantId, updated, outcome, comment);
     return shape(updated, { decisions: updated.decisions });
   }
 
@@ -353,7 +353,7 @@ async function notifyOutcome(tenantId, request, outcome, comment) {
         tenantId,
         userId: request.requestedById,
         type: "approval",
-        title: `${request.title} was ${outcome}`,
+        title: `${request.title} was ${outcome === "changes_requested" ? "sent back for changes" : outcome}`,
         body: comment || null,
         link: "/approvals",
         actorName: "Approvals",
