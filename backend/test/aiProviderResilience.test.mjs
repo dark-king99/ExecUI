@@ -150,7 +150,7 @@ test("mutating requests fail instead of falling back and preserve safe error in 
   } finally { restore(); }
 });
 
-test("a failure after a tool call is not replayed or refunded", async () => {
+test("a failure after a tool call is not replayed or refunded, and the completed step is reported", async () => {
   const db = fakeDatabase();
   let calls = 0;
   globalThis.fetch = async () => {
@@ -165,11 +165,12 @@ test("a failure after a tool call is not replayed or refunded", async () => {
     };
   };
   try {
-    await assert.rejects(() => chat({ ...request, message: "Find open work and explain the refund policy" }), (error) =>
-      error.code === "AI_MODEL_UNAVAILABLE" && /review the saved run/i.test(error.message));
-    assert.equal(calls, 2);
-    assert.equal(db.count(), 1);
-    assert.equal(db.updates.at(-1).status, "failed");
+    const result = await chat({ ...request, message: "Find open work and explain the refund policy" });
+    assert.equal(calls, 2, "the step isn't replayed");
+    assert.equal(db.count(), 1, "the quota isn't refunded: the provider did work");
+    assert.equal(result.task.status, "partially_completed");
+    assert.match(result.reply, /model is unavailable/);
+    assert.equal(db.updates.at(-1).status, "partially_completed");
     assert.ok(db.updates.some((entry) => entry.steps?.some((step) => step.name === "search_execui_policy")));
   } finally { restore(); }
 });
@@ -295,4 +296,81 @@ test("JSON and SSE report the same safe provider error", async () => {
     assert.equal(failed.message, json.message);
     assert.doesNotMatch(stream, /private provider detail/);
   } finally { restore(); }
+});
+
+// ── Rate limits (Groq's free tier caps tokens per minute) ────────────────────
+const { retryDelayMs } = await import("../src/lib/ai.js");
+const { assistantTools, writableResources } = await import("../src/modules/assistant/assistant.policy.js");
+const { accessFor } = await import("../src/modules/access/access.policy.js");
+const headers = (h) => ({ get: (k) => h[k.toLowerCase()] ?? null });
+const rateLimited = (h) => ({ ok: false, status: 429, headers: headers(h), json: async () => ({ error: { code: "rate_limit_exceeded" } }) });
+const answer = (message) => ({ ok: true, status: 200, headers: headers({}), json: async () => ({ choices: [{ message }] }) });
+
+test("the provider's wait hint is read from retry-after or Groq's reset headers", () => {
+  assert.equal(retryDelayMs({ headers: headers({ "retry-after": "2" }) }), 2000);
+  assert.equal(retryDelayMs({ headers: headers({ "x-ratelimit-reset-tokens": "7.66s" }) }), 7660);
+  assert.equal(retryDelayMs({ headers: headers({ "x-ratelimit-reset-requests": "1m2s" }) }), 62000);
+  assert.equal(retryDelayMs({ headers: headers({ "x-ratelimit-reset-tokens": "450ms" }) }), 450);
+  assert.equal(retryDelayMs({ headers: headers({}) }), null);
+  assert.equal(retryDelayMs({}), null);
+});
+
+test("a short rate limit is waited out and the call succeeds; a long one fails fast", async () => {
+  try {
+    let calls = 0;
+    globalThis.fetch = async () => (++calls === 1 ? rateLimited({ "retry-after": "0" }) : answer({ content: "ok" }));
+    const out = await completeWithTools({ system: "t", messages: [{ role: "user", content: "hi" }] });
+    assert.equal(out.content, "ok");
+    assert.equal(calls, 2);
+
+    calls = 0;
+    globalThis.fetch = async () => { calls += 1; return rateLimited({ "retry-after": "60" }); };
+    const started = Date.now();
+    await assert.rejects(completeWithTools({ system: "t", messages: [{ role: "user", content: "hi" }] }), /rate-limiting/);
+    assert.equal(calls, 1, "a minute-long wait isn't worth holding the request open");
+    assert.ok(Date.now() - started < 2000);
+  } finally { restore(); }
+});
+
+test("a run cut short by the provider keeps and reports the steps it already did", async () => {
+  fakeDatabase();
+  let calls = 0;
+  globalThis.fetch = async () => (++calls === 1
+    ? answer({ content: null, tool_calls: [{ id: "c1", function: { name: "search_execui_policy", arguments: '{"query":"refund policy"}' } }] })
+    : rateLimited({ "retry-after": "60" }));
+  try {
+    const result = await chat({ ...request, message: "Explain the refund policy and find open work" });
+    assert.equal(result.task.status, "partially_completed");
+    assert.match(result.reply, /rate-limiting/);
+    assert.match(result.reply, /policy excerpt/);
+    assert.equal(result.task.steps.length, 1);
+    assert.equal(result.task.steps[0].status, "completed");
+  } finally { restore(); }
+});
+
+test("only the tools a request could use are sent, keeping each turn inside rate limits", () => {
+  const access = intersectWithPlan(accessFor({ role: "enterprise_admin" }), entitlementsFor("executive"));
+  const opts = (focus) => ({ writable: writableResources(access, { role: "enterprise_admin" }), role: "enterprise_admin", chatRoutes: [], focus });
+  const names = (focus) => assistantTools(access, opts(focus)).map((t) => t.function.name);
+  const actionsFor = (focus) => assistantTools(access, opts(focus)).find((t) => t.function.name === "run_action")?.function.parameters.properties.action.enum ?? [];
+
+  const read = names("Summarize the pipeline forecast");
+  assert.ok(read.includes("read_solution") && read.includes("search_records"));
+  assert.ok(!read.includes("run_action") && !read.includes("create_record"), "no write tools for a read-only question");
+  assert.ok(!read.includes("draft_automation_workflow"), "the automation builder only for automation requests");
+
+  const task = actionsFor("Create a task to follow up with James tomorrow");
+  assert.ok(task.includes("crm_create_task"));
+  assert.ok(!task.includes("marketing_send_email_campaign") && !task.includes("workspace_invite_member"));
+
+  assert.ok(names("When a ticket is opened, create an automation rule").includes("draft_automation_workflow"));
+  // Unclear topic: everything the caller may do is still offered.
+  assert.ok(actionsFor("Please create it").includes("marketing_draft_email_campaign"));
+  // A reply to ExecAI's question carries the earlier request as focus.
+  assert.ok(actionsFor("tomorrow\nCreate a task to call Ama").includes("crm_create_task"));
+  // Without a focus (other callers), the full catalog as before.
+  assert.ok(assistantTools(access, { ...opts(null) }).some((t) => t.function.name === "draft_automation_workflow"));
+
+  const size = JSON.stringify(assistantTools(access, opts("Create a task to follow up with James tomorrow"))).length;
+  assert.ok(size < 10_000, `tool catalog for a task request is ${size} chars`);
 });

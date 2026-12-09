@@ -852,8 +852,11 @@ export function describeAction(name, action) {
       : spec.type;
     return `${field}${spec.required ? "*" : ""}:${kind}`;
   });
+  // Compact on purpose: this line is sent with every model turn for every
+  // action the caller may take, and token-per-minute limits are real. The name
+  // and fields carry the meaning; the general rules live in the system prompt.
   const gate = action.risk >= RISK.HIGH ? " [needs approval]" : "";
-  return `${name} — ${action.description}${gate} Input {${fields.join(", ")}}`;
+  return `${name}(${fields.join(", ")})${gate}`;
 }
 
 /** A caller's `can(permission)`: admins hold everything grantable. */
