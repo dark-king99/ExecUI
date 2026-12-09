@@ -12,6 +12,12 @@ opens, clicks and unsubscribes coming back from the provider.
    `email.clicked`, `email.failed`, `email.delivery_delayed` →
    `MARKETING_RESEND_WEBHOOK_SECRET`.
 3. Optional: turn on open/click tracking per domain in Resend.
+4. A domain you already added and verified in the Resend dashboard can't be
+   registered again from Email Studio. List it in
+   `MARKETING_LINK_EXISTING_DOMAINS` (comma-separated) and Email Studio → Add
+   domain links it instead. Only listed domains can be linked, so one workspace
+   can't claim a domain it doesn't own, and removing a linked domain in ExecUI
+   leaves it in Resend.
 
 ## Setup (per organization) — Email Studio → Sending setup
 1. **Add a sending domain** (e.g. `mail.company.com`) and publish the SPF/DKIM
