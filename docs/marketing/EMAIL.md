@@ -15,9 +15,12 @@ opens, clicks and unsubscribes coming back from the provider.
 4. A domain you already added and verified in the Resend dashboard can't be
    registered again from Email Studio. List it in
    `MARKETING_LINK_EXISTING_DOMAINS` (comma-separated) and Email Studio → Add
-   domain links it instead. Only listed domains can be linked, so one workspace
-   can't claim a domain it doesn't own, and removing a linked domain in ExecUI
-   leaves it in Resend.
+   domain links it instead. This allowlist is deployment-wide, not scoped to an
+   organization: coordinate the link with the intended organization's
+   administrator and remove the domain from the allowlist afterward. A domain
+   already linked to another organization is rejected. Removing a linked domain
+   in ExecUI leaves it in Resend. Provider DNS verification does not itself
+   associate a domain with an ExecUI organization.
 
 ## Setup (per organization) — Email Studio → Sending setup
 1. **Add a sending domain** (e.g. `mail.company.com`) and publish the SPF/DKIM
@@ -25,7 +28,12 @@ opens, clicks and unsubscribes coming back from the provider.
    recommended **DMARC** record is strongly advised (Gmail/Yahoo require it for
    bulk senders).
 2. **Postal address** — required in every marketing email by CAN-SPAM and
-   similar laws; added to the footer automatically.
+   similar laws; added to the footer automatically. Save the actual organization
+   address in Email settings.
+3. In each campaign, select the verified sending domain and provide the sender
+   local part (for example `news` for `news@mail.company.com`), subject and
+   body. Save the draft before sending a test. Test sends require these settings
+   but not an audience. Provider acceptance of a test is not proof of delivery.
 
 ## Consent
 Marketing email goes **only** to CRM contacts whose email consent is

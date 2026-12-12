@@ -75,17 +75,18 @@ export const aiModelInfo = () => ({
 const modelForRoute = (route) => route === "agent" ? AI_MODEL_AGENT : AI_MODEL_FAST;
 
 export class AIProviderError extends Error {
-  constructor(message, { code, providerStatus, cause, refundable = false } = {}) {
+  constructor(message, { code, providerStatus, rateLimitKind, cause, refundable = false } = {}) {
     super(message, { cause });
     this.name = "AIProviderError";
     this.code = code;
     this.status = 503;
     this.providerStatus = providerStatus;
+    this.rateLimitKind = rateLimitKind;
     this.refundable = refundable;
   }
 }
 
-function providerFailure(response, providerCode) {
+function providerFailure(response, providerCode, rateLimitKind) {
   const modelUnavailable = response.status === 404 && providerCode === "model_not_found";
   return new AIProviderError(
     modelUnavailable
@@ -93,11 +94,12 @@ function providerFailure(response, providerCode) {
       : response.status === 401 || response.status === 403
         ? "The AI provider rejected its credentials or access. Ask an administrator to check the provider configuration."
         : response.status === 429
-          ? "The AI provider is rate-limiting requests. Please try again later."
+          ? `The AI provider is rate-limiting requests${rateLimitKind === "tokens" ? " due to a token limit" : rateLimitKind === "requests" ? " due to a request limit" : rateLimitKind === "quota" ? " due to a quota limit" : ""}. Please try again later.`
           : "The AI provider could not process this request. Please try again later.",
     {
       code: modelUnavailable ? "AI_MODEL_UNAVAILABLE" : "AI_PROVIDER_ERROR",
       providerStatus: response.status,
+      rateLimitKind,
       refundable: [401, 403, 404, 413, 429].includes(response.status),
     },
   );
@@ -149,6 +151,12 @@ export function retryDelayMs(response) {
   return null;
 }
 
+/** Read a bounded retry hint from a provider error without exposing its contents. */
+export function retryDelayFromMessage(message) {
+  const match = String(message ?? "").slice(0, 2000).match(/\b(?:try again|retry)(?:\s+again)?\s+in\s+(\d+(?:\.\d+)?(?:ms|s|m|h)(?:\d+(?:\.\d+)?(?:ms|s|m|h))*)\b/i);
+  return match ? parseDuration(match[1].toLowerCase()) : null;
+}
+
 /**
  * POST a completion, waiting out short rate limits. Each attempt has its own
  * timeout; the caller must call `clear()` once it has read the body.
@@ -171,8 +179,16 @@ async function postCompletion(payload, { traceId, model, route } = {}) {
       throw networkFailure(error);
     }
     if (response.status === 429 && attempt < MAX_RATE_LIMIT_RETRIES) {
-      const delay = retryDelayMs(response);
-      if (delay !== null && waited + delay <= MAX_RATE_LIMIT_WAIT_MS) {
+      let delay = retryDelayMs(response);
+      if (delay === null && response.clone) {
+        try {
+          const body = await response.clone().json();
+          delay = retryDelayFromMessage(body?.error?.message);
+        } catch {
+          // A missing or malformed provider body is not a retry hint.
+        }
+      }
+      if (delay !== null && waited + delay + 250 <= MAX_RATE_LIMIT_WAIT_MS) {
         clearTimeout(timer);
         try { await response.body?.cancel?.(); } catch { /* nothing to release */ }
         log.warn("ai_rate_limited_retrying", { traceId, model, route, attempt: attempt + 1, waitMs: delay + 250 });
@@ -188,13 +204,20 @@ async function postCompletion(payload, { traceId, model, route } = {}) {
 async function assertProviderResponse(response) {
   if (response.ok) return;
   let providerCode;
+  let rateLimitKind;
   try {
     const body = await response.json();
     providerCode = typeof body?.error?.code === "string" ? body.error.code : undefined;
+    const detail = `${body?.error?.code ?? ""} ${body?.error?.message ?? ""}`.toLowerCase();
+    if (response.status === 429) {
+      if (/tokens per (minute|day)|\btpm\b|\btpd\b/.test(detail)) rateLimitKind = "tokens";
+      else if (/requests per (minute|day)|\brpm\b|\brpd\b/.test(detail)) rateLimitKind = "requests";
+      else if (/insufficient_quota|quota exceeded/.test(detail)) rateLimitKind = "quota";
+    }
   } catch {
     // The HTTP status still identifies the provider failure.
   }
-  throw providerFailure(response, providerCode);
+  throw providerFailure(response, providerCode, rateLimitKind);
 }
 
 function logFailure(traceId, model, route, started, error) {
@@ -206,6 +229,7 @@ function logFailure(traceId, model, route, started, error) {
     error: error instanceof AIProviderError ? error.message : "AI response processing failed",
     code: error?.code,
     providerStatus: error?.providerStatus,
+    rateLimitKind: error?.rateLimitKind,
     networkCode,
   });
 }

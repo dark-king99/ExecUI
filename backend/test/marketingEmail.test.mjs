@@ -52,6 +52,49 @@ test("webhook signatures: authentic and fresh only", () => {
   assert.equal(verifySvix(body, svixHeaders(body, { ts: Math.floor(Date.now() / 1000) - 3600 })), false, "replayed an hour later");
 });
 
+test("test sends require organization sender setup but not an audience", async () => {
+  const { default: prisma } = await import("../src/config/database.js");
+  const { sendTest } = await import("../src/modules/marketing/email/email.service.js");
+  const { resend } = await import("../src/modules/marketing/email/provider.js");
+  const methods = [
+    [prisma.marketingCampaign, "findFirst"],
+    [prisma.marketingSendingDomain, "findFirst"],
+    [prisma.marketingEmailSettings, "findUnique"],
+    [prisma.user, "findFirst"],
+    [resend, "send"],
+  ];
+  const originals = methods.map(([object, key]) => object[key]);
+  const campaign = { channel: "email", mode: "batch", subject: "Hello", htmlBody: "<p>Hello</p>" };
+  let settings = null;
+  let sent = 0;
+  try {
+    prisma.marketingCampaign.findFirst = async () => campaign;
+    prisma.marketingSendingDomain.findFirst = async ({ where }) =>
+      where.tenantId === "tenant" && where.id === "domain" ? { domain: "mail.example.test", status: "verified" } : null;
+    prisma.marketingEmailSettings.findUnique = async () => settings;
+    prisma.user.findFirst = async () => ({ email: "admin@example.test", firstName: "Admin" });
+    resend.send = async () => { sent += 1; return { providerMessageId: "test-id" }; };
+
+    await assert.rejects(sendTest("tenant", "user", "campaign"), (error) =>
+      error.status === 400 && /sender address/.test(error.message) &&
+      /sending domain/.test(error.message) && /postal address/.test(error.message));
+    assert.equal(sent, 0, "validation happens before contacting the provider");
+
+    campaign.fromLocalPart = "news";
+    campaign.sendingDomainId = "domain";
+    settings = { postalAddress: "Test address" };
+    const result = await sendTest("tenant", "user", "campaign");
+    assert.equal(result.to, "admin@example.test");
+    assert.equal(sent, 1, "an audience is not required for a test send");
+
+    await assert.rejects(sendTest("other-tenant", "user", "campaign"), (error) =>
+      error.status === 400 && /sending domain/.test(error.message));
+    assert.equal(sent, 1, "a different tenant's domain cannot be used");
+  } finally {
+    methods.forEach(([object, key], index) => { object[key] = originals[index]; });
+  }
+});
+
 test("email campaigns end to end", { skip: !HAS_DB && "DATABASE_URL not set" }, async (t) => {
   const { default: prisma } = await import("../src/config/database.js");
   const { runUnscoped, runWithTenant } = await import("../src/lib/tenantContext.js");

@@ -9,7 +9,7 @@
  * A journey email has no audience and is never sent on its own: once
  * activated, journeys send it to each contact who reaches its step.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Mail, Plus, Send, Pause, Play, Ban, Copy, Trash2, RefreshCw, CheckCircle2, AlertTriangle, Globe, Users, CalendarClock, FlaskConical } from "lucide-react";
 import StatusBadge from "../../../../components/ui/StatusBadge";
 import { useToast } from "../../../../components/ui/Toast";
@@ -28,7 +28,13 @@ function useRun(toast, after) {
   const [busy, setBusy] = useState(null);
   const run = async (key, fn, ok) => {
     setBusy(key);
-    try { const r = await fn(); if (ok) toast({ message: typeof ok === "function" ? ok(r) : ok, type: "success" }); await after?.(); return r; }
+    try {
+      const r = await fn();
+      try { await after?.(); }
+      catch (e) { toast({ message: `The action succeeded, but refreshing the page failed: ${e.message}`, type: "error" }); return null; }
+      if (ok) toast({ message: typeof ok === "function" ? ok(r) : ok, type: "success" });
+      return r;
+    }
     catch (e) { toast({ message: e.message, type: "error" }); return null; }
     finally { setBusy(null); }
   };
@@ -52,7 +58,7 @@ function ImagePicker({ onPick }) {
 }
 
 // ── Campaign editor / detail ─────────────────────────────────────────────────
-function Campaign({ id, domains, audiences, onChanged, onClose }) {
+function Campaign({ id, domains, audiences, onChanged, onClose, onSetup }) {
   const toast = useToast();
   const { data: c, refetch } = useApi(() => marketing.email.campaign(id), [id]);
   const { data: ready, refetch: recheck } = useApi(() => marketing.email.readiness(id), [id, c?.updatedAt]);
@@ -63,6 +69,16 @@ function Campaign({ id, domains, audiences, onChanged, onClose }) {
   const [form, setForm] = useState(null);
   const [at, setAt] = useState("");
   const [busy, run] = useRun(toast, async () => { await refetch(); await recheck(); await restat?.(); onChanged(); });
+  const actionLock = useRef(false);
+  const [actionBusy, setActionBusy] = useState(false);
+
+  const exclusive = async (fn) => {
+    if (actionLock.current) return;
+    actionLock.current = true;
+    setActionBusy(true);
+    try { await fn(); }
+    finally { actionLock.current = false; setActionBusy(false); }
+  };
 
   useEffect(() => { if (c && c.status === "draft") setForm({ name: c.name, subject: c.subject ?? "", previewText: c.previewText ?? "", fromName: c.fromName ?? "", fromLocalPart: c.fromLocalPart ?? "", replyTo: c.replyTo ?? "", sendingDomainId: c.sendingDomainId ?? "", audienceId: c.audienceId ?? "", htmlBody: c.htmlBody ?? STARTER }); }, [c]);
   if (!c) return <Loading rows={4} />;
@@ -72,11 +88,13 @@ function Campaign({ id, domains, audiences, onChanged, onClose }) {
 
   const save = () => run("save", () => marketing.email.update(id, form), "Draft saved");
   const sendNow = async () => {
-    await save();
-    const r = await marketing.email.readiness(id).catch(() => null);
+    if (!await save()) return;
+    let r;
+    try { r = await marketing.email.readiness(id); }
+    catch (e) { return toast({ message: e.message, type: "error" }); }
     if (!r?.ready) return toast({ message: r?.problems?.join(" ") || "This campaign isn't ready to send.", type: "error" });
     if (!window.confirm(`Send "${c.name}" now to ${r.audience.sendable} subscribed contact${r.audience.sendable === 1 ? "" : "s"}? This can be paused but not undone.`)) return;
-    run("send", () => marketing.email.send(id), (x) => `Sending to ${x.queued} recipients`);
+    await run("send", () => marketing.email.send(id), (x) => `Sending to ${x.queued} recipients`);
   };
 
   return (
@@ -87,11 +105,11 @@ function Campaign({ id, domains, audiences, onChanged, onClose }) {
         {triggered && <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[11px] font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">Journey email</span>}
         {c.scheduledAt && c.status === "scheduled" && <span className="text-xs text-slate-500">for {when(c.scheduledAt)}</span>}
         <div className="ml-auto flex flex-wrap gap-2">
-          <GhostBtn onClick={() => run("dup", () => marketing.email.duplicate(id), "Copied as a new draft")}><Copy size={13} /> Duplicate</GhostBtn>
+          <GhostBtn disabled={actionBusy || !!busy} onClick={() => run("dup", () => marketing.email.duplicate(id), "Copied as a new draft")}><Copy size={13} /> Duplicate</GhostBtn>
           {["draft", "completed", "failed", "cancelled"].includes(c.status) && (
-            <GhostBtn onClick={() => window.confirm("Delete this campaign and its delivery history?") && run("del", () => marketing.email.remove(id), "Deleted").then((r) => r && onClose())}><Trash2 size={13} /> Delete</GhostBtn>
+            <GhostBtn disabled={actionBusy || !!busy} onClick={() => window.confirm("Delete this campaign and its delivery history?") && run("del", () => marketing.email.remove(id), "Deleted").then((r) => r && onClose())}><Trash2 size={13} /> Delete</GhostBtn>
           )}
-          <GhostBtn onClick={onClose}>Close</GhostBtn>
+          <GhostBtn disabled={actionBusy || !!busy} onClick={onClose}>Close</GhostBtn>
         </div>
       </div>
       {c.lastError && <p className="flex items-start gap-2 rounded-lg bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"><AlertTriangle size={15} className="mt-0.5 shrink-0" /> {c.lastError}</p>}
@@ -139,21 +157,24 @@ function Campaign({ id, domains, audiences, onChanged, onClose }) {
                 ? <p className="flex items-center gap-2"><CheckCircle2 size={15} /> Ready — {fmtNum(ready.audience.sendable)} subscribed recipient{ready.audience.sendable === 1 ? "" : "s"} ({fmtNum(ready.audience.members)} in the audience).</p>
                 : <ul className="list-disc space-y-0.5 pl-5">{(ready?.problems ?? []).map((p) => <li key={p}>{p}</li>)}{ready && !ready.problems.length && !triggered && <li>No one in this audience has email consent yet.</li>}</ul>}
               <p className="mt-1 text-[11px] opacity-80">Save the draft to re-check.</p>
+              {!domains.some((d) => d.status === "verified") && (
+                <p className="mt-2 text-xs">A domain verified in Resend must also be added to this organization in <button type="button" className="font-semibold underline" onClick={onSetup}>Sending setup</button>. Linking an existing domain requires platform administrator authorization.</p>
+              )}
             </div>
             <div className="flex flex-wrap gap-2">
-              <PrimaryBtn disabled={busy === "save"} onClick={save}>Save draft</PrimaryBtn>
-              <GhostBtn disabled={busy === "test"} onClick={async () => { await save(); run("test", () => marketing.email.test(id), (r) => `Test sent to ${r.to}`); }}><FlaskConical size={13} /> Send test to me</GhostBtn>
+              <PrimaryBtn disabled={actionBusy || !!busy} onClick={() => exclusive(save)}>Save draft</PrimaryBtn>
+              <GhostBtn disabled={actionBusy || !!busy} onClick={() => exclusive(async () => { if (await save()) await run("test", () => marketing.email.test(id), (r) => `Test accepted by the email provider for ${r.to}; delivery is not yet confirmed.`); })}><FlaskConical size={13} /> Send test to me</GhostBtn>
             </div>
             {triggered ? (
               <div className="flex flex-wrap items-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-                <PrimaryBtn disabled={busy === "act"} onClick={async () => { await save(); run("act", () => marketing.email.activate(id), "Active — journeys can now send it"); }}><Play size={13} /> Activate for journeys</PrimaryBtn>
+                <PrimaryBtn disabled={actionBusy || !!busy} onClick={() => exclusive(async () => { if (await save()) await run("act", () => marketing.email.activate(id), "Active — journeys can now send it"); })}><Play size={13} /> Activate for journeys</PrimaryBtn>
                 <p className="text-[11px] text-slate-500">Once active it can't be edited; duplicate it to change the content.</p>
               </div>
             ) : (
             <div className="flex flex-wrap items-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
               <Field label="Schedule for"><TextInput type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></Field>
-              <GhostBtn disabled={!at || busy === "sched"} onClick={async () => { await save(); run("sched", () => marketing.email.schedule(id, new Date(at).toISOString()), "Scheduled"); }}><CalendarClock size={13} /> Schedule</GhostBtn>
-              <PrimaryBtn disabled={busy === "send"} onClick={sendNow}><Send size={13} /> Send now</PrimaryBtn>
+              <GhostBtn disabled={!at || actionBusy || !!busy} onClick={() => exclusive(async () => { if (await save()) await run("sched", () => marketing.email.schedule(id, new Date(at).toISOString()), "Scheduled"); })}><CalendarClock size={13} /> Schedule</GhostBtn>
+              <PrimaryBtn disabled={actionBusy || !!busy} onClick={() => exclusive(sendNow)}><Send size={13} /> Send now</PrimaryBtn>
             </div>
             )}
           </div>
@@ -218,6 +239,7 @@ function Setup() {
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
       <Section title="Sending domains" subtitle="Email goes out from a domain you own, once its DNS records are in place" icon={Globe}>
         <div className="space-y-3">
+          <p className="text-xs text-slate-500">Provider DNS verification alone does not link a domain to this organization. Add the exact domain here. If it already exists in Resend, a platform administrator must first allow it using MARKETING_LINK_EXISTING_DOMAINS.</p>
           {(domains ?? []).map((d) => (
             <div key={d.id} className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
               <div className="flex flex-wrap items-center gap-2">
@@ -352,7 +374,7 @@ export default function EmailStudio() {
       </div>
 
       {tab === "campaigns" && (open ? (
-        <Section title="Campaign" icon={Mail}><Campaign id={open} domains={domains ?? []} audiences={audiences ?? []} onChanged={refetch} onClose={() => setOpen(null)} /></Section>
+        <Section title="Campaign" icon={Mail}><Campaign id={open} domains={domains ?? []} audiences={audiences ?? []} onChanged={refetch} onClose={() => setOpen(null)} onSetup={() => setTab("setup")} /></Section>
       ) : (
         <Section title="Campaigns" subtitle={Object.entries(counts).map(([s, n]) => `${n} ${s}`).join(" · ") || "None yet"} icon={Mail} pad={false}>
           {error && <ErrorNote error={error} />}

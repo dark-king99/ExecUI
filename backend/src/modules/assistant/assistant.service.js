@@ -70,7 +70,7 @@ export function composeReply(trace, content) {
 export function awaitingAnswer(trace, reply) {
   if (trace.length) return false;
   const text = String(reply ?? "").trim();
-  return /\?\s*(\*\*)?\s*$/.test(text) || /\?\s*\n/.test(text);
+  return /\bNEEDS_USER_INPUT\b/i.test(text) || /\?\s*(\*\*)?\s*$/.test(text) || /\?\s*\n/.test(text);
 }
 
 function isGreeting(text) {

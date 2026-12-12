@@ -24,6 +24,7 @@ test("raw database errors never reach the user, and duplicates are 409 not 500",
 test("ExecAI: a run that only asks a question isn't 'completed'", () => {
   assert.equal(awaitingAnswer([], "Which contact should the task be for?"), true);
   assert.equal(awaitingAnswer([], "What's the due date? **"), true);
+  assert.equal(awaitingAnswer([], "NEEDS_USER_INPUT: Provide a title."), true);
   assert.equal(awaitingAnswer([], "You have 3 open tasks."), false);
   assert.equal(awaitingAnswer([{ status: "completed" }], "Done. Anything else?"), false, "a run that did something is judged by its steps");
 });
