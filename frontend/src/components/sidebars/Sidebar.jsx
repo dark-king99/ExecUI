@@ -54,7 +54,7 @@ function NavBtn({ icon: Icon, label, path, current, collapsed }) {
       title={collapsed ? label : undefined}
       className={`relative flex items-center ${
         collapsed ? "justify-center" : "gap-2.5"
-      } w-full px-2.5 py-2 rounded-lg text-sm font-medium transition-all duration-150 group ${
+      } w-full px-2.5 py-2 rounded-lg text-sm font-medium transition duration-150 group ${
         active
           ? "bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-400"
           : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-slate-800 dark:hover:text-slate-200"
@@ -108,7 +108,7 @@ export default function Sidebar() {
     <aside
       className={`${
         collapsed ? "w-[60px]" : "w-56"
-      } shrink-0 flex flex-col h-full bg-white dark:bg-slate-950 border-r border-slate-100 dark:border-slate-800/80 transition-all duration-250 ease-in-out`}
+      } shrink-0 flex flex-col h-full bg-white dark:bg-slate-950 border-r border-slate-100 dark:border-slate-800/80 transition duration-250 ease-in-out`}
     >
       {/* ── Logo row ──────────────────────────────────────────────────── */}
       <div
@@ -117,7 +117,7 @@ export default function Sidebar() {
         }`}
       >
         {!collapsed && (
-          <button onClick={() => navigate("/home")} className="flex items-center transition-transform hover:scale-[1.03]">
+          <button onClick={() => navigate("/home")} className="flex items-center transition-transform">
             {branding.logoUrl ? (
               <img
                 src={branding.logoUrl}

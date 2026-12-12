@@ -2,21 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useDataSync } from "../../hooks/useApi";
 import { useSidebar } from '../../components/SidebarContext';
 import {
-  DollarSign,
-  TrendingUp,
-  TrendingDown,
-  PiggyBank,
-  Calculator,
-  BarChart3,
-  Plus,
-  Trash2,
-  Edit2,
-  Sparkles,
-  X,
-  FileText,
-  AlertCircle,
-  CheckCircle
-} from 'lucide-react';
+  DollarSign, TrendingUp, TrendingDown, PiggyBank, Calculator, BarChart3, Plus, Trash2, CheckCircle, MessageSquareText, X,
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/cards';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -322,7 +309,7 @@ const AIInsightPanel = ({ context, module, isDarkMode, onClose }) => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setInsight(data);
-      toast.success('AI insight generated');
+      toast.success('Analysis ready');
     } catch (error) {
       console.error('Error getting AI insight:', error);
       toast.error('Failed to generate insight');
@@ -336,7 +323,7 @@ const AIInsightPanel = ({ context, module, isDarkMode, onClose }) => {
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className={`text-sm font-medium flex items-center gap-2 ${isDarkMode ? 'text-slate-50' : 'text-slate-900'}`}>
-            <Sparkles className="w-4 h-4 text-indigo-500" />
+            <MessageSquareText className="w-4 h-4 text-indigo-500" />
             AI Financial Advisor
           </CardTitle>
           <Button variant="ghost" size="sm" onClick={onClose}>
@@ -361,7 +348,7 @@ const AIInsightPanel = ({ context, module, isDarkMode, onClose }) => {
           disabled={loading || !query.trim()}
           className="w-full bg-indigo-600 hover:bg-indigo-700"
         >
-          {loading ? 'Analyzing...' : 'Get AI Insight'}
+          {loading ? 'Analyzing…' : 'Ask ExecAI'}
         </Button>
         {insight && (
           <div className={`p-4 rounded-lg ${isDarkMode ? 'bg-slate-800' : 'bg-slate-50'} space-y-3`}>
@@ -531,7 +518,7 @@ export const FinancialManagement = () => {
           variant="outline"
           className={`gap-2 ${isDarkMode ? 'border-slate-700 hover:bg-slate-800' : ''}`}
         >
-          <Sparkles className="w-4 h-4 text-indigo-500" />
+          <MessageSquareText className="w-4 h-4 text-indigo-500" />
           AI Advisor
         </Button>
       </div>

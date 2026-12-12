@@ -9,7 +9,7 @@ const SOLUTIONS_BY_ID = Object.fromEntries(SOLUTIONS.map((s) => [s.id, s]));
 /**
  * SolutionShell — chrome every CRM solution page renders inside: the solution
  * identity, a tab strip for its sibling pages, and a page header. Modelled on
- * a Salesforce Sales Cloud app: one solution, many tabs.
+ * a Salesforce CRM app: one solution, many tabs.
  */
 export function SolutionShell({ solutionId, title, subtitle, actions, children }) {
   const solution = SOLUTIONS_BY_ID[solutionId];
@@ -21,13 +21,13 @@ export function SolutionShell({ solutionId, title, subtitle, actions, children }
     <div className="space-y-6">
       <div className="-mt-1">
         <div className="flex items-center gap-3 mb-3">
-          <div className={`h-9 w-9 rounded-xl bg-gradient-to-br ${c.grad} flex items-center justify-center shadow-sm`}>
-            <Icon size={17} className="text-white" />
+          <div className="h-9 w-9 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 flex items-center justify-center">
+            <Icon size={17} />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-semibold text-slate-900 dark:text-white truncate">{solution.name}</h2>
-              <span className={`hidden sm:inline text-[10px] font-medium px-1.5 py-0.5 rounded ${c.chip}`}>Sales Cloud</span>
+              <span className={`hidden sm:inline text-[10px] font-medium px-1.5 py-0.5 rounded ${c.chip}`}>CRM</span>
             </div>
             <p className="text-xs text-slate-400 dark:text-slate-500 truncate">{solution.tagline}</p>
           </div>
@@ -156,8 +156,8 @@ export function Pill({ children, color = "slate" }) {
 /** Lightweight modal shell. */
 export function Modal({ title, onClose, children, footer }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" onClick={onClose}>
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-700">
           <h2 className="font-semibold text-slate-900 dark:text-white">{title}</h2>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl leading-none">×</button>
@@ -169,7 +169,7 @@ export function Modal({ title, onClose, children, footer }) {
   );
 }
 
-const fieldCls = "w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500";
+const fieldCls = "w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40";
 export function Field({ label, children }) {
   return (
     <div>

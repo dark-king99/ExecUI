@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Users, UserPlus, TrendingUp, Send, Clock, Hash, Wand2, Award } from "lucide-react";
+import {
+  Users, UserPlus, TrendingUp, Send, Clock, Hash, Award, MessageSquareText,
+} from "lucide-react";
 import { marketing } from "../../../../services/api";
 import { useApi } from "../../../../hooks/useApi";
 import { useToast } from "../../../../components/ui/Toast";
@@ -93,7 +95,7 @@ export default function Growth() {
         title="Hashtag suggestions"
         icon={Hash}
         subtitle="Boost reach with relevant tags"
-        actions={<button onClick={suggest} disabled={suggesting} className="text-xs flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"><Wand2 size={12} /> {suggesting ? "Thinking…" : "Suggest with AI"}</button>}
+        actions={<button onClick={suggest} disabled={suggesting} className="text-xs flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"><MessageSquareText size={12} /> {suggesting ? "Thinking…" : "Suggest with AI"}</button>}
       >
         <div className="flex flex-wrap gap-2">
           {tags.map((t) => (

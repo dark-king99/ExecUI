@@ -1,18 +1,10 @@
 import { lazy } from "react";
 import {
-  LayoutDashboard, UserPlus, Activity, Target,
-  Building2, Users, Contact,
-  Briefcase, Workflow, GitBranch,
-  TrendingUp, BarChart3, Gauge,
-  ListChecks, CalendarClock, Repeat,
-  Bot, Sparkles, BookOpen,
-  LineChart, FileBarChart,
-  Headset, RefreshCw,
-  Handshake, Vote,
+  LayoutDashboard, UserPlus, Activity, Target, Building2, Users, Contact, Briefcase, Workflow, GitBranch, TrendingUp, BarChart3, Gauge, ListChecks, CalendarClock, Repeat, BookOpen, LineChart, FileBarChart, Headset, RefreshCw, Handshake, Vote, MessageSquareText,
 } from "lucide-react";
 
 /**
- * CRM — solution-based architecture modelled on Salesforce Sales Cloud.
+ * CRM — solution-based architecture modelled on Salesforce CRM.
  *
  * Each "solution" is a sub-service that owns MULTIPLE pages. This config is the
  * single source of truth that drives the sidebar, the route table, the Sales
@@ -24,7 +16,7 @@ export const SOLUTIONS = [
     id: "leads",
     name: "Leads",
     tagline: "Capture, qualify & route new demand",
-    description: "Work every new lead from first touch to qualified — with an inbox, activity feed, and Einstein-style scoring.",
+    description: "Work every new lead from first touch to qualified — with an inbox, activity feed, and lead scoring.",
     icon: UserPlus,
     color: "amber",
     pages: [
@@ -87,13 +79,13 @@ export const SOLUTIONS = [
   },
   {
     id: "einstein",
-    name: "Einstein",
-    tagline: "Sales AI: copilot & insights",
-    description: "Put AI to work across the deal — a conversational copilot, deal insights, and guided selling playbooks.",
-    icon: Bot,
+    name: "ExecAI",
+    tagline: "Questions, deal risk and playbooks",
+    description: "Ask about pipeline and forecast, see which deals are at risk, and follow selling playbooks.",
+    icon: MessageSquareText,
     color: "teal",
     pages: [
-      { id: "copilot",   label: "Copilot",       icon: Sparkles, path: "/crm/einstein",           component: lazy(() => import("./solutions/einstein/Copilot")) },
+      { id: "copilot",   label: "Ask ExecAI",    icon: MessageSquareText, path: "/crm/einstein",           component: lazy(() => import("./solutions/einstein/Copilot")) },
       { id: "insights",  label: "Deal Insights", icon: TrendingUp, path: "/crm/einstein/insights", component: lazy(() => import("./solutions/einstein/DealInsights")) },
       { id: "playbooks", label: "Playbooks",     icon: BookOpen, path: "/crm/einstein/playbooks", component: lazy(() => import("./solutions/einstein/Playbooks")) },
     ],
@@ -113,7 +105,7 @@ export const SOLUTIONS = [
   },
   {
     id: "service",
-    name: "Service Cloud",
+    name: "Service",
     tagline: "Post-sale: cases & renewals",
     description: "Keep customers happy after the close — manage support cases and stay ahead of upcoming renewals.",
     icon: Headset,
@@ -170,4 +162,14 @@ export const SOLUTION_COLORS = {
   rose:    { text: "text-rose-600 dark:text-rose-400",       bg: "bg-rose-600",    soft: "bg-rose-50 dark:bg-rose-500/10",       softText: "text-rose-700 dark:text-rose-400",       grad: "from-rose-500 to-pink-600",     chip: "bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400",           stat: "red" },
 };
 
-export const colorOf = (c) => SOLUTION_COLORS[c] ?? SOLUTION_COLORS.orange;
+/** Every solution shares one quiet style; colour is kept for status, not identity. */
+const NEUTRAL = {
+  text: "text-slate-600 dark:text-slate-300",
+  bg: "bg-indigo-600",
+  soft: "bg-slate-100 dark:bg-slate-800",
+  softText: "text-slate-700 dark:text-slate-300",
+  grad: "",
+  chip: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+  stat: "slate",
+};
+export const colorOf = () => NEUTRAL;

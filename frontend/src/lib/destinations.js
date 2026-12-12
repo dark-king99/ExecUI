@@ -23,8 +23,8 @@ export const STATIC_DESTINATIONS = [
   { label: "Billing", adminOnly: true,            path: "/account/billing",      section: null, keywords: "billing plan subscription invoices" },
   { label: "Audit Logs", adminOnly: true,         path: "/account/audit",        section: null, keywords: "audit logs activity history" },
 
-  { label: "CRM · Sales Cloud",  path: "/crm",       section: "crm",       keywords: "crm sales cloud customers deals pipeline" },
-  { label: "Marketing Cloud",    path: "/marketing", section: "marketing", keywords: "marketing campaigns email journeys" },
+  { label: "CRM",  path: "/crm",       section: "crm",       keywords: "crm sales cloud customers deals pipeline" },
+  { label: "Marketing",    path: "/marketing", section: "marketing", keywords: "marketing campaigns email journeys" },
   { label: "Network Operations", path: "/network",   section: "network",   keywords: "network ops devices alerts traffic" },
   { label: "Analytics",          path: "/analytics", section: "analytics", keywords: "analytics data reports insights" },
 

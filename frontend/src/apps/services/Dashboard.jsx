@@ -388,7 +388,7 @@ export const Dashboard = () => {
               onClick={() => navigate(p.to)}
               data-testid={p.testid}
               title={`View ${p.label}`}
-              className={`stat-pill animate-slide-up flex items-center gap-2 px-4 py-2 rounded-full border shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
+              className={`stat-pill animate-slide-up flex items-center gap-2 px-4 py-2 rounded-full border shadow-sm transition hover:shadow-md ${
                 isDarkMode ? 'bg-slate-900/60 border-slate-700 hover:border-slate-600' : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
             >

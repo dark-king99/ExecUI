@@ -1,4 +1,6 @@
-import { Megaphone, Wand2, Database, BarChart3, Bot, ShoppingCart } from "lucide-react";
+import {
+  Megaphone, Database, BarChart3, ShoppingCart, MessageSquareText, SlidersHorizontal,
+} from "lucide-react";
 import { useApi } from "../../../../hooks/useApi";
 import { marketing } from "../../../../services/api";
 import { SolutionShell, Section, Loading, fmtMoney, fmtNum } from "../../components/an-ui";
@@ -50,16 +52,16 @@ export default function Solutions() {
 
   const cards = [
     { icon: Megaphone, name: "Engagement", color: "violet", stats: [{ label: "Active", value: fmtNum(c.active ?? 0) }, { label: "Total", value: fmtNum(c.total ?? 0) }] },
-    { icon: Wand2, name: "Personalization", color: "pink", stats: [{ label: "Active", value: fmtNum(p.active ?? 0) }, { label: "Avg Lift", value: p.lift != null ? `+${p.lift}%` : "—" }] },
-    { icon: Database, name: "Data Cloud", color: "indigo", stats: [{ label: "Profiles", value: fmtNum(d.totalProfiles ?? 0) }, { label: "Sources", value: fmtNum(d.activeSources ?? 0) }] },
+    { icon: SlidersHorizontal, name: "Personalization", color: "pink", stats: [{ label: "Active", value: fmtNum(p.active ?? 0) }, { label: "Avg Lift", value: p.lift != null ? `+${p.lift}%` : "—" }] },
+    { icon: Database, name: "Customer Data", color: "indigo", stats: [{ label: "Profiles", value: fmtNum(d.totalProfiles ?? 0) }, { label: "Sources", value: fmtNum(d.activeSources ?? 0) }] },
     { icon: BarChart3, name: "Intelligence", color: "amber", stats: [{ label: "Revenue", value: a.totalRevenueFmt ?? fmtMoney(a.totalRevenue) }, { label: "ROAS", value: a.roas != null ? `${a.roas}×` : "—" }] },
-    { icon: Bot, name: "Einstein", color: "emerald", stats: [{ label: "Experiments", value: fmtNum(exp.length) }, { label: "Running", value: fmtNum(exp.filter((e) => e.status === "running").length) }] },
+    { icon: MessageSquareText, name: "ExecAI", color: "emerald", stats: [{ label: "Experiments", value: fmtNum(exp.length) }, { label: "Running", value: fmtNum(exp.filter((e) => e.status === "running").length) }] },
     { icon: ShoppingCart, name: "Commerce", color: "rose", stats: [{ label: "Orders", value: fmtNum(cm.totalOrders ?? 0) }, { label: "Revenue", value: cm.totalRevenueFmt ?? fmtMoney(cm.totalRevenue) }] },
   ];
 
   return (
-    <SolutionShell solutionId="marketing" title="Solutions Breakdown" subtitle="Key metrics for every Marketing Cloud solution">
-      <Section title="Marketing Cloud Solutions" icon={BarChart3} pad={false}>
+    <SolutionShell solutionId="marketing" title="Solutions Breakdown" subtitle="Key metrics for every Marketing solution">
+      <Section title="Marketing Solutions" icon={BarChart3} pad={false}>
         {loading && !campaigns ? <div className="p-5"><Loading rows={6} /></div> : (
           <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {cards.map((card) => <SolCard key={card.name} {...card} />)}

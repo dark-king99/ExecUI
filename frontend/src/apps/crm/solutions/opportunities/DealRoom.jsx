@@ -79,7 +79,7 @@ export default function DealRoom() {
               {tab === "tasks" && (
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
-                    <input value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Add a task…" className="flex-1 text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500" />
+                    <input value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Add a task…" className="flex-1 text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
                     <button onClick={() => taskTitle.trim() && addTask({ title: taskTitle })} disabled={adding || !taskTitle.trim()} className="flex items-center gap-1.5 text-sm px-3 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white transition"><Plus size={14} /> Add</button>
                   </div>
                   <div className="divide-y divide-slate-100 dark:divide-slate-800">

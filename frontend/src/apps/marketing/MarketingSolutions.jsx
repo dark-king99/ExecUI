@@ -16,11 +16,11 @@ function SolutionCard({ solution }) {
   return (
     <button
       onClick={() => navigate(solution.pages[0].path)}
-      className="group text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
+      className="group text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm hover:shadow-md transition"
     >
       <div className="flex items-start justify-between mb-4">
-        <div className={`h-11 w-11 rounded-xl bg-linear-to-br ${c.grad} flex items-center justify-center shadow-sm`}>
-          <Icon size={20} className="text-white" />
+        <div className="h-11 w-11 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 flex items-center justify-center">
+          <Icon size={20} />
         </div>
         <ArrowRight size={16} className="text-slate-300 dark:text-slate-600 group-hover:translate-x-0.5 group-hover:text-slate-400 transition" />
       </div>
@@ -55,7 +55,7 @@ export default function MarketingSolutions() {
 
   return (
     <div className="space-y-7">
-      <Greeting product="Marketing Cloud" subtitle="Every marketing solution in one place." />
+      <Greeting product="Marketing" subtitle="Every marketing solution in one place." />
 
       <MetricGrid items={metrics} cols={4} loading={(l1 || l2) && !campaignSummary && !analytics} />
 

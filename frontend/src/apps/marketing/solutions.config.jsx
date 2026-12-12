@@ -1,19 +1,13 @@
 import { lazy } from "react";
 import {
-  Mail, Workflow, Image, CalendarClock, LayoutDashboard,
-  Building2, Users, Target, GitBranch,
-  Sparkles, Wand2, Layers, Brain,
-  Database, Share2, Fingerprint, PieChart, Rocket,
-  BarChart3, LineChart, Crosshair, FileBarChart,
-  Bot, FlaskConical, Lightbulb,
-  ShoppingCart, Package, Megaphone,
-  Inbox, TrendingUp,
+  Mail, Workflow, Image, CalendarClock, LayoutDashboard, Building2, Users, Target, GitBranch, Layers, Database, Share2, Fingerprint, PieChart, Rocket, BarChart3, LineChart, Crosshair, FileBarChart, FlaskConical, Lightbulb, ShoppingCart, Package, Megaphone, Inbox, TrendingUp, Globe, MessageSquareText, SlidersHorizontal, SquarePen,
+  FileText,
 } from "lucide-react";
 
 /**
- * Marketing Cloud — solution-based architecture.
+ * Marketing — solution-based architecture.
  *
- * Each "solution" is a sub-service (modelled on Salesforce Marketing Cloud)
+ * Each "solution" is a sub-service (modelled on Salesforce Marketing)
  * that owns MULTIPLE pages. This config is the single source of truth that
  * drives the sidebar, the route table, the solutions launcher, and the
  * per-solution tab chrome. The first page of each solution is its root path.
@@ -25,7 +19,7 @@ export const SOLUTIONS = [
     short: "Engagement",
     tagline: "Email, mobile & cross-channel journeys",
     description:
-      "Plan, build, and automate one-to-one customer journeys across email, mobile, and the web — the core of Marketing Cloud Engagement.",
+      "Plan, build, and automate one-to-one customer journeys across email, mobile, and the web — the core of Marketing Engagement.",
     icon: Megaphone,
     color: "violet",
     pages: [
@@ -40,7 +34,7 @@ export const SOLUTIONS = [
     id: "account-engagement",
     name: "Account Engagement",
     short: "Account Engagement",
-    tagline: "B2B marketing automation (Pardot)",
+    tagline: "B2B marketing automation",
     description:
       "Generate pipeline with B2B marketing automation — prospect nurturing, engagement programs, and lead scoring & grading.",
     icon: Building2,
@@ -59,19 +53,19 @@ export const SOLUTIONS = [
     tagline: "Real-time 1:1 experiences",
     description:
       "Deliver real-time, individualized experiences across web and app with interaction-time decisioning and recommendation recipes.",
-    icon: Wand2,
+    icon: SlidersHorizontal,
     color: "pink",
     pages: [
       { id: "overview",  label: "Overview",          icon: LayoutDashboard, path: "/marketing/personalization",            component: lazy(() => import("./solutions/personalization/Overview")) },
-      { id: "campaigns", label: "Web Campaigns",     icon: Sparkles,        path: "/marketing/personalization/campaigns",  component: lazy(() => import("./solutions/personalization/Campaigns")) },
+      { id: "campaigns", label: "Web Campaigns",     icon: Globe,        path: "/marketing/personalization/campaigns",  component: lazy(() => import("./solutions/personalization/Campaigns")) },
       { id: "recipes",   label: "Recipes",           icon: Layers,          path: "/marketing/personalization/recipes",    component: lazy(() => import("./solutions/personalization/Recipes")) },
-      { id: "decisions", label: "JARVIS Insights",    icon: Brain,          path: "/marketing/personalization/decisions",  component: lazy(() => import("./solutions/personalization/Decisions")) },
+      { id: "decisions", label: "ExecAI Decisions",    icon: Target,          path: "/marketing/personalization/decisions",  component: lazy(() => import("./solutions/personalization/Decisions")) },
     ],
   },
   {
     id: "datacloud",
-    name: "Data Cloud",
-    short: "Data Cloud",
+    name: "Customer Data",
+    short: "Customer Data",
     tagline: "Unified profiles & segmentation (CDP)",
     description:
       "Unify every data source into a single customer profile, resolve identities, build segments, and activate audiences anywhere.",
@@ -103,16 +97,16 @@ export const SOLUTIONS = [
   },
   {
     id: "einstein",
-    name: "Einstein",
-    short: "Einstein AI",
-    tagline: "Generative & predictive marketing AI",
+    name: "ExecAI",
+    short: "ExecAI",
+    tagline: "Content drafts, experiments and predictions",
     description:
-      "Put AI to work — generate on-brand content, run experiments, and surface predictive insights to optimize every campaign.",
-    icon: Bot,
+      "Draft on-brand content, run experiments, and see predicted engagement and churn for each campaign.",
+    icon: MessageSquareText,
     color: "emerald",
     pages: [
       { id: "overview",    label: "Overview",            icon: LayoutDashboard, path: "/marketing/einstein",             component: lazy(() => import("./solutions/einstein/Overview")) },
-      { id: "content",     label: "Content Generation",  icon: Sparkles,        path: "/marketing/einstein/content",     component: lazy(() => import("./solutions/einstein/ContentGeneration")) },
+      { id: "content",     label: "Content Drafts",      icon: FileText,        path: "/marketing/einstein/content",     component: lazy(() => import("./solutions/einstein/ContentGeneration")) },
       { id: "experiments", label: "Experiments",         icon: FlaskConical,    path: "/marketing/einstein/experiments", component: lazy(() => import("./solutions/einstein/Experiments")) },
       { id: "predictive",  label: "Predictive Insights", icon: Lightbulb,       path: "/marketing/einstein/predictive",  component: lazy(() => import("./solutions/einstein/Predictive")) },
     ],
@@ -138,11 +132,11 @@ export const SOLUTIONS = [
     short: "Social",
     tagline: "Publish, schedule & grow social",
     description:
-      "Push Einstein- and Content Studio-generated content to Facebook, Instagram, WhatsApp, X, LinkedIn and more — schedule, publish, and grow engagement and following from one hub.",
+      "Push ExecAI and Content Studio drafts to Facebook, Instagram, WhatsApp, X, LinkedIn and more — schedule, publish, and grow engagement and following from one hub.",
     icon: Share2,
     color: "sky",
     pages: [
-      { id: "composer",  label: "Composer",  icon: Sparkles,      path: "/marketing/social",           component: lazy(() => import("./solutions/social/Composer")) },
+      { id: "composer",  label: "Composer",  icon: SquarePen,      path: "/marketing/social",           component: lazy(() => import("./solutions/social/Composer")) },
       { id: "calendar",  label: "Calendar",  icon: CalendarClock, path: "/marketing/social/calendar",  component: lazy(() => import("./solutions/social/Calendar")) },
       { id: "inbox",     label: "Inbox",     icon: Inbox,         path: "/marketing/social/inbox",     component: lazy(() => import("./solutions/social/Inbox")) },
       { id: "growth",    label: "Growth",    icon: TrendingUp,    path: "/marketing/social/growth",    component: lazy(() => import("./solutions/social/Growth")) },
@@ -183,4 +177,14 @@ export const SOLUTION_COLORS = {
   rose:   { text: "text-rose-600 dark:text-rose-400",     bg: "bg-rose-600",   soft: "bg-rose-50 dark:bg-rose-500/10",     softText: "text-rose-700 dark:text-rose-400",     ring: "ring-rose-500/30",   grad: "from-rose-500 to-pink-600",     chip: "bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400",       stat: "red" },
 };
 
-export const colorOf = (c) => SOLUTION_COLORS[c] ?? SOLUTION_COLORS.violet;
+/** Every solution shares one quiet style; colour is kept for status, not identity. */
+const NEUTRAL = {
+  text: "text-slate-600 dark:text-slate-300",
+  bg: "bg-indigo-600",
+  soft: "bg-slate-100 dark:bg-slate-800",
+  softText: "text-slate-700 dark:text-slate-300",
+  grad: "",
+  chip: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+  stat: "slate",
+};
+export const colorOf = () => NEUTRAL;

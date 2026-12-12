@@ -2,20 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useDataSync } from "../../hooks/useApi";
 import { useSidebar } from '../../components/SidebarContext';
 import {
-  Settings2,
-  FileText,
-  Plus,
-  Trash2,
-  Edit2,
-  Sparkles,
-  X,
-  CheckCircle,
-  Zap,
-  Clock,
-  GitBranch,
-  Play,
-  AlertCircle
-} from 'lucide-react';
+  FileText, Plus, Trash2, Edit2, GitBranch, MessageSquareText, Workflow, X,
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/cards';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -193,7 +181,7 @@ const AISOPGenerator = ({ onGenerate, isDarkMode, onClose }) => {
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className={`text-sm font-medium flex items-center gap-2 ${isDarkMode ? 'text-slate-50' : 'text-slate-900'}`}>
-            <Sparkles className="w-4 h-4 text-indigo-500" />
+            <MessageSquareText className="w-4 h-4 text-indigo-500" />
             AI SOP Generator
           </CardTitle>
           <Button variant="ghost" size="sm" onClick={onClose}>
@@ -338,7 +326,7 @@ export const OperationsSystems = () => {
           variant="outline"
           className={`gap-2 ${isDarkMode ? 'border-slate-700 hover:bg-slate-800' : ''}`}
         >
-          <Sparkles className="w-4 h-4 text-indigo-500" />
+          <MessageSquareText className="w-4 h-4 text-indigo-500" />
           AI SOP Generator
         </Button>
       </div>
@@ -388,7 +376,7 @@ export const OperationsSystems = () => {
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-lg bg-amber-500/10">
-                <Zap className="w-4 h-4 text-amber-500" />
+                <Workflow className="w-4 h-4 text-amber-500" />
               </div>
               <div>
                 <p className={`text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Drafts to review</p>
@@ -534,7 +522,7 @@ export const OperationsSystems = () => {
         <TabsContent value="automation" className="space-y-4">
           <Card className={`${isDarkMode ? 'bg-slate-900/50 border-slate-800' : 'bg-white border-slate-200'}`}>
             <CardContent className="p-6 text-center">
-              <Zap className={`w-10 h-10 mx-auto mb-3 ${isDarkMode ? 'text-slate-600' : 'text-slate-300'}`} />
+              <Workflow className={`w-10 h-10 mx-auto mb-3 ${isDarkMode ? 'text-slate-600' : 'text-slate-300'}`} />
               <h4 className={`font-medium ${isDarkMode ? 'text-slate-50' : 'text-slate-900'}`}>Automation runs in ExecAI</h4>
               <p className={`mx-auto mt-1 max-w-md text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
                 Describe a rule in plain words — "when a deal moves to negotiation, notify its owner" — and ExecAI drafts it for you
@@ -542,7 +530,7 @@ export const OperationsSystems = () => {
               </p>
               <Button data-testid="open-execai-automation" className="mt-4 gap-2 bg-blue-600 hover:bg-blue-700"
                 onClick={() => window.dispatchEvent(new CustomEvent('execai:open', { detail: { section: 'automation' } }))}>
-                <Zap className="w-4 h-4" /> Open Automation
+                <Workflow className="w-4 h-4" /> Open Automation
               </Button>
             </CardContent>
           </Card>

@@ -1,5 +1,5 @@
 /**
- * Data Cloud overview: what's actually in the customer data layer — CRM
+ * Customer Data overview: what's actually in the customer data layer — CRM
  * contacts, consent, data streams and the event stream. Counted live; nothing
  * here is estimated. Identity resolution and predictive scores appear when
  * those phases have real data behind them.
@@ -20,7 +20,7 @@ export default function Overview() {
   ];
 
   return (
-    <SolutionShell solutionId="datacloud" title="Data Cloud Overview" subtitle="Your customer data: CRM contacts, consent, data streams and every recorded event">
+    <SolutionShell solutionId="datacloud" title="Customer Data Overview" subtitle="Your customer data: CRM contacts, consent, data streams and every recorded event">
       {error && <ErrorNote error={error} />}
       <MetricGrid items={metrics} cols={4} loading={loading && !d} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

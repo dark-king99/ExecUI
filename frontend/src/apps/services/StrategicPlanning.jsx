@@ -2,22 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useDataSync } from "../../hooks/useApi";
 import { useSidebar } from '../../components/SidebarContext';
 import {
-  Target,
-  TrendingUp,
-  LineChart,
-  Plus,
-  Trash2,
-  Edit2,
-  Sparkles,
-  X,
-  CheckCircle,
-  AlertCircle,
-  Rocket,
-  Globe,
-  BarChart2,
-  Calendar,
-  Flag
-} from 'lucide-react';
+  Target, TrendingUp, LineChart, Plus, Trash2, Edit2, CheckCircle, AlertCircle, Rocket, Globe, BarChart2, Calendar, Flag, Lightbulb, MessageSquareText, X,
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/cards';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -48,7 +34,7 @@ const goalCategories = [
   { value: 'digital_transformation', label: 'Digital Transformation', icon: Globe },
   { value: 'market_expansion', label: 'Market Expansion', icon: Rocket },
   { value: 'operational_efficiency', label: 'Operational Efficiency', icon: BarChart2 },
-  { value: 'innovation', label: 'Innovation', icon: Sparkles }
+  { value: 'innovation', label: 'Innovation', icon: Lightbulb }
 ];
 
 const GoalForm = ({ onSubmit, onClose, initialData, isDarkMode }) => {
@@ -361,7 +347,7 @@ const AIStrategyAdvisor = ({ goals, isDarkMode, onClose }) => {
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className={`text-sm font-medium flex items-center gap-2 ${isDarkMode ? 'text-slate-50' : 'text-slate-900'}`}>
-            <Sparkles className="w-4 h-4 text-indigo-500" />
+            <MessageSquareText className="w-4 h-4 text-indigo-500" />
             AI Strategy Advisor
           </CardTitle>
           <Button variant="ghost" size="sm" onClick={onClose}>
@@ -386,7 +372,7 @@ const AIStrategyAdvisor = ({ goals, isDarkMode, onClose }) => {
           disabled={loading || !query.trim()}
           className="w-full bg-indigo-600 hover:bg-indigo-700"
         >
-          {loading ? 'Analyzing...' : 'Get Strategic Insight'}
+          {loading ? 'Analyzing…' : 'Ask ExecAI'}
         </Button>
         {insight && (
           <div className={`p-4 rounded-lg ${isDarkMode ? 'bg-slate-800' : 'bg-slate-50'} space-y-3`}>
@@ -514,7 +500,7 @@ export const StrategicPlanning = () => {
     digital_transformation: Globe,
     market_expansion: Rocket,
     operational_efficiency: BarChart2,
-    innovation: Sparkles
+    innovation: MessageSquareText
   };
 
   if (loading) {
@@ -545,7 +531,7 @@ export const StrategicPlanning = () => {
           variant="outline"
           className={`gap-2 ${isDarkMode ? 'border-slate-700 hover:bg-slate-800' : ''}`}
         >
-          <Sparkles className="w-4 h-4 text-indigo-500" />
+          <MessageSquareText className="w-4 h-4 text-indigo-500" />
           AI Advisor
         </Button>
       </div>
@@ -840,7 +826,7 @@ export const StrategicPlanning = () => {
                           <ul className="space-y-1">
                             {analysis.recommendations.map((r, idx) => (
                               <li key={idx} className={`text-xs flex items-start gap-1 ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                                <Sparkles className="w-3 h-3 text-indigo-500 mt-0.5 shrink-0" />
+                                <MessageSquareText className="w-3 h-3 text-indigo-500 mt-0.5 shrink-0" />
                                 {r}
                               </li>
                             ))}

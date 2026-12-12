@@ -66,7 +66,7 @@ export default function PrivacyPolicy() {
             <ArrowLeft size={16} />
             Back to home
           </button>
-          <button onClick={() => navigate("/home")} className="flex items-center transition-transform hover:scale-[1.03]">
+          <button onClick={() => navigate("/home")} className="flex items-center transition-transform">
             <img src="/execui-logo.png" alt="ExecUI" className="h-7 w-auto object-contain" draggable="false" />
           </button>
         </div>
@@ -95,7 +95,7 @@ export default function PrivacyPolicy() {
       {/* Body */}
       <div className="mx-auto max-w-4xl px-6 py-12">
         {/* Table of contents */}
-        <nav className="mb-12 rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.03]">
+        <nav className="mb-12 rounded-xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.03]">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">On this page</p>
           <ol className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
             {TOC.map((t, i) => (
@@ -348,10 +348,10 @@ export default function PrivacyPolicy() {
             <div className="mt-6 flex flex-wrap gap-3">
               <button
                 onClick={() => navigate("/overview")}
-                className="group inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 dark:bg-white dark:text-slate-900"
+                className="group inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition dark:bg-white dark:text-slate-900"
               >
                 Go to your workspace
-                <ArrowUpRight size={15} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <ArrowUpRight size={15} className="transition-transform group-hover:translate-x-0.5 group-" />
               </button>
               <button
                 onClick={() => navigate("/home")}

@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { RefreshCw, Reply, Archive, Wand2, Send, Smile, Meh, Frown, MessageCircle } from "lucide-react";
+import {
+  RefreshCw, Reply, Archive, Send, Smile, Meh, Frown, MessageCircle, PenLine,
+} from "lucide-react";
 import { marketing } from "../../../../services/api";
 import { useApi } from "../../../../hooks/useApi";
 import { useToast } from "../../../../components/ui/Toast";
@@ -86,11 +88,11 @@ function Row({ e, onReplied, onArchived, toast }) {
               <textarea
                 value={text} onChange={(ev) => setText(ev.target.value)} rows={2}
                 placeholder="Write a reply…"
-                className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500"
+                className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
               />
               <div className="flex items-center gap-2 mt-2">
                 <PrimaryBtn onClick={send} disabled={busy || !text.trim()}><Send size={13} /> {busy ? "Sending…" : "Send reply"}</PrimaryBtn>
-                <GhostBtn onClick={draft} disabled={drafting}><Wand2 size={13} /> {drafting ? "Drafting…" : "Draft with AI"}</GhostBtn>
+                <GhostBtn onClick={draft} disabled={drafting}><PenLine size={13} /> {drafting ? "Drafting…" : "Draft with AI"}</GhostBtn>
               </div>
             </div>
           )}

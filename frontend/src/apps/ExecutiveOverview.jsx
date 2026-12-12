@@ -65,18 +65,13 @@ const SERVICES_SOLS = [
   { name: "Team & Project",       path: "/services/team" },
 ];
 
-const ACCENT = {
-  amber: "bg-amber-700",  violet: "bg-violet-900", emerald: "bg-emerald-800",
-  sky:     "bg-sky-900",     indigo: "bg-indigo-900",
-};
-const GAUGE_STROKE = { amber: "#90562e", violet: "#8a6b10", emerald: "#1d7457", sky: "#2c7293", indigo: "#0e688a" };
 
 const SERVICE_META = {
-  crm:       { name: "CRM · Sales Cloud",  icon: Users,     accent: "amber",  path: "/crm",       sols: solEntries(CRM), metric: (m) => ({ label: "Open Deals",       value: m.crm?.openDeals ?? 0 }) },
-  marketing: { name: "Marketing Cloud",    icon: Megaphone, accent: "violet",  path: "/marketing", sols: solEntries(MKT), metric: (m) => ({ label: "Active Campaigns", value: m.marketing?.activeCampaigns ?? 0 }) },
-  network:   { name: "Network Operations", icon: Network,   accent: "emerald", path: "/network",   sols: solEntries(NET), metric: (m) => ({ label: "Uptime",          value: (m.network?.uptimePct ?? 0) + "%" }) },
-  services:  { name: "Business Services",  icon: Layers,    accent: "sky",     path: "/services",  sols: SERVICES_SOLS,   metric: (m) => ({ label: "Active Projects",  value: m.services?.activeProjects ?? 0 }) },
-  analytics: { name: "Analytics",          icon: BarChart3, accent: "indigo",  path: "/analytics", sols: solEntries(ANA), metric: (m, a) => ({ label: "Data Slices",  value: a?.slices?.length ?? 0 }) },
+  crm:       { name: "CRM",  icon: Users,     path: "/crm",       sols: solEntries(CRM), metric: (m) => ({ label: "Open Deals",       value: m.crm?.openDeals ?? 0 }) },
+  marketing: { name: "Marketing",    icon: Megaphone, path: "/marketing", sols: solEntries(MKT), metric: (m) => ({ label: "Active Campaigns", value: m.marketing?.activeCampaigns ?? 0 }) },
+  network:   { name: "Network Operations", icon: Network,   path: "/network",   sols: solEntries(NET), metric: (m) => ({ label: "Uptime",          value: (m.network?.uptimePct ?? 0) + "%" }) },
+  services:  { name: "Business Services",  icon: Layers,    path: "/services",  sols: SERVICES_SOLS,   metric: (m) => ({ label: "Active Projects",  value: m.services?.activeProjects ?? 0 }) },
+  analytics: { name: "Analytics",          icon: BarChart3, path: "/analytics", sols: solEntries(ANA), metric: (m, a) => ({ label: "Data Slices",  value: a?.slices?.length ?? 0 }) },
 };
 const SERVICE_ORDER = ["crm", "marketing", "network", "services", "analytics"];
 
@@ -113,8 +108,8 @@ function KpiCard({ kpi, delay, onOpen }) {
       disabled={!clickable}
       onClick={() => clickable && onOpen(kpi.link)}
       style={{ animationDelay: `${delay}ms` }}
-      className={`group animate-slide-up relative flex flex-col justify-center rounded-2xl border border-slate-200 bg-white p-4 text-left transition dark:border-slate-800 dark:bg-slate-900/50 ${
-        clickable ? "cursor-pointer hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md dark:hover:border-indigo-700" : ""
+      className={`group animate-slide-up relative flex flex-col justify-center rounded-xl border border-slate-200 bg-white p-4 text-left transition dark:border-slate-800 dark:bg-slate-900/50 ${
+        clickable ? "cursor-pointer hover:border-indigo-300 hover:shadow-md dark:hover:border-indigo-700" : ""
       }`}
     >
       {clickable && (
@@ -130,7 +125,7 @@ function Panel({ title, icon: Icon, children, action, delay = 0 }) {
   return (
     <div
       style={{ animationDelay: `${delay}ms` }}
-      className="animate-fade-in flex flex-col rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50"
+      className="animate-fade-in flex flex-col rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50"
     >
       <div className="mb-3 flex items-center justify-between">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
@@ -186,9 +181,9 @@ export default function ExecutiveOverview() {
   if (loading && !data) {
     return (
       <div className="mx-auto max-w-7xl space-y-5">
-        <div className="h-24 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800/50" />
+        <div className="h-24 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800/50" />
         <div className="grid gap-5 lg:grid-cols-3">
-          {[1, 2, 3].map((i) => <div key={i} className="h-48 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800/50" />)}
+          {[1, 2, 3].map((i) => <div key={i} className="h-48 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800/50" />)}
         </div>
       </div>
     );
@@ -196,7 +191,7 @@ export default function ExecutiveOverview() {
   if (!data) {
     return (
       <div className="mx-auto max-w-7xl">
-        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900/50">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900/50">
           <Activity size={28} className="text-slate-300 dark:text-slate-600" />
           <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Couldn't load your overview</p>
           <p className="max-w-md text-xs text-slate-400">{error || "Something went wrong while loading your dashboard."}</p>
@@ -212,21 +207,12 @@ export default function ExecutiveOverview() {
   // Department Communication here is for enterprise admins only; the channel
   // itself remains available to every employee in Account → Messaging.
   const isAdmin = isAdminRole(identity.role);
-  const accent = identity.deptKey === "sales" ? "orange" : identity.deptKey === "marketing" ? "violet"
-    : identity.deptKey === "it" ? "emerald" : identity.deptKey === "finance" ? "sky"
-    : identity.deptKey === "operations" ? "indigo" : "indigo";
   const services = SERVICE_ORDER.filter((s) => access.sections.includes(s));
 
   return (
     <div className="mx-auto max-w-7xl space-y-5">
       {/* ── Header: greeting + identity ─────────────────────────────────── */}
-      <div className="animate-slide-up relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50 sm:flex-row sm:items-center sm:justify-between">
-        {/* Animated color-mesh wash — subtle, welcoming, pure CSS. */}
-        <div aria-hidden className="mesh-hue pointer-events-none absolute inset-0 overflow-hidden opacity-60">
-          <div className="mesh-blob mesh-1 left-[-10%] top-[-40%] h-[160%] w-[30%] bg-indigo-500/25" />
-          <div className="mesh-blob mesh-2 right-[-6%] top-[-30%] h-[150%] w-[28%] bg-fuchsia-500/20" />
-          <div className="mesh-blob mesh-3 left-[40%] top-[10%] h-[140%] w-[30%] bg-sky-400/20" />
-        </div>
+      <div className="animate-slide-up relative flex flex-col gap-4 overflow-hidden rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex items-center gap-4">
           <Avatar className="h-14 w-14 border-2 border-indigo-500/30">
             <AvatarImage src={identity.avatarUrl} alt={identity.name} />
@@ -269,8 +255,8 @@ export default function ExecutiveOverview() {
 
       {/* ── Gauge + KPI band ────────────────────────────────────────────── */}
       <div className="grid gap-5 lg:grid-cols-3">
-        <div className="animate-slide-up flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50" style={{ animationDelay: "60ms" }}>
-          <Gauge value={gauge.value} label={gauge.label} status={gauge.status} color={GAUGE_STROKE[accent]} />
+        <div className="animate-slide-up flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50" style={{ animationDelay: "60ms" }}>
+          <Gauge value={gauge.value} label={gauge.label} status={gauge.status} color="#0e688a" />
         </div>
 
         <div className="lg:col-span-2">
@@ -286,32 +272,32 @@ export default function ExecutiveOverview() {
       <div>
         <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-slate-400">Your core services</p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {services.map((key, i) => {
+          {services.map((key) => {
             const meta = SERVICE_META[key];
             const { label, value } = meta.metric(metrics, access);
             const Icon = meta.icon;
             return (
-              <div key={key} style={{ animationDelay: `${i * 80}ms` }} className={`animate-slide-up flex flex-col overflow-hidden rounded-2xl ${ACCENT[meta.accent]} text-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg`}>
-                <button onClick={() => navigate(meta.path)} className="group p-5 text-left transition hover:bg-black/10">
+              <div key={key} className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                <button onClick={() => navigate(meta.path)} className="group p-5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50">
                   <div className="flex items-start justify-between">
                     <div>
-                      <p className="text-3xl font-bold leading-none">{value}</p>
-                      <p className="mt-1.5 text-sm font-medium opacity-90">{label}</p>
+                      <p className="text-2xl font-semibold leading-none text-slate-900 dark:text-white">{value}</p>
+                      <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">{label}</p>
                     </div>
-                    <Icon size={26} className="opacity-80" />
+                    <Icon size={18} className="text-slate-400" />
                   </div>
-                  <p className="mt-3 flex items-center gap-1 text-sm font-semibold">
+                  <p className="mt-3 flex items-center gap-1 text-sm font-medium text-slate-700 dark:text-slate-200">
                     {meta.name}
-                    <ArrowUpRight size={14} className="transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    <ArrowUpRight size={14} className="text-slate-400" />
                   </p>
                 </button>
-                <div className="mt-auto flex flex-wrap gap-1.5 border-t border-white/15 bg-black/10 px-4 py-3">
+                <div className="mt-auto flex flex-wrap gap-1.5 border-t border-slate-100 px-4 py-3 dark:border-slate-800">
                   {meta.sols.slice(0, 4).map((s) => (
-                    <button key={s.path} onClick={() => navigate(s.path)} className="rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-medium transition hover:bg-white/25">
+                    <button key={s.path} onClick={() => navigate(s.path)} className="rounded-md border border-slate-200 px-2 py-0.5 text-[11px] text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
                       {s.name}
                     </button>
                   ))}
-                  {meta.sols.length > 4 && <span className="px-1 py-1 text-[11px] opacity-80">+{meta.sols.length - 4}</span>}
+                  {meta.sols.length > 4 && <span className="px-1 py-0.5 text-[11px] text-slate-400">+{meta.sols.length - 4}</span>}
                 </div>
               </div>
             );

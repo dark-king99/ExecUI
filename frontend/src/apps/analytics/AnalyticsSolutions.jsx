@@ -15,12 +15,12 @@ function ServiceCard({ solution, stats }) {
   return (
     <button
       onClick={() => navigate(solution.pages[0].path)}
-      className="group text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
+      className="group text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm hover:shadow-md transition"
     >
       <div className="flex items-start justify-between mb-4">
         <div className="flex items-center gap-3">
-          <div className={`h-11 w-11 rounded-xl bg-gradient-to-br ${c.grad} flex items-center justify-center shadow-sm`}>
-            <Icon size={20} className="text-white" />
+          <div className="h-11 w-11 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 flex items-center justify-center">
+            <Icon size={20} />
           </div>
           <div>
             <h3 className="font-semibold text-slate-900 dark:text-white">{solution.name}</h3>

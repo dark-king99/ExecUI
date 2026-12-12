@@ -1,19 +1,21 @@
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
-import { Sparkles, Send, CalendarClock, Save, Wand2, Image as ImageIcon, Info } from "lucide-react";
+import {
+  Send, CalendarClock, Save, Image as ImageIcon, Info, ArrowDownToLine, PenLine,
+} from "lucide-react";
 import { marketing } from "../../../../services/api";
 import { useApi } from "../../../../hooks/useApi";
 import { useToast } from "../../../../components/ui/Toast";
 import { SolutionShell, PrimaryBtn, GhostBtn, Loading } from "../../components/mkt-ui";
 import { platformMeta } from "./platformMeta";
 
-const SOURCE_LABEL = { einstein: "Einstein AI", engagement: "Content Studio", manual: "" };
+const SOURCE_LABEL = { einstein: "ExecAI", engagement: "Content Studio", manual: "" };
 
 export default function Composer() {
   const location = useLocation();
   const navigate = useNavigate();
   const toast = useToast();
-  const incoming = location.state || {}; // { content, source, mediaUrl } from Einstein / Content Studio
+  const incoming = location.state || {}; // { content, source, mediaUrl } from ExecAI / Content Studio
 
   const { data: platforms, loading: lp } = useApi(() => marketing.social.platforms(), []);
   const { data: accounts, loading: la } = useApi(() => marketing.social.accounts(), []);
@@ -78,14 +80,14 @@ export default function Composer() {
     <SolutionShell solutionId="social" title="Composer" subtitle="Compose once, publish everywhere.">
       {source !== "manual" && (
         <div className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-          <Sparkles size={12} /> Brought in from {SOURCE_LABEL[source]}
+          <ArrowDownToLine size={12} /> Brought in from {SOURCE_LABEL[source]}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Editor */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
@@ -96,25 +98,25 @@ export default function Composer() {
             <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
               <span className="text-xs text-slate-400">{content.length} chars</span>
               <GhostBtn onClick={improve} disabled={improving || !content.trim()}>
-                <Wand2 size={14} /> {improving ? "Improving…" : "Improve with AI"}
+                <PenLine size={14} /> {improving ? "Improving…" : "Improve with AI"}
               </GhostBtn>
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
             <label className="text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1.5 mb-2"><ImageIcon size={13} /> Media URL (optional)</label>
             <input
               value={mediaUrl}
               onChange={(e) => setMediaUrl(e.target.value)}
               placeholder="https://…/image.jpg"
-              className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500"
+              className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
             />
           </div>
         </div>
 
         {/* Sidebar: platforms + actions */}
         <div className="space-y-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-3">Platforms</p>
             {connected.length === 0 && (
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
@@ -145,14 +147,14 @@ export default function Composer() {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
             <div>
               <label className="text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1.5 mb-1"><CalendarClock size={13} /> Schedule (optional)</label>
               <input
                 type="datetime-local"
                 value={scheduledAt}
                 onChange={(e) => setScheduledAt(e.target.value)}
-                className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500"
+                className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
               />
             </div>
             <div className="flex flex-col gap-2">

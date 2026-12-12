@@ -188,7 +188,7 @@ export default function EnterpriseOnboarding() {
         </div>
 
         {!onboarding ? (
-          <section className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <section className="mx-auto max-w-lg rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <h1 className="text-xl font-semibold">Enterprise onboarding unavailable</h1>
             <p className="mt-3 text-sm text-slate-500">This onboarding session has expired. Create your enterprise again or sign in.</p>
             <button onClick={() => navigate("/", { replace: true })} className="mt-5 rounded-lg bg-cyan-700 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-600">
@@ -197,7 +197,7 @@ export default function EnterpriseOnboarding() {
           </section>
         ) : (
           <>
-            <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
               <h1 className="text-2xl font-semibold">{autoStart && !autoStarted ? "Opening secure checkout…" : "Checkout: confirm your plan"}</h1>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 Your email is verified and your enterprise is created. Subscribe through Paddle to open your workspace — Paddle won’t charge you during the plan’s free trial.
@@ -274,7 +274,7 @@ export default function EnterpriseOnboarding() {
                         type="button"
                         onClick={() => setSelectedPlan(plan.id)}
                         aria-pressed={isSelected}
-                        className={`relative rounded-2xl border-2 p-5 text-left transition ${
+                        className={`relative rounded-xl border-2 p-5 text-left transition ${
                           isSelected
                             ? "border-cyan-700 bg-cyan-50/70 shadow-md dark:border-cyan-500 dark:bg-cyan-950/40"
                             : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600"

@@ -77,7 +77,7 @@ export default function Messaging() {
     <div className="space-y-5">
       <PageHeader title="Messaging" subtitle="Direct messages and your department channel — all in-app" />
 
-      <div className="grid h-[68vh] grid-cols-1 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 md:grid-cols-[300px_1fr]">
+      <div className="grid h-[68vh] grid-cols-1 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 md:grid-cols-[300px_1fr]">
         {/* ── Conversation list ── */}
         <div className={`flex flex-col border-r border-slate-200 dark:border-slate-800 ${sel ? "hidden md:flex" : "flex"}`}>
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
@@ -155,7 +155,7 @@ export default function Messaging() {
                 ) : thread?.messages?.length ? (
                   thread.messages.map((m) => (
                     <div key={m.id} className={`flex ${m.mine ? "justify-end" : "justify-start"}`}>
-                      <div className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-sm ${m.mine ? "bg-indigo-600 text-white" : "bg-white text-slate-800 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700"}`}>
+                      <div className={`max-w-[78%] rounded-xl px-3.5 py-2 text-sm ${m.mine ? "bg-indigo-600 text-white" : "bg-white text-slate-800 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-700"}`}>
                         {!m.mine && (thread.kind === "dept") && <p className="mb-0.5 text-[11px] font-medium text-violet-500">{m.authorName}{m.fromDept ? ` · ${m.fromDept}` : ""}</p>}
                         <p className="whitespace-pre-wrap break-words">{m.body}</p>
                         <p className={`mt-1 text-[10px] ${m.mine ? "text-indigo-200" : "text-slate-400"}`}>{timeLabel(m.time)}</p>

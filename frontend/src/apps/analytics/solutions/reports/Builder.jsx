@@ -209,9 +209,9 @@ export default function ReportBuilder() {
   const groupableFields = (dataset?.fields || []).filter((f) => f.groupable);
   const aggregatableFields = (dataset?.fields || []).filter((f) => f.aggregatable);
 
-  if (metaLoading) return <div className="mx-auto max-w-7xl"><div className="h-64 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" /></div>;
+  if (metaLoading) return <div className="mx-auto max-w-7xl"><div className="h-64 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" /></div>;
   if (metaError) return (
-    <div className="mx-auto max-w-7xl rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
+    <div className="mx-auto max-w-7xl rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
       Couldn't load the report builder: {metaError}
     </div>
   );
@@ -619,7 +619,7 @@ function ScheduleDialog({ report, meta, onClose, onSaved, toast }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" onClick={onClose}>
-      <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h3 className="font-semibold text-slate-900 dark:text-white">Schedule delivery</h3>

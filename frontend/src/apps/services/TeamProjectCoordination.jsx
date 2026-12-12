@@ -3,19 +3,8 @@ import { useDataSync } from "../../hooks/useApi";
 import { useSidebar } from '../../components/SidebarContext';
 
 import {
-  Users,
-  FolderKanban,
-  Plus,
-  Trash2,
-  Edit2,
-  Sparkles,
-  X,
-  CheckCircle,
-  Clock,
-  Calendar,
-  CheckSquare,
-  AlertCircle
-} from 'lucide-react';
+  Users, FolderKanban, Plus, Trash2, Edit2, CheckCircle, Clock, Calendar, CheckSquare, MessageSquareText, X,
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/cards';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -339,7 +328,7 @@ const AITeamAdvisor = ({ projects, teamMembers, isDarkMode, onClose }) => {
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className={`text-sm font-medium flex items-center gap-2 ${isDarkMode ? 'text-slate-50' : 'text-slate-900'}`}>
-            <Sparkles className="w-4 h-4 text-indigo-500" />
+            <MessageSquareText className="w-4 h-4 text-indigo-500" />
             AI Team Advisor
           </CardTitle>
           <Button variant="ghost" size="sm" onClick={onClose}>
@@ -364,7 +353,7 @@ const AITeamAdvisor = ({ projects, teamMembers, isDarkMode, onClose }) => {
           disabled={loading || !query.trim()}
           className="w-full bg-indigo-600 hover:bg-indigo-700"
         >
-          {loading ? 'Analyzing...' : 'Get Team Insight'}
+          {loading ? 'Analyzing…' : 'Ask ExecAI'}
         </Button>
         {insight && (
           <div className={`p-4 rounded-lg ${isDarkMode ? 'bg-slate-800' : 'bg-slate-50'} space-y-3`}>
@@ -551,7 +540,7 @@ export const TeamProjectCoordination = () => {
           variant="outline"
           className={`gap-2 ${isDarkMode ? 'border-slate-700 hover:bg-slate-800' : ''}`}
         >
-          <Sparkles className="w-4 h-4 text-indigo-500" />
+          <MessageSquareText className="w-4 h-4 text-indigo-500" />
           AI Advisor
         </Button>
       </div>

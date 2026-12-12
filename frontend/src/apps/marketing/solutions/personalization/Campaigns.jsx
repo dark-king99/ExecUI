@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Sparkles, Plus, Eye, TrendingUp } from "lucide-react";
+import {
+  Plus, Eye, TrendingUp, Layers,
+} from "lucide-react";
 import StatusBadge from "../../../../components/ui/StatusBadge";
 import { useToast } from "../../../../components/ui/Toast";
 import { useApi, useMutation } from "../../../../hooks/useApi";
@@ -37,7 +39,7 @@ export default function Campaigns() {
         </Modal>
       )}
 
-      <Section title="Personalization Campaigns" icon={Sparkles} pad={false}>
+      <Section title="Personalization Campaigns" icon={Layers} pad={false}>
         {loading && all.length === 0 ? <Loading table /> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

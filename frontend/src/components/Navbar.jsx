@@ -16,7 +16,7 @@ function NavItem({ icon: Icon, label, onClick }) {
   return (
     <button
       onClick={onClick}
-      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-all duration-150"
+      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition duration-150"
     >
       <Icon size={14} className="shrink-0" />
       <span>{label}</span>
@@ -121,7 +121,7 @@ export default function Navbar({ user, onLogout, roleToUse }) {
   // the menus below only orders them against each other — it can never lift them
   // over a card in <main>. Raising the header itself is what does that.
   return (
-    <header className="relative z-50 h-14 shrink-0 bg-white dark:bg-slate-950/95 backdrop-blur-sm border-b border-slate-100 dark:border-slate-800/70 flex items-center px-5 gap-90">
+    <header className="relative z-50 h-14 shrink-0 bg-white dark:bg-slate-950/95 border-b border-slate-100 dark:border-slate-800/70 flex items-center px-5 gap-90">
 
       {/* ── Search ───────────────────────────────────────────────────── */}
       <NavSearch user={user} role={roleToUse ?? user?.role} />

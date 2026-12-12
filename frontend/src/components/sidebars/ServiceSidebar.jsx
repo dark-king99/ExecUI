@@ -40,7 +40,7 @@ export const ServiceSidebar = () => {
     <aside
       className={`${
         collapsed ? "w-[60px]" : "w-60"
-      } shrink-0 flex flex-col h-full bg-white dark:bg-slate-950 border-r border-slate-100 dark:border-slate-800/80 transition-all duration-250`}
+      } shrink-0 flex flex-col h-full bg-white dark:bg-slate-950 border-r border-slate-100 dark:border-slate-800/80 transition duration-250`}
     >
       {/* Header */}
       <div className="flex items-center h-14 px-3 border-b border-slate-100 dark:border-slate-800/80 shrink-0">
@@ -93,7 +93,7 @@ export const ServiceSidebar = () => {
               title={collapsed ? label : undefined}
               className={`relative flex items-center ${
                 collapsed ? "justify-center" : "gap-2.5"
-              } w-full px-2.5 py-2 rounded-lg text-sm font-medium transition-all duration-150 group ${
+              } w-full px-2.5 py-2 rounded-lg text-sm font-medium transition duration-150 group ${
                 active
                   ? `${activeBg} text-slate-800 dark:text-slate-200`
                   : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-slate-800 dark:hover:text-slate-200"

@@ -17,7 +17,7 @@ const features = [
   { icon: Users,     label: "CRM & Pipeline",          desc: "Unify customer data and drive revenue growth." },
   { icon: Megaphone, label: "Marketing Automation",     desc: "Orchestrate campaigns across every channel." },
   { icon: Network,   label: "Network Operations",       desc: "Monitor and protect critical infrastructure." },
-  { icon: BarChart3, label: "Analytics & Intelligence", desc: "AI-powered insights for faster decisions." },
+  { icon: BarChart3, label: "Analytics", desc: "Dashboards across sales, marketing and operations." },
 ];
 const badges = ["SOC 2 Ready", "Multi-tenant", "SSO + MFA", "Zero-trust"];
 
@@ -85,7 +85,7 @@ function Reveal({ children, className = "", delay = 0 }) {
     <div
       ref={ref}
       style={{ transitionDelay: `${delay}ms`, transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)" }}
-      className={`transition-all duration-700 ${shown ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"} ${className}`}
+      className={`transition duration-700 ${shown ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"} ${className}`}
     >
       {children}
     </div>
@@ -107,7 +107,7 @@ function InputField({ label, type = "text", value, onChange, onKeyDown, placehol
           onKeyDown={onKeyDown}
           placeholder={placeholder}
           autoComplete={autoComplete}
-          className="w-full bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-lg px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition-all duration-150"
+          className="w-full bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-lg px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition duration-150"
         />
         {isPassword && (
           <button type="button" tabIndex={-1} onClick={() => setShow((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition">
@@ -293,7 +293,7 @@ export default function Login({ onLogin, initialMode = "signin" }) {
     <div className="relative isolate min-h-screen w-full flex bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <CursorGlow />
 
-      {/* Shared ExecUI ambient animation behind the whole sign-in screen. */}
+      {/* Flat background behind the whole sign-in screen. */}
       <div className="pointer-events-none fixed inset-0 z-0">
         <ExecUIBackground showModules={false} />
       </div>
@@ -319,21 +319,20 @@ export default function Login({ onLogin, initialMode = "signin" }) {
       <div className="hidden lg:flex lg:w-[480px] xl:w-[520px] shrink-0 flex-col relative z-10 overflow-hidden border-r border-slate-200/60 dark:border-slate-800/60">
         <div className="relative z-10 flex flex-col h-full px-10 py-12">
           <div className="mb-14 animate-slide-up">
-            <AnimatedLogo className="h-10" float />
-            <p className="text-[11px] text-teal-800 dark:text-teal-00/70 mt-2 ml-1 tracking-wide">Enterprise Platform</p>
+            <AnimatedLogo className="h-10" />
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 ml-1">Enterprise Platform</p>
           </div>
           <div className="mb-10">
             <h1 className="text-3xl xl:text-4xl font-semibold text-slate-900 dark:text-white leading-tight mb-4 animate-slide-up delay-75">
-              Your enterprise<br />
-              <span className="bg-gradient-to-r from-cyan-600 via-teal-500 to-cyan-600 bg-clip-text text-transparent animate-gradient dark:from-cyan-300 dark:via-white dark:to-teal-300">command center.</span>
+              Run every team<br />from one workspace.
             </h1>
-            <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed max-w-xs animate-slide-up delay-150">One organization, every team — CRM, marketing, network operations, and AI-powered analytics, together.</p>
+            <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed max-w-xs animate-slide-up delay-150">CRM, marketing, network operations and analytics for one organization, with ExecAI to answer questions and make changes.</p>
           </div>
           <div className="flex flex-col gap-5 mb-auto">
-            {features.map(({ icon: Icon, label, desc }, i) => (
-              <div key={label} className="flex items-start gap-4 animate-slide-right" style={{ animationDelay: `${260 + i * 90}ms` }}>
-                <div className="h-9 w-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 mt-0.5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-md dark:bg-slate-800/80 dark:border-slate-700/50 dark:hover:border-cyan-500/50">
-                  <Icon size={16} className="text-cyan-500 dark:text-cyan-400" />
+            {features.map(({ icon: Icon, label, desc }) => (
+              <div key={label} className="flex items-start gap-4">
+                <div className="h-9 w-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 mt-0.5 dark:bg-slate-800/80 dark:border-slate-700/50">
+                  <Icon size={16} className="text-slate-500 dark:text-slate-400" />
                 </div>
                 <div>
                   <p className="text-sm font-medium text-slate-800 dark:text-slate-200 leading-none mb-1">{label}</p>
@@ -369,7 +368,7 @@ export default function Login({ onLogin, initialMode = "signin" }) {
           {/* Mode tabs with a sliding indicator */}
           <div className="relative grid grid-cols-3 bg-slate-100 dark:bg-slate-800/50 rounded-xl p-1 mb-7 border border-slate-200 dark:border-slate-700/40">
             <span
-              className="absolute top-1 bottom-1 rounded-lg bg-teal-600 shadow-sm shadow-cyan-900/40 transition-transform duration-300 ease-out"
+              className="absolute top-1 bottom-1 rounded-lg bg-teal-600 shadow-sm transition-transform duration-300 ease-out"
               style={{ left: "0.25rem", width: "calc((100% - 0.5rem) / 3)", transform: `translateX(${activeIndex * 100}%)` }}
             />
             {MODES.map((m) => (
@@ -463,7 +462,7 @@ export default function Login({ onLogin, initialMode = "signin" }) {
             )}
 
             <button type="button" onClick={handleSubmit} disabled={submitting}
-              className="group relative mt-1 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-cyan-500 active:bg-cyan-700 text-white text-sm font-semibold transition-all duration-150 disabled:opacity-50 shadow-lg shadow-cyan-900/30 hover:-translate-y-0.5 overflow-hidden">
+              className="group relative mt-1 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-cyan-500 active:bg-cyan-700 text-white text-sm font-semibold transition duration-150 disabled:opacity-50 shadow-lg overflow-hidden">
               <span className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-white/25 blur-md -translate-x-full transition-transform duration-700 ease-out group-hover:translate-x-[400%]" />
               {submitting ? <Loader2 size={16} className="animate-spin" /> : (
                 <>

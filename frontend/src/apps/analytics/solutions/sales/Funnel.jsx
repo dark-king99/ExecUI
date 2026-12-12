@@ -39,7 +39,7 @@ export default function Funnel() {
                     <span className="text-slate-400">{fmtNum(stage.reached ?? stage.count)} reached · {fmtNum(stage.count)} here now · {fmtMoney(stage.value)}{conv != null && <span className="ml-2 text-orange-500">{conv}%</span>}</span>
                   </div>
                   <div className="h-7 rounded-lg bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                    <div className="h-full rounded-lg bg-gradient-to-r from-orange-500 to-amber-600 flex items-center px-3" style={{ width: `${width}%` }}>
+                    <div className="h-full rounded-lg bg-indigo-600 flex items-center px-3" style={{ width: `${width}%` }}>
                       <span className="text-[11px] font-semibold text-white">{fmtNum(stage.reached ?? stage.count)}</span>
                     </div>
                   </div>

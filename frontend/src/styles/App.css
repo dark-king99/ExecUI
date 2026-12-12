@@ -1,11 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
-/* Display face for the Home headline: Cinzel Decorative, regular and bold. */
-@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&display=swap');
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: 'Cinzel Decorative', Georgia, serif;
+  --font-display: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   --color-indigo-50: #eef6f8;
   --color-indigo-100: #d9eaf0;
@@ -78,6 +76,133 @@
   --color-violet-800: #49380e;
   --color-violet-900: #3a2d0f;
   --color-violet-950: #211906;
+
+  /* Status colours, muted. Every green-family class renders as success,
+     every amber/orange as warning, every red/rose/pink as danger, so stock
+     bright Tailwind hues can't leak into the UI as decoration. */
+  --color-emerald-50: #f1f7f4;
+  --color-emerald-100: #dcebe3;
+  --color-emerald-200: #bbd8c8;
+  --color-emerald-300: #8fbea6;
+  --color-emerald-400: #5f9f80;
+  --color-emerald-500: #3d8263;
+  --color-emerald-600: #2f6b51;
+  --color-emerald-700: #275643;
+  --color-emerald-800: #214537;
+  --color-emerald-900: #1c392e;
+  --color-emerald-950: #0f201a;
+  --color-green-50: #f1f7f4;
+  --color-green-100: #dcebe3;
+  --color-green-200: #bbd8c8;
+  --color-green-300: #8fbea6;
+  --color-green-400: #5f9f80;
+  --color-green-500: #3d8263;
+  --color-green-600: #2f6b51;
+  --color-green-700: #275643;
+  --color-green-800: #214537;
+  --color-green-900: #1c392e;
+  --color-green-950: #0f201a;
+  --color-teal-50: #eef6f8;
+  --color-teal-100: #d9eaf0;
+  --color-teal-200: #b8d7e2;
+  --color-teal-300: #8bbbd0;
+  --color-teal-400: #52a0bd;
+  --color-teal-500: #0e688a;
+  --color-teal-600: #0b5875;
+  --color-teal-700: #0a465f;
+  --color-teal-800: #0b374b;
+  --color-teal-900: #0c2c3b;
+  --color-teal-950: #071c27;
+  --color-lime-50: #f1f7f4;
+  --color-lime-100: #dcebe3;
+  --color-lime-200: #bbd8c8;
+  --color-lime-300: #8fbea6;
+  --color-lime-400: #5f9f80;
+  --color-lime-500: #3d8263;
+  --color-lime-600: #2f6b51;
+  --color-lime-700: #275643;
+  --color-lime-800: #214537;
+  --color-lime-900: #1c392e;
+  --color-lime-950: #0f201a;
+  --color-amber-50: #fbf7ef;
+  --color-amber-100: #f4ead5;
+  --color-amber-200: #e8d3a8;
+  --color-amber-300: #d8b676;
+  --color-amber-400: #c5964b;
+  --color-amber-500: #ad7a2f;
+  --color-amber-600: #8f6225;
+  --color-amber-700: #734e20;
+  --color-amber-800: #5d401d;
+  --color-amber-900: #4d361b;
+  --color-amber-950: #2b1d0d;
+  --color-yellow-50: #fbf7ef;
+  --color-yellow-100: #f4ead5;
+  --color-yellow-200: #e8d3a8;
+  --color-yellow-300: #d8b676;
+  --color-yellow-400: #c5964b;
+  --color-yellow-500: #ad7a2f;
+  --color-yellow-600: #8f6225;
+  --color-yellow-700: #734e20;
+  --color-yellow-800: #5d401d;
+  --color-yellow-900: #4d361b;
+  --color-yellow-950: #2b1d0d;
+  --color-orange-50: #fbf7ef;
+  --color-orange-100: #f4ead5;
+  --color-orange-200: #e8d3a8;
+  --color-orange-300: #d8b676;
+  --color-orange-400: #c5964b;
+  --color-orange-500: #ad7a2f;
+  --color-orange-600: #8f6225;
+  --color-orange-700: #734e20;
+  --color-orange-800: #5d401d;
+  --color-orange-900: #4d361b;
+  --color-orange-950: #2b1d0d;
+  --color-red-50: #fbf3f2;
+  --color-red-100: #f5e2df;
+  --color-red-200: #ebc5bf;
+  --color-red-300: #dc9d94;
+  --color-red-400: #c97367;
+  --color-red-500: #b4544a;
+  --color-red-600: #98423a;
+  --color-red-700: #7d3630;
+  --color-red-800: #672f2b;
+  --color-red-900: #572a27;
+  --color-red-950: #2f1412;
+  --color-rose-50: #fbf3f2;
+  --color-rose-100: #f5e2df;
+  --color-rose-200: #ebc5bf;
+  --color-rose-300: #dc9d94;
+  --color-rose-400: #c97367;
+  --color-rose-500: #b4544a;
+  --color-rose-600: #98423a;
+  --color-rose-700: #7d3630;
+  --color-rose-800: #672f2b;
+  --color-rose-900: #572a27;
+  --color-rose-950: #2f1412;
+  --color-pink-50: #fbf3f2;
+  --color-pink-100: #f5e2df;
+  --color-pink-200: #ebc5bf;
+  --color-pink-300: #dc9d94;
+  --color-pink-400: #c97367;
+  --color-pink-500: #b4544a;
+  --color-pink-600: #98423a;
+  --color-pink-700: #7d3630;
+  --color-pink-800: #672f2b;
+  --color-pink-900: #572a27;
+  --color-pink-950: #2f1412;
+  --color-fuchsia-50: #fbf3f2;
+  --color-fuchsia-100: #f5e2df;
+  --color-fuchsia-200: #ebc5bf;
+  --color-fuchsia-300: #dc9d94;
+  --color-fuchsia-400: #c97367;
+  --color-fuchsia-500: #b4544a;
+  --color-fuchsia-600: #98423a;
+  --color-fuchsia-700: #7d3630;
+  --color-fuchsia-800: #672f2b;
+  --color-fuchsia-900: #572a27;
+  --color-fuchsia-950: #2f1412;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* ─── Dark mode: pitch black ─────────────────────────────────────
@@ -123,118 +248,64 @@ html {
 }
 ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
 
-/* ─── Keyframes ──────────────────────────────────────────────── */
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50%       { transform: translateY(-12px); }
-}
-@keyframes float-slow {
-  0%, 100% { transform: translateY(0px); }
-  50%       { transform: translateY(-8px); }
-}
-@keyframes float-slower {
-  0%, 100% { transform: translateY(0px); }
-  50%       { transform: translateY(-5px); }
-}
-@keyframes spin-slowest {
-  from { transform: translate(-50%, -50%) rotate(0deg); }
-  to   { transform: translate(-50%, -50%) rotate(360deg); }
-}
+/* ─── Motion ─────────────────────────────────────────────────
+   Short entrances only: content appearing, menus, dialogs. No ambient or
+   looping decoration. */
 @keyframes fade-in {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 @keyframes slide-up {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 @keyframes slide-right {
-  from { opacity: 0; transform: translateX(-12px); }
+  from { opacity: 0; transform: translateX(-6px); }
   to   { opacity: 1; transform: translateX(0); }
 }
 @keyframes scale-in {
-  from { opacity: 0; transform: scale(0.95); }
+  from { opacity: 0; transform: scale(0.97); }
   to   { opacity: 1; transform: scale(1); }
 }
 @keyframes shimmer {
   0%   { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
-
-/* ─── Animation utilities ────────────────────────────────────── */
-.animate-float        { animation: float        4s ease-in-out infinite; }
-.animate-float-slow   { animation: float-slow   6s ease-in-out infinite; }
-.animate-float-slower { animation: float-slower 8s ease-in-out infinite; }
-.animate-spin-slowest { animation: spin-slowest 30s linear infinite; }
-.animate-fade-in      { animation: fade-in   0.35s ease-out both; }
-.animate-slide-up     { animation: slide-up  0.4s  ease-out both; }
-.animate-slide-right  { animation: slide-right 0.3s ease-out both; }
-.animate-scale-in     { animation: scale-in  0.25s ease-out both; }
-
-/* ─── Animated app logo ──────────────────────────────────────── */
-/* A light sweep confined to the logo silhouette: the logo PNG is the mask on
-   the sweep element, and a bright diagonal gradient scrolls across it (via
-   background-position, so the mask itself stays put). Plus a gentle idle float. */
-@keyframes logo-sheen {
-  0%   { background-position: 160% 0; }
-  55%  { background-position: -160% 0; }
-  100% { background-position: -160% 0; }
-}
-@keyframes logo-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
-.animate-logo-sheen  { animation: logo-sheen 4.5s ease-in-out 1s infinite; }
-.animate-logo-float  { animation: logo-float 6s ease-in-out infinite; }
-
-/* ─── Staggered animation delays ─────────────────────────────── */
-.delay-75  { animation-delay: 75ms; }
-.delay-150 { animation-delay: 150ms; }
-.delay-200 { animation-delay: 200ms; }
-.delay-300 { animation-delay: 300ms; }
-.delay-400 { animation-delay: 400ms; }
-.delay-500 { animation-delay: 500ms; }
-.delay-700 { animation-delay: 700ms; }
-
-/* ─── Login / auth animations ─────────────────────────────────── */
-@keyframes aurora {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  33%      { transform: translate(8%, -6%) scale(1.12); }
-  66%      { transform: translate(-6%, 5%) scale(0.94); }
-}
-@keyframes aurora-2 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50%      { transform: translate(-7%, -7%) scale(1.18); }
-}
-@keyframes gradient-pan {
-  0%, 100% { background-position: 0% 50%; }
-  50%      { background-position: 100% 50%; }
-}
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   20%, 60% { transform: translateX(-4px); }
   40%, 80% { transform: translateX(4px); }
 }
-.animate-aurora   { animation: aurora 18s ease-in-out infinite; }
-.animate-aurora-2 { animation: aurora-2 22s ease-in-out infinite; }
-.animate-gradient { background-size: 200% auto; animation: gradient-pan 6s ease infinite; }
-.animate-shake    { animation: shake 0.4s ease-in-out; }
 
-/* Auto-staggered slide-up for direct children (used by the auth form) */
-.stagger > * { animation: slide-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.stagger > *:nth-child(1) { animation-delay: 40ms; }
-.stagger > *:nth-child(2) { animation-delay: 90ms; }
-.stagger > *:nth-child(3) { animation-delay: 140ms; }
-.stagger > *:nth-child(4) { animation-delay: 190ms; }
-.stagger > *:nth-child(5) { animation-delay: 240ms; }
-.stagger > *:nth-child(6) { animation-delay: 290ms; }
-.stagger > *:nth-child(7) { animation-delay: 340ms; }
-.stagger > *:nth-child(8) { animation-delay: 390ms; }
+.animate-fade-in      { animation: fade-in     200ms var(--ease-out) both; }
+.animate-slide-up     { animation: slide-up    250ms var(--ease-out) both; }
+.animate-slide-right  { animation: slide-right 200ms var(--ease-out) both; }
+.animate-scale-in     { animation: scale-in    180ms var(--ease-out) both; }
+.animate-shake        { animation: shake 0.35s ease-in-out; }
+
+.delay-75  { animation-delay: 40ms; }
+.delay-150 { animation-delay: 80ms; }
+.delay-200 { animation-delay: 100ms; }
+.delay-300 { animation-delay: 120ms; }
+.delay-400 { animation-delay: 140ms; }
+.delay-500 { animation-delay: 160ms; }
+.delay-700 { animation-delay: 180ms; }
+
+/* Auth form: children settle in together, quickly. */
+.stagger > * { animation: slide-up 250ms var(--ease-out) both; }
+.stagger > *:nth-child(2) { animation-delay: 30ms; }
+.stagger > *:nth-child(3) { animation-delay: 60ms; }
+.stagger > *:nth-child(n+4) { animation-delay: 80ms; }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-aurora, .animate-aurora-2, .animate-gradient,
-  .animate-float, .animate-float-slow, .animate-float-slower,
-  .animate-logo-sheen, .animate-logo-float { animation: none !important; }
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
 }
 
-/* ─── Focus ring (accessible, clean) ────────────────────────── */
+/* ─── Focus ring ─────────────────────────────────────────────── */
 :focus-visible {
   outline: 2px solid color-mix(in srgb, var(--color-indigo-500) 60%, transparent);
   outline-offset: 2px;
@@ -248,50 +319,4 @@ html {
 }
 .dark .bg-dot-pattern {
   background-image: radial-gradient(circle, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
-}
-
-/* ─── Glass card helper ───────────────────────────────────────── */
-.glass-card {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-/* ── Motion FX layer (mesh "color video", marquee, shine) ───────────────── */
-@keyframes mesh-drift-1 {
-  0%   { transform: translate(-12%, -8%) scale(1)   rotate(0deg); }
-  33%  { transform: translate(14%, 10%)  scale(1.25) rotate(40deg); }
-  66%  { transform: translate(-6%, 16%)  scale(0.9)  rotate(-30deg); }
-  100% { transform: translate(-12%, -8%) scale(1)   rotate(0deg); }
-}
-@keyframes mesh-drift-2 {
-  0%   { transform: translate(10%, 12%)  scale(1.1); }
-  50%  { transform: translate(-14%, -10%) scale(0.85); }
-  100% { transform: translate(10%, 12%)  scale(1.1); }
-}
-@keyframes mesh-drift-3 {
-  0%   { transform: translate(0%, 0%)   scale(0.95) rotate(0deg); }
-  50%  { transform: translate(8%, -14%) scale(1.2)  rotate(60deg); }
-  100% { transform: translate(0%, 0%)   scale(0.95) rotate(0deg); }
-}
-@keyframes mesh-hue { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
-
-.mesh-blob   { position: absolute; border-radius: 9999px; filter: blur(70px); will-change: transform; }
-.mesh-hue    { animation: mesh-hue 24s linear infinite; }
-.mesh-1      { animation: mesh-drift-1 26s ease-in-out infinite; }
-.mesh-2      { animation: mesh-drift-2 22s ease-in-out infinite; }
-.mesh-3      { animation: mesh-drift-3 30s ease-in-out infinite; }
-
-@keyframes marquee-x { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.animate-marquee { animation: marquee-x var(--marquee-duration, 40s) linear infinite; }
-.marquee-mask    { mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent); }
-
-@keyframes text-sheen { to { background-position: 200% center; } }
-.text-sheen {
-  background-size: 200% auto;
-  animation: text-sheen 6s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mesh-1, .mesh-2, .mesh-3, .mesh-hue, .animate-marquee, .text-sheen { animation: none !important; }
 }

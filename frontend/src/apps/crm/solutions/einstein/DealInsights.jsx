@@ -1,4 +1,6 @@
-import { TrendingUp, Trophy, Clock, DollarSign, Sparkles, ThumbsDown } from "lucide-react";
+import {
+  TrendingUp, Trophy, Clock, DollarSign, ThumbsDown, MessageSquareText,
+} from "lucide-react";
 import { useApi } from "../../../../hooks/useApi";
 import { crm } from "../../../../services/api";
 import { SolutionShell, MetricGrid, Section, BarList, Loading, fmtMoney, fmtNum } from "../../components/crm-ui";
@@ -20,13 +22,13 @@ export default function DealInsights() {
   ];
 
   return (
-    <SolutionShell solutionId="einstein" title="Deal Insights" subtitle="AI-surfaced revenue intelligence across your pipeline">
+    <SolutionShell solutionId="einstein" title="Deal Insights" subtitle="Win rate, stalled deals and risk across your pipeline">
       {ai?.summary && (
-        <div className="rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 p-5 text-white flex items-start gap-3">
-          <Sparkles size={18} className="shrink-0 mt-0.5" />
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-800/50 flex items-start gap-3">
+          <MessageSquareText size={16} className="shrink-0 mt-0.5 text-slate-400" />
           <div>
-            <div className="text-xs uppercase tracking-wide opacity-80">Einstein insight</div>
-            <p className="text-sm font-medium mt-1">{ai.summary}</p>
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">ExecAI summary</div>
+            <p className="text-sm text-slate-800 dark:text-slate-200 mt-1">{ai.summary}</p>
           </div>
         </div>
       )}

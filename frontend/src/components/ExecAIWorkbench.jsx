@@ -1,9 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
-  Activity, AlertCircle, ArrowRight, Bot, CheckCircle2, ChevronRight, Circle,
-  Code2, Layers3, Loader2, Maximize2, Minimize2, Network, Play, Search,
-  ShieldCheck, Sparkles, Terminal, X, Zap, FlaskConical, MessageCircleQuestion,
-  Clock, Ban, ExternalLink, SlidersHorizontal,
+  Activity, AlertCircle, ArrowRight, CheckCircle2, ChevronRight, Circle, Code2, Layers3, Loader2, Maximize2, Minimize2, Network, Play, Search, ShieldCheck, Terminal, FlaskConical, MessageCircleQuestion, Clock, Ban, ExternalLink, SlidersHorizontal, MessageSquareText, Workflow, X,
 } from "lucide-react";
 import { assistant } from "../services/api";
 import { useSidebar } from "./SidebarContext";
@@ -369,7 +366,7 @@ function WorkflowsCanvas({ rows = [], drafted = false, onOpenAutomation }) {
         {onOpenAutomation && (
           <button type="button" onClick={onOpenAutomation}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium hover:border-sky-300 dark:border-slate-700">
-            <Zap size={13} /> {drafted ? "Review & turn on" : "Open Automation"}
+            <Workflow size={13} /> {drafted ? "Review & turn on" : "Open Automation"}
           </button>
         )}
       </div>
@@ -409,7 +406,7 @@ function WorkflowTestCanvas({ view }) {
 function EmptyCanvas() {
   return (
     <div className="flex min-h-72 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white/70 px-6 text-center dark:border-slate-700 dark:bg-slate-900/50">
-      <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
+      <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
         <Activity size={26} />
       </span>
       <h3 className="text-lg font-semibold">Your workspace canvas is ready</h3>
@@ -604,23 +601,23 @@ export default function ExecAIWorkbench() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="execai-title"
-            className={`flex h-[min(58rem,calc(100dvh-1rem))] w-[min(96rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-2xl border shadow-2xl ${shell}`}
+            className={`flex h-[min(58rem,calc(100dvh-1rem))] w-[min(96rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border shadow-xl ${shell}`}
           >
             <header className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900 sm:px-5">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-800 text-white dark:bg-slate-100 dark:text-slate-900">
-                  <Bot size={21} />
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                  <MessageSquareText size={16} />
                 </span>
                 <div className="min-w-0">
-                  <h2 id="execai-title" className="font-semibold">ExecAI Workbench</h2>
-                  <p className="text-xs text-slate-500">Workspace automation · visual run canvas</p>
+                  <h2 id="execai-title" className="text-sm font-semibold">ExecAI</h2>
+                  <p className="text-xs text-slate-500">Ask questions or make changes in your workspace</p>
                 </div>
-                <span className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 sm:flex">
+                <span className="hidden items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 sm:flex">
                   <ShieldCheck size={13} /> Role &amp; tenant scoped
                 </span>
               </div>
               <div className="flex items-center gap-1">
-                <span className="hidden rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 md:inline-flex">
+                <span className="hidden px-2 text-[11px] text-slate-400 md:inline-flex">
                   Python runtime not connected
                 </span>
                 <button type="button" onClick={() => setMinimized(true)} className="rounded-lg p-2 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Minimize ExecAI">
@@ -637,7 +634,7 @@ export default function ExecAIWorkbench() {
                 <div>
                   <p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Workbench</p>
                   <div className="space-y-1">
-                    {[["run", "Current run", Activity], ...(isAdmin ? [["automation", "Automation", Zap], ["controls", "ExecAI controls", SlidersHorizontal]] : [])].map(([id, text, Icon]) => (
+                    {[["run", "Current run", Activity], ...(isAdmin ? [["automation", "Automation", Workflow], ["controls", "ExecAI controls", SlidersHorizontal]] : [])].map(([id, text, Icon]) => (
                       <button key={id} type="button" onClick={() => setSection(id)} aria-current={pane === id ? "page" : undefined}
                         className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium ${pane === id ? "bg-slate-100 dark:bg-slate-800" : "text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/60"}`}>
                         <Icon size={16} className="text-sky-600 dark:text-sky-400" /> {text}
@@ -813,7 +810,7 @@ export default function ExecAIWorkbench() {
               <aside className="flex min-h-0 flex-col border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 lg:border-l lg:border-t-0">
                 <div className="border-b border-slate-200 p-4 dark:border-slate-800">
                   <div className="flex items-center gap-2">
-                    <Sparkles size={16} className="text-sky-600 dark:text-sky-400" />
+                    <MessageSquareText size={16} className="text-slate-400" />
                     <h3 className="text-sm font-semibold">Give ExecAI a goal</h3>
                   </div>
                   <p className="mt-1 text-xs leading-5 text-slate-500">The command is translated into visible, permission-scoped workspace actions.</p>
@@ -889,7 +886,7 @@ export default function ExecAIWorkbench() {
 
       {open && minimized && (
         <div className={`fixed bottom-5 right-5 z-[100] flex w-80 max-w-[calc(100vw-2.5rem)] items-center gap-3 rounded-xl border p-3 shadow-xl ${shell}`}>
-          <Bot size={20} className="shrink-0" />
+          <MessageSquareText size={20} className="shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold">{loading ? "ExecAI is running" : "ExecAI workbench minimized"}</p>
             <p className="truncate text-xs text-slate-500 dark:text-slate-400">{activeRun?.summary || activeRun?.request || lastRun?.summary || "Your workspace is ready."}</p>
@@ -925,8 +922,8 @@ export default function ExecAIWorkbench() {
               </span>
             </button>
           )}
-          <button type="button" onClick={() => { if (!activeRun) setActiveRun(lastRun); setOpen(true); setMinimized(false); }} className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-900 text-white shadow-xl transition hover:scale-105 active:scale-95 dark:bg-slate-100 dark:text-slate-900" aria-label="Open ExecAI workspace agent">
-            <Bot size={23} />
+          <button type="button" onClick={() => { if (!activeRun) setActiveRun(lastRun); setOpen(true); setMinimized(false); }} className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-900 text-white shadow-xl transition-transform active:scale-[0.97] dark:bg-slate-100 dark:text-slate-900" aria-label="Open ExecAI workspace agent">
+            <MessageSquareText size={23} />
           </button>
         </div>
       )}

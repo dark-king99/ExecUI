@@ -20,8 +20,8 @@ export function SolutionShell({ solutionId, title, subtitle, actions, children }
     <div className="space-y-6">
       <div className="-mt-1">
         <div className="flex items-center gap-3 mb-3">
-          <div className={`h-9 w-9 rounded-xl bg-gradient-to-br ${c.grad} flex items-center justify-center shadow-sm`}>
-            <Icon size={17} className="text-white" />
+          <div className="h-9 w-9 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 flex items-center justify-center">
+            <Icon size={17} />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -133,7 +133,7 @@ export function ColumnChart({ items, color = "indigo", format = (v) => v }) {
       {items.map((it) => (
         <div key={it.label} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
           <span className="text-[10px] text-slate-400">{format(it.value)}</span>
-          <div className={`w-full rounded-t ${c.bg} transition-all`} style={{ height: `${Math.max(4, ((it.value ?? 0) / max) * 100)}%` }} />
+          <div className={`w-full rounded-t ${c.bg} transition`} style={{ height: `${Math.max(4, ((it.value ?? 0) / max) * 100)}%` }} />
           <span className="text-[10px] text-slate-500">{it.label}</span>
         </div>
       ))}
