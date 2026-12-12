@@ -30,6 +30,8 @@ const delegates = [
   [prisma.execAiExecution, "update"],
   [prisma.execAiExecution, "findFirst"],
   [prisma.execAiPolicy, "findFirst"],
+  [prisma.oAuthConnection, "findFirst"],
+  [prisma.chatRoute, "findMany"],
 ];
 const originalMethods = delegates.map(([delegate, name]) => delegate[name]);
 
@@ -46,6 +48,9 @@ function fakeDatabase(initialCount = 0) {
   };
   prisma.assistantRun.create = async ({ data }) => data;
   prisma.assistantRun.update = async ({ data }) => { updates.push(data); return data; };
+  prisma.execAiPolicy.findFirst = async () => null;
+  prisma.oAuthConnection.findFirst = async () => null;
+  prisma.chatRoute.findMany = async () => [];
   for (const model of [prisma.contact, prisma.crmOpportunity, prisma.crmTask, prisma.crmTicket]) {
     model.count = async () => 0;
   }
@@ -299,7 +304,7 @@ test("JSON and SSE report the same safe provider error", async () => {
 });
 
 // ── Rate limits (Groq's free tier caps tokens per minute) ────────────────────
-const { retryDelayMs } = await import("../src/lib/ai.js");
+const { retryDelayMs, retryDelayFromMessage, reasoningOptions } = await import("../src/lib/ai.js");
 const { assistantTools, writableResources } = await import("../src/modules/assistant/assistant.policy.js");
 const { accessFor } = await import("../src/modules/access/access.policy.js");
 const headers = (h) => ({ get: (k) => h[k.toLowerCase()] ?? null });
@@ -313,6 +318,34 @@ test("the provider's wait hint is read from retry-after or Groq's reset headers"
   assert.equal(retryDelayMs({ headers: headers({ "x-ratelimit-reset-tokens": "450ms" }) }), 450);
   assert.equal(retryDelayMs({ headers: headers({}) }), null);
   assert.equal(retryDelayMs({}), null);
+  assert.equal(retryDelayFromMessage("Rate limit reached. Please try again in 7.66s."), 7660);
+  assert.equal(retryDelayFromMessage("Please try again in 1m2.5s."), 62500);
+  assert.equal(retryDelayFromMessage("Retry in 450ms."), 450);
+  assert.equal(retryDelayFromMessage("Please try again in -1s."), null);
+  assert.equal(retryDelayFromMessage("Please try again in 7seconds."), null);
+  assert.equal(retryDelayFromMessage("private details without a retry hint"), null);
+});
+
+test("a provider body retry hint is honored and rate-limit details are safely classified", async () => {
+  try {
+    let calls = 0;
+    globalThis.fetch = async () => ++calls === 1
+      ? new Response(JSON.stringify({ error: { message: "Please try again in 0s." } }), { status: 429 })
+      : answer({ content: "ok" });
+    assert.equal((await completeWithTools({ messages: [{ role: "user", content: "hi" }] })).content, "ok");
+    assert.equal(calls, 2);
+
+    calls = 0;
+    globalThis.fetch = async () => {
+      calls += 1;
+      return new Response(JSON.stringify({
+        error: { message: "Rate limit reached on tokens per minute. Try again in 0s. Private provider detail." },
+      }), { status: 429, headers: { "retry-after": "60" } });
+    };
+    await assert.rejects(completeWithTools({ messages: [] }), (error) =>
+      error.rateLimitKind === "tokens" && /token limit/.test(error.message) && !error.message.includes("Private"));
+    assert.equal(calls, 1, "the header takes precedence and exceeds the wait budget");
+  } finally { restore(); }
 });
 
 test("a short rate limit is waited out and the call succeeds; a long one fails fast", async () => {
@@ -362,6 +395,8 @@ test("only the tools a request could use are sent, keeping each turn inside rate
   const task = actionsFor("Create a task to follow up with James tomorrow");
   assert.ok(task.includes("crm_create_task"));
   assert.ok(!task.includes("marketing_send_email_campaign") && !task.includes("workspace_invite_member"));
+  assert.ok(names("Create a task to follow up with James tomorrow").includes("list_automation_workflows"));
+  assert.ok(names("Summarize customer accounts and manufacturing orders").includes("read_industry_records"));
 
   assert.ok(names("When a ticket is opened, create an automation rule").includes("draft_automation_workflow"));
   // Unclear topic: everything the caller may do is still offered.
@@ -383,7 +418,9 @@ test("an empty model answer is a failed run, not a completed one", async () => {
     const result = await chat({ ...request, message: "Create a task to follow up with James tomorrow" });
     assert.equal(result.task.status, "failed");
     assert.match(result.reply, /ran out of room/);
-    assert.equal(sent.reasoning_effort, "low", "reasoning models get a small thinking budget");
+    assert.equal(sent.reasoning_effort, reasoningOptions(sent.model).reasoning_effort);
+    assert.deepEqual(reasoningOptions("openai/gpt-oss-20b"), { reasoning_effort: "low" });
+    assert.deepEqual(reasoningOptions("llama-3.1-8b-instant"), {});
     assert.ok(sent.max_tokens >= 900, "room for thinking plus a tool call");
   } finally { restore(); }
 });
