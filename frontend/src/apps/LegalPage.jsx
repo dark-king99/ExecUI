@@ -38,7 +38,7 @@ export default function LegalPage({ title, intro, effectiveDate, sections, child
             <ArrowLeft size={16} />
             Back to home
           </button>
-          <button onClick={() => navigate("/home")} className="flex items-center transition-transform hover:scale-[1.03]">
+          <button onClick={() => navigate("/home")} className="flex items-center transition-transform">
             <img src="/execui-logo.png" alt="ExecUI" className="h-7 w-auto object-contain" draggable="false" />
           </button>
         </div>
@@ -54,7 +54,7 @@ export default function LegalPage({ title, intro, effectiveDate, sections, child
       </div>
 
       <div className="mx-auto max-w-4xl px-6 py-12">
-        <nav className="mb-12 rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.03]" aria-label="On this page">
+        <nav className="mb-12 rounded-xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.03]" aria-label="On this page">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">On this page</p>
           <ol className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
             {sections.map((section, index) => (

@@ -5,8 +5,7 @@ import { Card, CardBody, CardHeader } from "../../components/ui/Card";
 import StatusBadge from "../../components/ui/StatusBadge";
 import { useToast } from "../../components/ui/Toast";
 import {
-  CreditCard, AlertCircle, Check, Zap, Crown, Layers, Sparkles, Lock, Sprout, Globe,
-  Users, TrendingUp, Server, BarChart3, Sliders, ExternalLink, Download, Receipt, Building2,
+  CreditCard, AlertCircle, Check, Zap, Crown, Layers, Lock, Sprout, Users, TrendingUp, Server, BarChart3, Sliders, ExternalLink, Download, Receipt, Building2, MessageSquareText, Tag,
 } from "lucide-react";
 import { useApi, useMutation } from "../../hooks/useApi";
 import { account } from "../../services/api";
@@ -60,7 +59,7 @@ const TIER_STYLE = {
   starter:    { accent: "emerald", icon: Sprout,   badge: "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300" },
   standard:   { accent: "slate",   icon: Layers,   badge: "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300" },
   premium:    { accent: "indigo",  icon: Zap,      badge: "bg-indigo-600 text-white" },
-  enterprise: { accent: "violet",  icon: Sparkles, badge: "bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300" },
+  enterprise: { accent: "violet",  icon: Building2, badge: "bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300" },
   executive:  { accent: "amber",   icon: Crown,    badge: "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300" },
 };
 
@@ -84,7 +83,7 @@ function planFeatures(plan) {
   if (plan.industry) lines.push("Industry customization");
   if (ent.analyticsSlices?.length) lines.push("Analytics for every active module");
   const ai = plan.ai ?? aiLimitFor(plan.id);
-  if (ai) lines.push(`${ai.toLocaleString()} AI assists / month`);
+  if (ai) lines.push(`${ai.toLocaleString()} ExecAI requests / month`);
   return lines;
 }
 
@@ -122,7 +121,7 @@ function PlanCard({
   const canStartSubscription = isCurrent && trialing;
 
   return (
-    <div className={`relative flex flex-col rounded-2xl border-2 p-5 transition ${
+    <div className={`relative flex flex-col rounded-xl border-2 p-5 transition ${
       isCurrent
         ? "border-emerald-500 bg-emerald-50/60 dark:bg-emerald-900/15"
         : plan.highlighted
@@ -587,7 +586,7 @@ export default function Billing() {
             )}
             {billing?.freeEarlyAccess ? (
               <span className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400">
-                <Sparkles size={12} /> Free during early access
+                <Tag size={12} /> Free during early access
               </span>
             ) : (admin && billing?.subscription && billing?.provider?.capabilities?.customerPortal) ? (
               <button
@@ -725,7 +724,7 @@ export default function Billing() {
                 <div className="w-full sm:w-64">
                   <div className="flex items-center justify-between text-xs mb-1.5">
                     <span className="inline-flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300">
-                      <Sparkles size={12} className="text-indigo-500" /> AI assists this month
+                      <MessageSquareText size={12} className="text-indigo-500" /> ExecAI requests this month
                     </span>
                     <span className="text-slate-400">
                       {billing.ai.used.toLocaleString()} / {billing.ai.limit.toLocaleString()}
@@ -733,7 +732,7 @@ export default function Billing() {
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                     <div
-                      className={`h-full rounded-full transition-all ${
+                      className={`h-full rounded-full transition ${
                         billing.ai.remaining === 0 ? "bg-rose-500" : billing.ai.used / billing.ai.limit > 0.8 ? "bg-amber-500" : "bg-indigo-500"
                       }`}
                       style={{ width: `${Math.min(100, billing.ai.limit ? (billing.ai.used / billing.ai.limit) * 100 : 0)}%` }}
@@ -883,8 +882,8 @@ export default function Billing() {
           : !billing
             ? "Billing information is unavailable. Plan prices and payment status may not be current."
             : billing.freeEarlyAccess
-              ? "All plans include analytics for the modules they unlock. Sign-up is free during early access."
-              : "All plans include analytics for the modules they unlock. Plans are billed monthly and can be changed or cancelled anytime."}
+              ? "All plans include analytics for the modules they include. Sign-up is free during early access."
+              : "All plans include analytics for the modules they include. Plans are billed monthly and can be changed or cancelled anytime."}
       </p>
     </div>
   );

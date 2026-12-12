@@ -45,7 +45,7 @@ export default function SsoCallback({ onLogin }) {
   return (
     <div className="relative min-h-screen w-full grid place-items-center bg-white dark:bg-[#0a0a0c] px-6">
       <ExecUIBackground showModules={false} />
-      <div className="relative z-10 w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur p-8 text-center">
+      <div className="relative z-10 w-full max-w-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 p-8 text-center">
         <AnimatedLogo className="h-8 mx-auto mb-6" />
         {error ? (
           <>

@@ -1,4 +1,6 @@
-import { Bot, Play, Zap, CheckCircle2, Layers, Plus, Trash2 } from "lucide-react";
+import {
+  Play, Zap, CheckCircle2, Layers, Plus, Trash2, Workflow,
+} from "lucide-react";
 import StatusBadge from "../../../../components/ui/StatusBadge";
 import { useToast } from "../../../../components/ui/Toast";
 import { useApi, useMutation } from "../../../../hooks/useApi";
@@ -23,7 +25,7 @@ export default function Automation() {
   const all = jobs ?? [];
   const tpls = templates ?? [];
   const metrics = [
-    { label: "Jobs", value: fmtNum(all.length), icon: Bot, color: "amber" },
+    { label: "Jobs", value: fmtNum(all.length), icon: Workflow, color: "amber" },
     { label: "Running", value: fmtNum(all.filter((j) => j.status === "running").length), icon: Zap, color: "sky" },
     { label: "Succeeded", value: fmtNum(all.filter((j) => j.status === "success").length), icon: CheckCircle2, color: "emerald" },
     { label: "Templates", value: fmtNum(tpls.length), icon: Layers, color: "violet" },
@@ -33,7 +35,7 @@ export default function Automation() {
     <SolutionShell solutionId="config" title="Automation" subtitle="Routine network operations — Network Discovery runs on your collector today">
       <MetricGrid items={metrics} cols={4} loading={loading && all.length === 0} />
 
-      <Section title="Automation Jobs" icon={Bot} pad={false}>
+      <Section title="Automation Jobs" icon={Workflow} pad={false}>
         {loading && all.length === 0 ? <Loading table /> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

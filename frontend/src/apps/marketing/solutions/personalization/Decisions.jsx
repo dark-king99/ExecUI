@@ -1,4 +1,6 @@
-import { Brain, Zap, AlertTriangle, ArrowUpRight, Target } from "lucide-react";
+import {
+  Zap, AlertTriangle, ArrowUpRight, Target,
+} from "lucide-react";
 import StatusBadge from "../../../../components/ui/StatusBadge";
 import { useApi } from "../../../../hooks/useApi";
 import { marketing } from "../../../../services/api";
@@ -12,28 +14,28 @@ export default function Decisions() {
   const p = cdp?.predictiveLayer ?? {};
 
   const metrics = [
-    { label: "Decision Strategies", value: STRATEGIES.length, icon: Brain, color: "pink" },
+    { label: "Decision Strategies", value: STRATEGIES.length, icon: Target, color: "pink" },
     { label: "Churn Risk", value: p.churnRisk != null ? `${p.churnRisk}%` : "—", icon: AlertTriangle, color: "amber" },
     { label: "Upsell Probability", value: p.upsellProbability != null ? `${p.upsellProbability}%` : "—", icon: ArrowUpRight, color: "emerald" },
     { label: "Decision Latency", value: cdp?.latency != null ? `${cdp.latency}ms` : "—", icon: Zap, color: "violet" },
   ];
 
   return (
-    <SolutionShell solutionId="personalization" title="JARVIS Insights" subtitle="Interaction-time decisioning powered by predictive models">
+    <SolutionShell solutionId="personalization" title="ExecAI Decisions" subtitle="Interaction-time decisioning powered by predictive models">
       <MetricGrid items={metrics} cols={4} loading={loading && !cdp} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Section title="Recommended Next Best Action" icon={Target} className="lg:col-span-1">
           {loading && !cdp ? <Loading rows={2} /> : (
-            <div className="rounded-xl bg-gradient-to-br from-pink-500 to-rose-600 p-5 text-white">
-              <div className="text-xs uppercase tracking-wide opacity-80">JARVIS recommends</div>
-              <div className="text-lg font-bold mt-1">{p.nextBestAction ?? "—"}</div>
-              <div className="text-xs opacity-80 mt-2">{cdp?.confidence != null ? `Confidence ${cdp.confidence}%` : "Connect a model to generate recommendations"}</div>
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-800/50">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Recommended</div>
+              <div className="text-base font-semibold text-slate-900 dark:text-white mt-1">{p.nextBestAction ?? "—"}</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400 mt-2">{cdp?.confidence != null ? `Confidence ${cdp.confidence}%` : "No recommendation yet"}</div>
             </div>
           )}
         </Section>
 
-        <Section title="Decision Strategies" subtitle="Live decisioning rules" icon={Brain} className="lg:col-span-2" pad={false}>
+        <Section title="Decision Strategies" subtitle="Live decisioning rules" icon={Target} className="lg:col-span-2" pad={false}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>

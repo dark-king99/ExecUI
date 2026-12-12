@@ -1,4 +1,6 @@
-import { Wand2, Sparkles, Eye, TrendingUp, Users } from "lucide-react";
+import {
+  Eye, TrendingUp, Users, Layers,
+} from "lucide-react";
 import { useApi } from "../../../../hooks/useApi";
 import { marketing } from "../../../../services/api";
 import { SolutionShell, MetricGrid, Section, BarList, Loading, fmtNum } from "../../components/mkt-ui";
@@ -11,7 +13,7 @@ export default function Overview() {
   const exp = experiences ?? [];
 
   const metrics = [
-    { label: "Active Experiences", value: fmtNum(m.active ?? 0), icon: Sparkles, color: "pink" },
+    { label: "Active Experiences", value: fmtNum(m.active ?? 0), icon: Layers, color: "pink" },
     { label: "Impressions", value: fmtNum(m.impressions ?? 0), icon: Eye, color: "violet" },
     { label: "Avg Lift", value: m.lift != null ? `+${m.lift}%` : "—", icon: TrendingUp, color: "emerald" },
     { label: "Estimated Reach", value: fmtNum(m.estimatedReach ?? 0), icon: Users, color: "sky" },
@@ -28,7 +30,7 @@ export default function Overview() {
           )}
         </Section>
 
-        <Section title="Audience Context" subtitle="Who you're personalizing for" icon={Wand2}>
+        <Section title="Audience Context" subtitle="Who you're personalizing for" icon={Users}>
           <div className="space-y-3">
             {[
               ["Top Lifecycle Stage", m.topLifecycleStage],

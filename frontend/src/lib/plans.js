@@ -20,18 +20,18 @@ export const CRM_SOLUTIONS = [
   { id: "opportunities", name: "Opportunities" },
   { id: "forecasting",   name: "Forecasting" },
   { id: "activities",    name: "Activities" },
-  { id: "einstein",      name: "Einstein (Sales AI)" },
+  { id: "einstein",      name: "ExecAI for Sales" },
   { id: "analytics",     name: "CRM Analytics" },
-  { id: "service",       name: "Service Cloud" },
+  { id: "service",       name: "Service" },
   { id: "partners",      name: "Partners" },
 ];
 export const MKT_SOLUTIONS = [
   { id: "engagement",         name: "Engagement" },
   { id: "account-engagement", name: "Account Engagement" },
   { id: "personalization",    name: "Personalization" },
-  { id: "datacloud",          name: "Data Cloud" },
+  { id: "datacloud",          name: "Customer Data" },
   { id: "intelligence",       name: "Intelligence" },
-  { id: "einstein",           name: "Einstein (Marketing AI)" },
+  { id: "einstein",           name: "ExecAI for Marketing" },
   { id: "commerce",           name: "Commerce" },
   { id: "social",             name: "Social" },
 ];

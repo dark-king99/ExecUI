@@ -8,8 +8,8 @@ const COLUMNS = [
   {
     heading: "Product",
     links: [
-      { label: "CRM · Sales Cloud", to: "/crm" },
-      { label: "Marketing Cloud", to: "/marketing" },
+      { label: "CRM", to: "/crm" },
+      { label: "Marketing", to: "/marketing" },
       { label: "Network Operations", to: "/network" },
       { label: "Business Services", to: "/services" },
       { label: "Analytics", to: "/analytics" },
@@ -58,7 +58,7 @@ export default function Footer() {
           <div className="col-span-2">
             <button
               onClick={() => navigate("/home")}
-              className="flex items-center transition-transform hover:scale-[1.02]"
+              className="flex items-center transition-transform"
             >
               <img
                 src="/execui-logo.png"

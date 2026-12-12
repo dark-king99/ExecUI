@@ -485,7 +485,7 @@ export default function JourneyEditor({ id, kind, onClose, onChanged }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <input value={name} disabled={readOnly} onChange={(e) => { setName(e.target.value); setDirty(true); }} aria-label="Name"
-          className="min-w-0 flex-1 rounded-md bg-transparent px-1 text-lg font-semibold text-slate-900 outline-none focus:ring-2 focus:ring-violet-500/30 dark:text-white" />
+          className="min-w-0 flex-1 rounded-md bg-transparent px-1 text-lg font-semibold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500/40/30 dark:text-white" />
         <StatusBadge label={j.status} variant={JOURNEY_STATUS[j.status] ?? "neutral"} dot />
         {j.version && <span className="text-xs text-slate-500">live: v{j.version}</span>}
         {dirty && <span className="text-xs text-amber-600">unsaved changes</span>}

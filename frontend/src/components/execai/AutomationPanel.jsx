@@ -17,8 +17,7 @@ import { useToast } from "../ui/Toast";
 import { workflows, connections } from "../../services/api";
 import { Link } from "react-router-dom";
 import {
-  Zap, Plus, X, Trash2, Play, Pause, FlaskConical, History, AlertCircle,
-  CheckCircle2, RefreshCw, ChevronRight, Filter, Bolt,
+  Plus, Trash2, Play, Pause, FlaskConical, History, AlertCircle, CheckCircle2, RefreshCw, ChevronRight, Filter, Bolt, Workflow, X,
 } from "lucide-react";
 
 const cls = (...a) => a.filter(Boolean).join(" ");
@@ -237,7 +236,7 @@ function Builder({ catalog, draft, setDraft, onSave, onCancel, saving }) {
             {/* Actions */}
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <Zap size={14} className="text-indigo-500" />
+                <Workflow size={14} className="text-indigo-500" />
                 <h4 className="text-sm font-semibold text-slate-900 dark:text-white">Then do</h4>
               </div>
               {draft.actions.map((a, i) => (
@@ -328,7 +327,7 @@ export default function AutomationPanel({ refreshKey, onLeave }) {
       </div>
 
       <div className="mb-4 flex rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
-        {[["rules", `Rules${list?.length ? ` (${list.length})` : ""}`, Zap], ["runs", "Run history", History]].map(([id, label, Icon]) => (
+        {[["rules", `Rules${list?.length ? ` (${list.length})` : ""}`, Workflow], ["runs", "Run history", History]].map(([id, label, Icon]) => (
           <button key={id} onClick={() => { setTab(id); if (id === "runs") refetchRuns(); }}
             className={cls("inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition",
               tab === id ? "bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white" : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300")}>
@@ -347,7 +346,7 @@ export default function AutomationPanel({ refreshKey, onLeave }) {
           {!draft && !list?.length && (
             <Card><CardBody>
               <div className="py-14 text-center text-sm text-slate-400">
-                <Zap size={26} className="mx-auto mb-2 opacity-40" />
+                <Workflow size={26} className="mx-auto mb-2 opacity-40" />
                 No automations yet. Create one to react automatically when records change.
               </div>
             </CardBody></Card>

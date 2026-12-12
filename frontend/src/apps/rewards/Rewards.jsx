@@ -7,8 +7,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "../../components/ui/avatar"
 import { useApi } from "../../hooks/useApi";
 import { rewards } from "../../services/api";
 import {
-  Trophy, Flame, Compass, Wrench, Factory, Crown, Medal, Award,
-  ChevronRight, RefreshCw, Sparkles,
+  Trophy, Flame, Compass, Wrench, Factory, Crown, Medal, Award, ChevronRight, RefreshCw,
 } from "lucide-react";
 
 // Category → colour + icon (navigation / usage / performance).
@@ -217,7 +216,7 @@ function EarnGuide({ config }) {
     <Card>
       <CardBody>
         <div className="flex items-center gap-2 mb-3">
-          <Sparkles size={15} className="text-indigo-500" />
+          <Award size={15} className="text-indigo-500" />
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white">How to earn</h3>
         </div>
         <ul className="space-y-2.5">

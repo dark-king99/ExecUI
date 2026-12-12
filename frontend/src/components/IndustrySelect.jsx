@@ -15,7 +15,7 @@
  */
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, Check, Lock, Sparkles, ChevronRight, X } from "lucide-react";
+import { Building2, Check, Lock, ChevronRight, X } from "lucide-react";
 import { useUser } from "../context/UserContext";
 import { useIndustry } from "../context/IndustryContext";
 import { entitlementsFor } from "../lib/plans";
@@ -60,7 +60,7 @@ export default function IndustrySelect({
       locked: "border-amber-200 dark:border-amber-500/30 bg-amber-50/60 dark:bg-amber-500/10",
     };
     return (
-      <div className={`rounded-2xl border ${tones[tone]} ${variant === "banner" ? "px-4 py-3" : "p-4"}`}>
+      <div className={`rounded-xl border ${tones[tone]} ${variant === "banner" ? "px-4 py-3" : "p-4"}`}>
         {children}
       </div>
     );

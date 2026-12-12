@@ -17,8 +17,7 @@ import { Link } from "react-router-dom";
 import useRecordParam from "../../hooks/useRecordParam";
 import { linkToSubject } from "../../lib/recordLinks";
 import {
-  CheckCircle2, XCircle, Clock, ChevronRight, MessageSquare, RefreshCw,
-  Inbox, ShieldCheck, Ban, User, FileText, ExternalLink, Bot, Undo2, AlertTriangle,
+  CheckCircle2, XCircle, Clock, ChevronRight, MessageSquare, RefreshCw, Inbox, ShieldCheck, Ban, User, FileText, ExternalLink, Undo2, AlertTriangle, MessageSquareText,
 } from "lucide-react";
 
 const cls = (...a) => a.filter(Boolean).join(" ");
@@ -62,7 +61,7 @@ function ExecAIDetails({ r }) {
   return (
     <div className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/40 p-3 text-xs dark:border-violet-500/30 dark:bg-violet-500/5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1 font-semibold text-violet-700 dark:text-violet-300"><Bot size={13} /> ExecAI operation</span>
+        <span className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300"><MessageSquareText size={13} /> ExecAI operation</span>
         <span className="font-mono text-[11px] text-slate-500">{r.actionId}</span>
         {r.riskLevel && <span className={cls("rounded-full px-2 py-0.5 text-[10px] font-medium", RISK_STYLE[r.riskLevel])}>{RISK_TEXT[r.riskLevel]}</span>}
         {r.expiresAt && r.status === "pending" && <span className="text-[11px] text-slate-400">Expires {when(r.expiresAt)}</span>}

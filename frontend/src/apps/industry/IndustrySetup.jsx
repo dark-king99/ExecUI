@@ -55,7 +55,7 @@ export default function IndustrySetup() {
       <div>
         <h1 className="text-xl font-semibold text-slate-900 dark:text-white">Industry</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Choose your company's sector to unlock industry-specific modules on top of the core CRM.
+          Choose your company's sector to add industry-specific modules on top of the core CRM.
           Your existing CRM data and features are never affected.
         </p>
       </div>
@@ -77,7 +77,7 @@ export default function IndustrySetup() {
               key={card.id}
               disabled={!isAdmin}
               onClick={() => setSelected(card.id)}
-              className={`relative text-left rounded-2xl border-2 p-5 transition ${
+              className={`relative text-left rounded-xl border-2 p-5 transition ${
                 active
                   ? "border-orange-500 bg-orange-50/50 dark:bg-orange-500/10"
                   : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700"
@@ -88,8 +88,8 @@ export default function IndustrySetup() {
                   Current
                 </span>
               )}
-              <div className={`h-11 w-11 rounded-xl bg-gradient-to-br ${c.grad ?? "from-slate-400 to-slate-500"} flex items-center justify-center shadow-sm mb-3`}>
-                <Icon size={20} className="text-white" />
+              <div className="h-11 w-11 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 flex items-center justify-center mb-3">
+                <Icon size={20} />
               </div>
               <div className="flex items-center gap-1.5">
                 <h3 className="font-semibold text-slate-900 dark:text-white">{card.name}</h3>

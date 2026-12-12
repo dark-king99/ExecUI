@@ -7,7 +7,7 @@ import {
 
 /**
  * Analytics — a cross-service data overview of the three core services
- * (Marketing Cloud, Sales Cloud / CRM, and Network Ops) and their solutions.
+ * (Marketing, CRM, and Network Ops) and their solutions.
  *
  * Each "solution" here is one core service; its pages roll up the analytics for
  * that service's own sub-services. This config is the single source of truth
@@ -17,8 +17,8 @@ export const SOLUTIONS = [
   {
     id: "marketing",
     name: "Marketing",
-    tagline: "Marketing Cloud performance",
-    description: "Revenue, ROAS, channels, and engagement rolled up across every Marketing Cloud solution.",
+    tagline: "Marketing performance",
+    description: "Revenue, ROAS, channels, and engagement rolled up across every Marketing solution.",
     icon: Megaphone,
     color: "violet",
     pages: [
@@ -30,7 +30,7 @@ export const SOLUTIONS = [
   {
     id: "sales",
     name: "Sales",
-    tagline: "Sales Cloud / CRM performance",
+    tagline: "CRM performance",
     description: "Pipeline, win rates, funnel velocity, and forecast attainment across the CRM.",
     icon: Target,
     color: "orange",
@@ -96,4 +96,14 @@ export const SOLUTION_COLORS = {
   amber:   { text: "text-amber-600 dark:text-amber-400",     bg: "bg-amber-600",   soft: "bg-amber-50 dark:bg-amber-500/10",     softText: "text-amber-700 dark:text-amber-400",     grad: "from-amber-500 to-orange-600",  chip: "bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400",       stat: "amber" },
 };
 
-export const colorOf = (c) => SOLUTION_COLORS[c] ?? SOLUTION_COLORS.indigo;
+/** Every solution shares one quiet style; colour is kept for status, not identity. */
+const NEUTRAL = {
+  text: "text-slate-600 dark:text-slate-300",
+  bg: "bg-indigo-600",
+  soft: "bg-slate-100 dark:bg-slate-800",
+  softText: "text-slate-700 dark:text-slate-300",
+  grad: "",
+  chip: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+  stat: "slate",
+};
+export const colorOf = () => NEUTRAL;

@@ -1,12 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { AnimatePresence, motion as Motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion as Motion } from "motion/react";
 import {
-  ArrowRight, ArrowUpRight, Mail, Play, Sparkles, ChevronDown,
-  MessageSquare, Table2, Send, Users, Megaphone, Network, BarChart3,
-  Layers, ShieldCheck, KeyRound, ScrollText, Building2, UserPlus, CreditCard,
-  Check, Zap, Crown, Bell,
+  ArrowRight, ArrowUpRight, Mail, Play, ChevronDown, MessageSquare, Table2, Send, Users, Megaphone, Network, BarChart3, Layers, ShieldCheck, KeyRound, ScrollText, Building2, UserPlus, CreditCard, Check, Zap, Crown, Bell, MessageSquareText,
 } from "lucide-react";
 import { MeshGradient, FadeUp, Stagger, Item, AnimatedNumber, TiltCard, Marquee } from "../components/motionfx";
 import ExecUIBackground from "../components/ExecUIBackground";
@@ -18,87 +15,12 @@ import { PLANS, CRM_SOLUTIONS, MKT_SOLUTIONS, SERVICES_SOLUTIONS } from "../lib/
 import { SOLUTIONS as NET_SOLUTIONS } from "./network/solutions.config";
 import { SOLUTIONS as ANA_SOLUTIONS } from "./analytics/solutions.config";
 
-// ── Animated hero title ───────────────────────────────────────────────────────
-// Set in Cinzel Decorative. The first line drops in letter by letter; after a
-// 10s hold its two halves fly off to opposite sides and fade, then it loops.
-// The second line is still — a calm anchor under the moving first line.
-const TITLE_LINES = [
-  { text: "System that Operates", animated: true, className: "font-bold bg-gradient-to-br from-slate-900 via-slate-800 to-slate-500 bg-clip-text text-transparent dark:from-white dark:via-white dark:to-slate-400" },
-  { text: "Your Entire Enterprise", animated: false, className: "font-normal bg-gradient-to-r from-cyan-600 via-teal-500 to-sky-500 bg-clip-text text-transparent dark:from-cyan-400 dark:via-teal-300 dark:to-sky-400" },
-];
-
+// ── Hero title ────────────────────────────────────────────────────────────────
 function HeroTitle() {
-  const reduce = useReducedMotion();
-  const h1Class = "font-display text-3xl leading-[1.15] tracking-normal sm:text-5xl lg:text-[3.75rem]";
-
-  // Respect reduced-motion: render the title statically.
-  if (reduce) {
-    return (
-      <h1 className={h1Class}>
-        {TITLE_LINES.map((l) => (
-          <span key={l.text} className="block pb-1"><span className={l.className}>{l.text}</span></span>
-        ))}
-      </h1>
-    );
-  }
-
-  // Timeline (seconds) — a single looped keyframe per letter keeps every letter
-  // in sync. Stagger is baked into each letter's keyframe `times`, so the drop-in
-  // and fly-out both cascade one letter at a time.
-  const stagger = 0.08, dropDur = 0.55, hold = 10, exitStagger = 0.05, exitDur = 0.8, endPad = 0.6;
-  const totalLetters = TITLE_LINES.filter((l) => l.animated).reduce((n, l) => n + l.text.replace(/ /g, "").length, 0);
-  const dropInTotal = (totalLetters - 1) * stagger + dropDur;
-  const holdEnd = dropInTotal + hold;                                   // letters sit until here
-  const T = holdEnd + (totalLetters - 1) * exitStagger + exitDur + endPad;
-
-  let gi = -1; // global letter index (drop-in order, across both lines)
   return (
-    <h1 className={h1Class} aria-label={TITLE_LINES.map((l) => l.text).join(" ")}>
-      {TITLE_LINES.map((line) => {
-        const chars = [...line.text];
-        const letterCount = line.text.replace(/ /g, "").length;
-        let local = -1; // per-line letter index (drives the left/right split)
-        if (!line.animated) {
-          return (
-            <span key={line.text} className="block pb-2" aria-hidden="true">
-              <span className={line.className}>{line.text}</span>
-            </span>
-          );
-        }
-        return (
-          <span key={line.text} className="block pb-1" aria-hidden="true">
-            {chars.map((ch, ci) => {
-              if (ch === " ") return <span key={ci} className="inline-block">{" "}</span>;
-              gi += 1; local += 1;
-              const ds = gi * stagger;                    // this letter's drop start
-              const es = holdEnd + gi * exitStagger;      // this letter's exit start
-              const dir = local < letterCount / 2 ? -1 : 1; // left half → left, right half → right
-              const times = [0, ds / T, (ds + dropDur) / T, holdEnd / T, es / T, (es + exitDur) / T, 1];
-              return (
-                <Motion.span
-                  key={ci}
-                  className={`inline-block will-change-transform ${line.className}`}
-                  animate={{
-                    y: ["-240%", "-240%", "0%", "0%", "0%", "0%", "0%"],
-                    x: ["0vw", "0vw", "0vw", "0vw", "0vw", `${dir * 75}vw`, `${dir * 75}vw`],
-                    opacity: [0, 0, 1, 1, 1, 0, 0],
-                  }}
-                  transition={{
-                    duration: T,
-                    times,
-                    // hold-above · drop (soft overshoot) · sit · sit · fly-out (accelerate) · off
-                    ease: ["linear", [0.34, 1.15, 0.5, 1], "linear", "linear", [0.5, 0, 0.75, 0], "linear"],
-                    repeat: Infinity,
-                    repeatType: "loop",
-                  }}
-                >
-                  {ch}
-                </Motion.span>
-              );
-            })}
-          </span>
-        );
-      })}
+    <h1 className="text-3xl font-semibold leading-tight tracking-tight text-slate-900 dark:text-white sm:text-5xl">
+      <span className="block">The operating system</span>
+      <span className="block text-slate-500 dark:text-slate-400">for your entire enterprise.</span>
     </h1>
   );
 }
@@ -106,26 +28,26 @@ function HeroTitle() {
 // ── Feature list (bento middle column) ────────────────────────────────────────
 const FEATURES = [
   { title: "Unified CRM",          blurb: "Customer data and pipeline that grow with your business.", path: "/crm",       icon: Users },
-  { title: "Marketing automation", blurb: "Built for today, orchestrated for tomorrow.",              path: "/marketing", icon: Megaphone },
+  { title: "Marketing automation", blurb: "Email journeys, audiences and campaign reporting.",          path: "/marketing", icon: Megaphone },
   { title: "Network operations",   blurb: "Monitor, map, and protect your whole estate.",             path: "/network",   icon: Network },
-  { title: "AI-powered insights",  blurb: "Integrate AI to supercharge every decision.",               path: "/analytics", icon: BarChart3 },
+  { title: "Analytics and ExecAI",  blurb: "Cross-suite dashboards, and an assistant that can act on them.", path: "/analytics", icon: BarChart3 },
 ];
 
 // ── The product, told honestly: every suite + its real solutions ─────────────
 const SUITES = [
   {
-    id: "crm", name: "CRM · Sales Cloud", icon: Users, path: "/crm",
-    accent: "text-orange-500", chip: "bg-orange-500/10 text-orange-600 dark:text-orange-400 ring-orange-500/20",
-    bar: "bg-orange-500", tagline: "Your complete revenue engine.",
+    id: "crm", name: "CRM", icon: Users, path: "/crm",
+    accent: "text-slate-500 dark:text-slate-400", chip: "bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700",
+    bar: "bg-indigo-600", tagline: "Leads, pipeline and forecasts.",
     description:
-      "Capture leads, convert them into a live pipeline, and forecast with confidence. Deal rooms carry the timeline, tasks and files for every opportunity — and the Einstein copilot answers with your real numbers.",
+      "Capture leads, convert them into a live pipeline, and forecast with confidence. Deal rooms carry the timeline, tasks and files for every opportunity, and ExecAI answers questions from your live numbers.",
     solutions: CRM_SOLUTIONS.map((s) => s.name),
     bars: [34, 58, 42, 76, 64, 90],
   },
   {
-    id: "marketing", name: "Marketing Cloud", icon: Megaphone, path: "/marketing",
-    accent: "text-violet-500", chip: "bg-violet-500/10 text-violet-600 dark:text-violet-400 ring-violet-500/20",
-    bar: "bg-violet-500", tagline: "Campaigns that orchestrate themselves.",
+    id: "marketing", name: "Marketing", icon: Megaphone, path: "/marketing",
+    accent: "text-slate-500 dark:text-slate-400", chip: "bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700",
+    bar: "bg-indigo-600", tagline: "Journeys, audiences and campaigns.",
     description:
       "Email studio, journey builder and audience intelligence in one place. Real sends go out through Resend on your verified domain, and every campaign feeds attribution straight back into the CRM.",
     solutions: MKT_SOLUTIONS.map((s) => s.name),
@@ -133,8 +55,8 @@ const SUITES = [
   },
   {
     id: "network", name: "Network Operations", icon: Network, path: "/network",
-    accent: "text-emerald-500", chip: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-emerald-500/20",
-    bar: "bg-emerald-500", tagline: "See and secure the whole estate.",
+    accent: "text-slate-500 dark:text-slate-400", chip: "bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700",
+    bar: "bg-indigo-600", tagline: "Devices, traffic and incidents.",
     description:
       "Devices, servers, alerts, incidents, firewall rules and automation jobs — the IT department's cockpit, gated so only the teams that should touch infrastructure ever see it.",
     solutions: NET_SOLUTIONS.map((s) => s.name),
@@ -142,8 +64,8 @@ const SUITES = [
   },
   {
     id: "services", name: "Business Services", icon: Layers, path: "/services",
-    accent: "text-sky-500", chip: "bg-sky-500/10 text-sky-600 dark:text-sky-400 ring-sky-500/20",
-    bar: "bg-sky-500", tagline: "Finance to projects, one operating layer.",
+    accent: "text-slate-500 dark:text-slate-400", chip: "bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700",
+    bar: "bg-indigo-600", tagline: "Finance, projects and planning.",
     description:
       "Financial management, operations SOPs, strategic planning and team coordination. Task assignments ring the assignee's bell in real time — about 20 ms after you hit save.",
     solutions: SERVICES_SOLUTIONS.map((s) => s.name),
@@ -151,10 +73,10 @@ const SUITES = [
   },
   {
     id: "analytics", name: "Analytics", icon: BarChart3, path: "/analytics",
-    accent: "text-indigo-500", chip: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 ring-indigo-500/20",
-    bar: "bg-indigo-500", tagline: "Every suite, one source of truth.",
+    accent: "text-slate-500 dark:text-slate-400", chip: "bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700",
+    bar: "bg-indigo-600", tagline: "Reporting across every suite.",
     description:
-      "Cross-suite dashboards sliced by what your plan and department unlock — sales funnels, marketing attribution, network health. Every KPI on the Executive Overview drills into the view behind the number.",
+      "Cross-suite dashboards for what your plan and department include: sales funnels, marketing attribution, network health. Every KPI on the Executive Overview drills into the view behind the number.",
     solutions: ANA_SOLUTIONS.map((s) => s.name),
     bars: [40, 62, 55, 84, 70, 92],
   },
@@ -191,45 +113,17 @@ const SECURITY_FEATURES = [
   { icon: Bell,        title: "Real-time by default",      text: "Notifications stream over SSE the instant they happen." },
 ];
 
-const TIER_ICONS = { standard: Layers, premium: Zap, enterprise: Sparkles, executive: Crown };
+const TIER_ICONS = { standard: Layers, premium: Zap, enterprise: Building2, executive: Crown };
 
 // ExecUI wordmark — only used where there's room to render it in full.
 function LogoMark({ className = "h-5 w-auto" }) {
   return <img src="/execui-logo.png" alt="" className={`${className} object-contain`} draggable="false" />;
 }
 
-// ── Cursor-following glow + dot ───────────────────────────────────────────────
-function CursorGlow() {
-  const glow = useRef(null);
-  const dot = useRef(null);
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia("(pointer: fine)").matches) return;
-    let mx = window.innerWidth / 2, my = window.innerHeight / 2;
-    let gx = mx, gy = my, dx = mx, dy = my, raf;
-    const onMove = (e) => { mx = e.clientX; my = e.clientY; };
-    window.addEventListener("pointermove", onMove);
-    const tick = () => {
-      gx += (mx - gx) * 0.10; gy += (my - gy) * 0.10;
-      dx += (mx - dx) * 0.30; dy += (my - dy) * 0.30;
-      if (glow.current) glow.current.style.transform = `translate3d(${gx}px,${gy}px,0) translate(-50%,-50%)`;
-      if (dot.current)  dot.current.style.transform  = `translate3d(${dx}px,${dy}px,0) translate(-50%,-50%)`;
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("pointermove", onMove); };
-  }, []);
-  return (
-    <>
-      <div ref={glow} className="pointer-events-none fixed left-0 top-0 z-1 h-80 w-80 rounded-full bg-indigo-500/20 opacity-70 blur-[90px] dark:bg-indigo-400/20" />
-      <div ref={dot} className="pointer-events-none fixed left-0 top-0 z-60 h-7 w-7 rounded-full border border-indigo-500/60 dark:border-white/50" />
-    </>
-  );
-}
-
 // ── Integration orbit graphic ─────────────────────────────────────────────────
-function OrbitNode({ className, float, children }) {
+function OrbitNode({ className, children }) {
   return (
-    <div className={`absolute flex items-center justify-center rounded-full bg-white ring-1 ring-slate-200 shadow-md dark:bg-slate-900 dark:ring-white/10 ${float} ${className}`}>
+    <div className={`absolute flex items-center justify-center rounded-full bg-white ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-white/10 ${className}`}>
       {children}
     </div>
   );
@@ -243,20 +137,20 @@ function IntegrationOrbit() {
       <div className="absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white px-2 shadow-xl ring-1 ring-slate-200 dark:ring-white/10">
         <LogoMark className="h-auto w-full" />
       </div>
-      <OrbitNode className="left-[14%] top-[28%] h-11 w-11" float="animate-float">
-        <Mail className="h-5 w-5 text-rose-500" />
+      <OrbitNode className="left-[14%] top-[28%] h-11 w-11">
+        <Mail className="h-5 w-5 text-slate-500 dark:text-slate-400" />
       </OrbitNode>
-      <OrbitNode className="left-[40%] top-[8%] h-11 w-11" float="animate-float-slow">
-        <MessageSquare className="h-5 w-5 text-violet-500" />
+      <OrbitNode className="left-[40%] top-[8%] h-11 w-11">
+        <MessageSquare className="h-5 w-5 text-slate-500 dark:text-slate-400" />
       </OrbitNode>
-      <OrbitNode className="right-[12%] top-[18%] h-11 w-11" float="animate-float-slower">
-        <Sparkles className="h-5 w-5 text-orange-500" />
+      <OrbitNode className="right-[12%] top-[18%] h-11 w-11">
+        <MessageSquareText className="h-5 w-5 text-slate-500 dark:text-slate-400" />
       </OrbitNode>
-      <OrbitNode className="left-[20%] bottom-[8%] h-10 w-10" float="animate-float-slow">
-        <Table2 className="h-5 w-5 text-emerald-500" />
+      <OrbitNode className="left-[20%] bottom-[8%] h-10 w-10">
+        <Table2 className="h-5 w-5 text-slate-500 dark:text-slate-400" />
       </OrbitNode>
-      <OrbitNode className="right-[8%] bottom-[26%] h-9 w-9" float="animate-float">
-        <Send className="h-4 w-4 text-sky-500" />
+      <OrbitNode className="right-[8%] bottom-[26%] h-9 w-9">
+        <Send className="h-4 w-4 text-slate-500 dark:text-slate-400" />
       </OrbitNode>
     </div>
   );
@@ -289,14 +183,14 @@ function AnalyticsRadial() {
 // Animated bar visual for the suite tour — springs up on every tab switch.
 function SuiteBars({ suite }) {
   return (
-    <div className="flex h-40 items-end justify-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-white/10 dark:bg-black/30">
+    <div className="flex h-40 items-end justify-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-white/10 dark:bg-black/30">
       {suite.bars.map((h, i) => (
         <Motion.div
           key={`${suite.id}-${i}`}
           className={`w-7 rounded-t-lg ${suite.bar}`}
           initial={{ height: 0, opacity: 0.4 }}
           animate={{ height: `${h}%`, opacity: 0.55 + (h / 100) * 0.45 }}
-          transition={{ delay: 0.08 * i, type: "spring", stiffness: 160, damping: 18 }}
+          transition={{ delay: 0.03 * i, duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
         />
       ))}
     </div>
@@ -345,11 +239,10 @@ export default function HomeView({ visitor = false }) {
     : [{ label: "Sign in", to: "/login" }];
 
   const cardBase =
-    "rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.03] dark:shadow-none";
+    "rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.03] dark:shadow-none";
 
   return (
     <div className="relative isolate min-h-screen w-full overflow-x-hidden bg-white text-slate-900 dark:bg-[#0a0a0c] dark:text-slate-100">
-      <CursorGlow />
 
       {/* Page-wide ambient animation (Flow · Orbit · Signal · Rise) fixed behind
           all content. Chips are off so the module labels don't fight the copy. */}
@@ -359,14 +252,14 @@ export default function HomeView({ visitor = false }) {
 
       {/* ── Sticky header ─────────────────────────────────────────────────── */}
       <header
-        className={`sticky top-0 z-50 transition-all duration-300 ${
+        className={`sticky top-0 z-50 transition duration-300 ${
           scrolled
             ? "border-b border-slate-200/70 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-[#0a0a0c]/80"
             : "border-b border-transparent bg-transparent"
         }`}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4">
-          <button onClick={() => navigate("/home")} className="flex items-center transition-transform hover:scale-[1.03]">
+          <button onClick={() => navigate("/home")} className="flex items-center transition-transform">
             <AnimatedLogo className="h-8" />
           </button>
           <nav className="hidden items-center gap-1 md:flex">
@@ -382,10 +275,10 @@ export default function HomeView({ visitor = false }) {
           </nav>
           <button
             onClick={goToSystem}
-            className="group flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg dark:bg-white dark:text-slate-900"
+            className="group flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:shadow-lg dark:bg-white dark:text-slate-900"
           >
             Get started
-            <ArrowUpRight size={15} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            <ArrowUpRight size={15} className="transition-transform group-hover:translate-x-0.5 group-" />
           </button>
         </div>
       </header>
@@ -401,9 +294,9 @@ export default function HomeView({ visitor = false }) {
           <HeroTitle />
 
           <Motion.p
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.45 }}
+            transition={{ duration: 0.3, delay: 0.1 }}
             className="mx-auto mt-6 max-w-2xl text-base text-slate-500 dark:text-slate-400 sm:text-lg"
           >
             From CRM and marketing automation to network operations and analytics —
@@ -412,9 +305,9 @@ export default function HomeView({ visitor = false }) {
 
           {/* Email capture */}
           <Motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.6 }}
+            transition={{ duration: 0.3, delay: 0.1 }}
             className="mx-auto mt-10 w-full max-w-md"
           >
             <p className="mb-3 text-sm font-medium text-slate-600 dark:text-slate-300">Stay in the loop</p>
@@ -427,7 +320,7 @@ export default function HomeView({ visitor = false }) {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="John@gmail.com"
+                placeholder="you@company.com"
                 className="flex-1 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white"
               />
               <button
@@ -450,7 +343,7 @@ export default function HomeView({ visitor = false }) {
               { value: 20, suffix: "ms", prefix: "~", label: "Live events" },
             ].map((s) => (
               <Item key={s.label}>
-                <div className="rounded-2xl border border-slate-200 bg-white/60 px-3 py-4 backdrop-blur dark:border-white/10 dark:bg-white/[0.03]">
+                <div className="rounded-xl border border-slate-200 bg-white/60 px-3 py-4 backdrop-blur dark:border-white/10 dark:bg-white/[0.03]">
                   <p className="text-2xl font-bold tracking-tight">
                     <AnimatedNumber value={s.value} suffix={s.suffix} prefix={s.prefix ?? ""} />
                   </p>
@@ -463,7 +356,7 @@ export default function HomeView({ visitor = false }) {
           {/* Scroll hint */}
           <div className="mt-12 flex flex-col items-center gap-1 text-slate-400 dark:text-slate-600">
             <span className="text-[11px] uppercase tracking-widest">Scroll</span>
-            <ChevronDown size={16} className="animate-bounce" />
+            <ChevronDown size={16} />
           </div>
         </section>
 
@@ -531,7 +424,7 @@ export default function HomeView({ visitor = false }) {
               <AnimatePresence mode="wait">
                 <Motion.div
                   key={active.id}
-                  initial={{ opacity: 0, y: 18 }}
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -14 }}
                   transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
@@ -574,7 +467,7 @@ export default function HomeView({ visitor = false }) {
           <Stagger className="grid gap-4 md:grid-cols-3" gap={0.12}>
             {HOW_IT_WORKS.map(({ icon: Icon, step, title, text }) => (
               <Item key={step} className="h-full">
-                <TiltCard className={`h-full ${cardBase} !rounded-2xl`}>
+                <TiltCard className={`h-full ${cardBase} !rounded-xl`}>
                   <div className="flex h-full flex-col p-6">
                     <div className="flex items-center justify-between">
                       <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 ring-1 ring-indigo-100 dark:bg-indigo-500/10 dark:ring-indigo-500/20">
@@ -606,9 +499,8 @@ export default function HomeView({ visitor = false }) {
                 <Item key={p.id} className="h-full">
                   <Motion.button
                     onClick={() => choosePlan(p.id)}
-                    whileHover={{ y: -6 }}
                     transition={{ type: "spring", stiffness: 300, damping: 22 }}
-                    className={`relative h-full w-full overflow-hidden p-6 text-left ${cardBase} !rounded-2xl ${
+                    className={`relative h-full w-full overflow-hidden p-6 text-left ${cardBase} !rounded-xl ${
                       p.highlighted ? "ring-2 ring-indigo-500/60" : ""
                     }`}
                   >
@@ -639,7 +531,7 @@ export default function HomeView({ visitor = false }) {
                           </li>
                         )}
                         <li className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-                          <Sparkles size={12} className="text-indigo-500" /> {(p.ai ?? 0).toLocaleString()} AI assists / month
+                          <MessageSquareText size={12} className="text-indigo-500" /> {(p.ai ?? 0).toLocaleString()} ExecAI requests / month
                         </li>
                       </ul>
                     </div>
@@ -651,7 +543,7 @@ export default function HomeView({ visitor = false }) {
           <FadeUp delay={0.15} className="mt-4">
             <button
               onClick={() => (signedIn ? navigate("/account/billing") : goToSystem())}
-              className={`group flex w-full items-center justify-between p-5 text-left transition hover:border-indigo-300 ${cardBase} !rounded-2xl`}
+              className={`group flex w-full items-center justify-between p-5 text-left transition hover:border-indigo-300 ${cardBase} !rounded-xl`}
             >
               <div>
                 <p className="text-sm font-semibold">More billing options</p>
@@ -698,7 +590,7 @@ export default function HomeView({ visitor = false }) {
           <FadeUp className="lg:col-span-3">
             <button
               onClick={goToSystem}
-              className={`group relative flex h-full min-h-[360px] w-full flex-col justify-between overflow-hidden p-6 text-left transition-all hover:-translate-y-1 ${cardBase}`}
+              className={`group relative flex h-full min-h-[360px] w-full flex-col justify-between overflow-hidden p-6 text-left transition ${cardBase}`}
             >
               <div className="flex items-start justify-between">
                 <h3 className="text-2xl font-semibold leading-tight">ExecUI<br />Explained</h3>
@@ -712,8 +604,8 @@ export default function HomeView({ visitor = false }) {
                   ))}
                 </svg>
               </div>
-              <div className="relative flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-2.5 dark:border-white/10 dark:bg-black/30 dark:backdrop-blur">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 text-white transition group-hover:scale-110 dark:bg-white dark:text-slate-900">
+              <div className="relative flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-white/10 dark:bg-black/30 dark:backdrop-blur">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 text-white transition dark:bg-white dark:text-slate-900">
                   <Play size={14} className="ml-0.5 fill-current" />
                 </span>
                 <span className="flex-1 text-sm font-medium">Learn what we do</span>
@@ -728,7 +620,7 @@ export default function HomeView({ visitor = false }) {
               <FadeUp key={title} delay={0.08 + i * 0.08} className="h-full">
                 <button
                   onClick={() => navigate(path)}
-                  className={`group flex h-full w-full items-center gap-3.5 p-4 text-left transition-all hover:-translate-y-0.5 ${cardBase} !rounded-2xl`}
+                  className={`group flex h-full w-full items-center gap-3.5 p-4 text-left transition ${cardBase} !rounded-xl`}
                 >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 ring-1 ring-slate-200 transition group-hover:bg-indigo-50 dark:bg-slate-900 dark:ring-white/10 dark:group-hover:bg-indigo-500/10">
                     <Icon className="h-5 w-5 text-slate-600 transition group-hover:text-indigo-600 dark:text-slate-300 dark:group-hover:text-indigo-400" />
@@ -752,7 +644,7 @@ export default function HomeView({ visitor = false }) {
               </div>
             </FadeUp>
             <FadeUp delay={0.24}>
-              <div className={`flex items-center justify-between p-4 ${cardBase} !rounded-2xl`}>
+              <div className={`flex items-center justify-between p-4 ${cardBase} !rounded-xl`}>
                 <div>
                   <p className="text-sm font-semibold">Full stack</p>
                   <p className="text-xs text-slate-400">SaaS solutions for the modern world</p>
@@ -768,11 +660,11 @@ export default function HomeView({ visitor = false }) {
           <FadeUp delay={0.2} className="lg:col-span-2">
             <button
               onClick={() => navigate("/analytics")}
-              className={`group flex h-full w-full flex-col p-6 text-left transition-all hover:-translate-y-1 ${cardBase}`}
+              className={`group flex h-full w-full flex-col p-6 text-left transition ${cardBase}`}
             >
               <h3 className="text-2xl font-semibold">Analytics</h3>
               <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">Designed to help you make informed business decisions.</p>
-              <div className="my-4 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-black/30">
+              <div className="my-4 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-black/30">
                 <AnalyticsRadial />
               </div>
               <p className="mt-auto flex items-center gap-1 text-sm font-semibold">
@@ -786,7 +678,7 @@ export default function HomeView({ visitor = false }) {
 
         {/* ── CTA band ──────────────────────────────────────────────────── */}
         <FadeUp className="mt-6">
-          <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-slate-950 px-8 py-16 text-center text-white shadow-xl dark:border-white/10">
+          <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-950 px-8 py-16 text-center text-white shadow-xl dark:border-white/10">
             <MeshGradient intensity={0.8} />
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(10,10,14,0.15),rgba(10,10,14,0.75))]" />
             <div className="relative">
@@ -795,10 +687,8 @@ export default function HomeView({ visitor = false }) {
                 Step into your Executive Overview and see every service, solution, and signal in one place.
               </p>
               <Motion.button
-                onClick={goToSystem}
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.97 }}
-                className="group mt-8 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-slate-900 shadow-2xl"
+                onClick={goToSystem} whileTap={{ scale: 0.97 }}
+                className="group mt-8 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-slate-900 shadow-xl"
               >
                 Get started
                 <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />

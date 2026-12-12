@@ -104,7 +104,7 @@ export default function MarketingSidebar() {
 
   return (
     <aside
-      className={`${collapsed ? "w-[60px]" : "w-60"} shrink-0 flex flex-col h-full bg-white dark:bg-slate-950 border-r border-slate-100 dark:border-slate-800/80 transition-all duration-250`}
+      className={`${collapsed ? "w-[60px]" : "w-60"} shrink-0 flex flex-col h-full bg-white dark:bg-slate-950 border-r border-slate-100 dark:border-slate-800/80 transition duration-250`}
     >
       {/* Header */}
       <div className="flex items-center h-14 px-3 border-b border-slate-100 dark:border-slate-800/80 shrink-0">
@@ -114,7 +114,7 @@ export default function MarketingSidebar() {
           </div>
           {!collapsed && (
             <span className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate leading-none">
-              Marketing Cloud
+              Marketing
             </span>
           )}
         </div>

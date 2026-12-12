@@ -139,10 +139,10 @@ export default function CommandPalette() {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-start justify-center pt-[15vh] bg-slate-950/40 dark:bg-black/60 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[100] flex items-start justify-center pt-[15vh] bg-slate-950/40 dark:bg-black/60-[2px]"
       onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
     >
-      <div className="w-full max-w-xl mx-4 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 shadow-2xl shadow-slate-950/25">
+      <div className="w-full max-w-xl mx-4 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 shadow-xl shadow-slate-950/25">
         {/* Input row */}
         <div className="flex items-center gap-3 px-4 border-b border-slate-100 dark:border-slate-800">
           <Search size={16} className="text-slate-400 shrink-0" />

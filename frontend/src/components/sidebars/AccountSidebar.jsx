@@ -40,7 +40,7 @@ function NavBtn({ icon: Icon, label, path, current, collapsed, onNavigate }) {
     <button
       onClick={() => onNavigate(path)}
       title={collapsed ? label : undefined}
-      className={`relative flex items-center ${collapsed ? "justify-center" : "gap-2.5"} w-full px-2.5 py-2 rounded-lg text-sm font-medium transition-all duration-150 group ${
+      className={`relative flex items-center ${collapsed ? "justify-center" : "gap-2.5"} w-full px-2.5 py-2 rounded-lg text-sm font-medium transition duration-150 group ${
         active
           ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
           : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-slate-800 dark:hover:text-slate-200"
@@ -74,7 +74,7 @@ export default function AccountSidebar() {
   };
 
   return (
-    <aside className={`${collapsed ? "w-[60px]" : "w-60"} shrink-0 flex flex-col h-full bg-white dark:bg-slate-950 border-r border-slate-100 dark:border-slate-800/80 transition-all duration-250`}>
+    <aside className={`${collapsed ? "w-[60px]" : "w-60"} shrink-0 flex flex-col h-full bg-white dark:bg-slate-950 border-r border-slate-100 dark:border-slate-800/80 transition duration-250`}>
       {/* Header */}
       <div className="flex items-center h-14 px-3 border-b border-slate-100 dark:border-slate-800/80 shrink-0">
         <div className={`flex items-center gap-2.5 flex-1 min-w-0 ${collapsed ? "justify-center" : ""}`}>

@@ -57,7 +57,7 @@ export default function Welcome({ onEnter }) {
   if (onboarding?.token && onboarding?.selectedPlan) {
     return (
       <main className="min-h-screen flex items-center justify-center bg-slate-50 px-6 dark:bg-slate-950">
-        <section className="max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <section className="max-w-lg rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
           {status !== "pending" ? <Loader2 size={42} className="mx-auto animate-spin text-cyan-700" /> : <CheckCircle2 size={42} className="mx-auto text-emerald-500" />}
           <h1 className="mt-4 text-2xl font-semibold text-slate-900 dark:text-white">
             {status === "pending" ? "Subscription confirmation is taking longer than expected" : "Confirming your free trial"}
@@ -90,7 +90,7 @@ export default function Welcome({ onEnter }) {
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-slate-50 px-6 dark:bg-slate-950">
-      <section className="max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <section className="max-w-lg rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <CheckCircle2 size={42} className="mx-auto text-emerald-500" />
         <h1 className="mt-4 text-2xl font-semibold text-slate-900 dark:text-white">Thank you for subscribing</h1>
         <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">

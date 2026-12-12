@@ -20,11 +20,11 @@ function SolutionCard({ solution }) {
   return (
     <button
       onClick={() => navigate(solution.pages[0].path)}
-      className="group text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
+      className="group text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm hover:shadow-md transition"
     >
       <div className="flex items-start justify-between mb-4">
-        <div className={`h-11 w-11 rounded-xl bg-linear-to-br ${c.grad} flex items-center justify-center shadow-sm`}>
-          <Icon size={20} className="text-white" />
+        <div className="h-11 w-11 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 flex items-center justify-center">
+          <Icon size={20} />
         </div>
         <ArrowRight size={16} className="text-slate-300 dark:text-slate-600 group-hover:translate-x-0.5 group-hover:text-slate-400 transition" />
       </div>
@@ -66,7 +66,7 @@ export default function CrmSolutions() {
 
   return (
     <div className="space-y-7">
-      <Greeting product="Sales Cloud" subtitle="Your complete CRM in one place." />
+      <Greeting product="CRM" subtitle="Your complete CRM in one place." />
 
       <MetricGrid items={metrics} cols={4} loading={(l1 || l2) && !pipeline && !opps} />
 
@@ -83,7 +83,7 @@ export default function CrmSolutions() {
           {/* Industry setup entry */}
           <button
             onClick={() => navigate("/industry/industry-setup")}
-            className="group text-left bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-5 hover:border-orange-400 hover:shadow-md hover:-translate-y-0.5 transition-all"
+            className="group text-left bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-5 hover:border-orange-400 hover:shadow-md transition"
           >
             <div className="flex items-start justify-between mb-4">
               <div className="h-11 w-11 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
@@ -96,7 +96,7 @@ export default function CrmSolutions() {
               {industryId && industryId !== "general" ? "Change your sector module" : "Add a sector module"}
             </p>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
-              Unlock telecom, banking, FMCG, hotel and more — layered on top of your core CRM.
+              Add telecom, banking, FMCG, hotel and other industry modules to your CRM.
             </p>
           </button>
 

@@ -81,7 +81,7 @@ function RecordForm({ schema, kind, stages, initial, onSubmit, onClose, onDelete
                 value={values[f.key] ?? ""}
                 onChange={(e) => set(f.key, e.target.value)}
                 rows={3}
-                className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
               />
             ) : (
               <TextInput
@@ -122,7 +122,7 @@ function Pipeline({ records, stages, color, onOpen }) {
                 <button
                   key={r.id}
                   onClick={() => onOpen(r)}
-                  className="w-full text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 hover:shadow-sm hover:-translate-y-0.5 transition"
+                  className="w-full text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 hover:shadow-sm transition"
                 >
                   <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{r.name}</p>
                   <div className="flex items-center justify-between mt-1.5">
@@ -242,8 +242,8 @@ export default function IndustryObjectPage() {
       {industrySolution && (
         <div>
           <div className="flex items-center gap-3 mb-3">
-            <div className={`h-9 w-9 rounded-xl bg-gradient-to-br ${c.grad} flex items-center justify-center shadow-sm`}>
-              <industrySolution.icon size={17} className="text-white" />
+            <div className="h-9 w-9 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 flex items-center justify-center">
+              <industrySolution.icon size={17} />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -289,7 +289,7 @@ export default function IndustryObjectPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search…"
-              className="text-sm border border-slate-200 dark:border-slate-700 rounded-lg pl-8 pr-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500 w-44"
+              className="text-sm border border-slate-200 dark:border-slate-700 rounded-lg pl-8 pr-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40 w-44"
             />
           </div>
           <PrimaryBtn color={color} onClick={() => setEditing({ __new: true })}><Plus size={15} /> New</PrimaryBtn>

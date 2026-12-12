@@ -49,7 +49,7 @@ export default function HandoffLanding() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-6 dark:bg-slate-950">
-      <section className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <section className="max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
         {error ? (
           <>
             <h1 className="text-lg font-semibold text-slate-900 dark:text-white">Couldn't sign you in</h1>

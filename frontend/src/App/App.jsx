@@ -39,7 +39,7 @@ const NetworkSolutions    = lazy(() => import("../apps/network/NetworkSolutions"
 import { NETWORK_ROUTES } from "../apps/network/solutions.config";
 import { NetworkProvider } from "../context/NetworkContext";
 
-// CRM — solution-based architecture (Salesforce Sales Cloud model)
+// CRM — solution-based architecture (Salesforce CRM model)
 const CrmSolutions        = lazy(() => import("../apps/crm/CrmSolutions"));
 
 
@@ -50,7 +50,7 @@ import { CRM_ROUTES } from "../apps/crm/solutions.config";
 import { IndustryProvider } from "../context/IndustryContext";
 
 
-// Marketing — solution-based architecture (Salesforce Marketing Cloud model)
+// Marketing — solution-based architecture (Salesforce Marketing model)
 const MarketingSolutions  = lazy(() => import("../apps/marketing/MarketingSolutions"));
 import { MARKETING_ROUTES } from "../apps/marketing/solutions.config";
 

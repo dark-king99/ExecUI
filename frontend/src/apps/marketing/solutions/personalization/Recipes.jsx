@@ -1,4 +1,6 @@
-import { Layers, Sparkles, TrendingUp } from "lucide-react";
+import {
+  Layers, TrendingUp,
+} from "lucide-react";
 import { SolutionShell, MetricGrid, Section } from "../../components/mkt-ui";
 
 // Recommendation recipes require a connected personalization engine — no
@@ -8,9 +10,9 @@ const RECIPES = [];
 export default function Recipes() {
   const metrics = [
     { label: "Recipes", value: RECIPES.length, icon: Layers, color: "pink" },
-    { label: "Active", value: 0, icon: Sparkles, color: "emerald" },
+    { label: "Active", value: 0, icon: Layers, color: "emerald" },
     { label: "Avg Lift", value: "—", icon: TrendingUp, color: "violet" },
-    { label: "Surfaces", value: 0, icon: Sparkles, color: "sky" },
+    { label: "Surfaces", value: 0, icon: Layers, color: "sky" },
   ];
 
   return (

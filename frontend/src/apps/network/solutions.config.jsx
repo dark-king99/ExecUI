@@ -1,9 +1,6 @@
 import { lazy } from "react";
 import {
-  Map, MapPinned, Boxes, Server, Bell, AlertTriangle,
-  Activity, Users, Network, Radar, Gauge, HeartPulse, TrendingUp,
-  GitBranch, Bot, Settings, ShieldAlert, ShieldCheck, Lock, Library,
-  Wifi, Router, Globe,
+  Map, MapPinned, Boxes, Server, Bell, AlertTriangle, Activity, Users, Network, Radar, Gauge, HeartPulse, TrendingUp, GitBranch, Settings, ShieldAlert, ShieldCheck, Lock, Library, Wifi, Globe, Workflow,
 } from "lucide-react";
 
 /**
@@ -100,7 +97,7 @@ export const SOLUTIONS = [
     color: "amber",
     pages: [
       { id: "changes",    label: "Changes",    icon: GitBranch, path: "/network/config",            component: lazy(() => import("./solutions/config/Changes")), profile: "datacenter" },
-      { id: "automation", label: "Automation", icon: Bot,       path: "/network/config/automation", component: lazy(() => import("./solutions/config/Automation")), profile: "datacenter" },
+      { id: "automation", label: "Automation", icon: Workflow,       path: "/network/config/automation", component: lazy(() => import("./solutions/config/Automation")), profile: "datacenter" },
       { id: "settings",   label: "Settings",   icon: Settings,  path: "/network/config/settings",   component: lazy(() => import("./solutions/config/Settings")) },
     ],
   },
@@ -175,4 +172,14 @@ export const SOLUTION_COLORS = {
   teal:    { text: "text-teal-600 dark:text-teal-400",       bg: "bg-teal-600",    soft: "bg-teal-50 dark:bg-teal-500/10",       softText: "text-teal-700 dark:text-teal-400",       grad: "from-teal-500 to-emerald-600",  chip: "bg-teal-50 text-teal-600 dark:bg-teal-900/30 dark:text-teal-400",           stat: "emerald" },
 };
 
-export const colorOf = (c) => SOLUTION_COLORS[c] ?? SOLUTION_COLORS.emerald;
+/** Every solution shares one quiet style; colour is kept for status, not identity. */
+const NEUTRAL = {
+  text: "text-slate-600 dark:text-slate-300",
+  bg: "bg-indigo-600",
+  soft: "bg-slate-100 dark:bg-slate-800",
+  softText: "text-slate-700 dark:text-slate-300",
+  grad: "",
+  chip: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+  stat: "slate",
+};
+export const colorOf = () => NEUTRAL;

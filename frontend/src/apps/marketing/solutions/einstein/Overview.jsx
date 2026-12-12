@@ -1,11 +1,13 @@
 import { useNavigate } from "react-router-dom";
-import { Bot, FlaskConical, Sparkles, Lightbulb, ArrowRight, TrendingUp } from "lucide-react";
+import {
+  FlaskConical, Lightbulb, ArrowRight, TrendingUp, FileText, Target,
+} from "lucide-react";
 import { useApi } from "../../../../hooks/useApi";
 import { marketing } from "../../../../services/api";
 import { SolutionShell, MetricGrid, Section, Loading, fmtNum } from "../../components/mkt-ui";
 
 const CAPABILITIES = [
-  { id: "content", label: "Content Generation", desc: "Generate on-brand copy for email, social, and ads.", icon: Sparkles, path: "/marketing/einstein/content" },
+  { id: "content", label: "Content Generation", desc: "Generate on-brand copy for email, social, and ads.", icon: FileText, path: "/marketing/einstein/content" },
   { id: "experiments", label: "Experiments", desc: "Run A/B and multivariate tests with significance tracking.", icon: FlaskConical, path: "/marketing/einstein/experiments" },
   { id: "predictive", label: "Predictive Insights", desc: "Surface churn, upsell, and engagement predictions.", icon: Lightbulb, path: "/marketing/einstein/predictive" },
 ];
@@ -23,11 +25,11 @@ export default function Overview() {
     { label: "Active Experiments", value: fmtNum(running.length), icon: FlaskConical, color: "emerald" },
     { label: "Avg Confidence", value: running.length ? `${Math.round(running.reduce((s, e) => s + (e.confidence ?? 0), 0) / running.length)}%` : "—", icon: TrendingUp, color: "violet" },
     { label: "Predicted Churn", value: p.churnRisk != null ? `${p.churnRisk}%` : "—", icon: Lightbulb, color: "amber" },
-    { label: "Upsell Probability", value: p.upsellProbability != null ? `${p.upsellProbability}%` : "—", icon: Bot, color: "sky" },
+    { label: "Upsell Probability", value: p.upsellProbability != null ? `${p.upsellProbability}%` : "—", icon: TrendingUp, color: "sky" },
   ];
 
   return (
-    <SolutionShell solutionId="einstein" title="Einstein AI" subtitle="Generative and predictive intelligence for every campaign">
+    <SolutionShell solutionId="einstein" title="ExecAI for Marketing" subtitle="Generative and predictive intelligence for every campaign">
       <MetricGrid items={metrics} cols={4} loading={loading && exp.length === 0} />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -46,16 +48,16 @@ export default function Overview() {
         })}
       </div>
 
-      <Section title="Recommended Next Best Action" icon={Bot}>
+      <Section title="Recommended Next Best Action" icon={Target}>
         {!cdp ? <Loading rows={1} /> : (
-          <div className="rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 p-5 text-white flex items-center justify-between gap-4">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-800/50 flex items-center justify-between gap-4">
             <div>
-              <div className="text-xs uppercase tracking-wide opacity-80">Einstein recommends</div>
-              <div className="text-lg font-bold mt-1">{p.nextBestAction ?? "Email re-engagement"}</div>
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Recommended next action</div>
+              <div className="text-base font-semibold text-slate-900 dark:text-white mt-1">{p.nextBestAction ?? "—"}</div>
             </div>
             <div className="text-right">
-              <div className="text-2xl font-bold">+{cdp?.projectedLift ?? 18}%</div>
-              <div className="text-xs opacity-80">projected lift</div>
+              <div className="text-xl font-semibold text-slate-900 dark:text-white">{cdp?.projectedLift != null ? `+${cdp.projectedLift}%` : "—"}</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">projected lift</div>
             </div>
           </div>
         )}

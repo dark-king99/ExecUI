@@ -10,7 +10,7 @@ const ACTION_COLOR = { ACCEPT: "emerald", DROP: "red", REJECT: "rose" };
 function Toggle({ on, onClick }) {
   return (
     <button onClick={onClick} className={`relative h-5 w-9 rounded-full transition ${on ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600"}`}>
-      <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${on ? "left-[1.125rem]" : "left-0.5"}`} />
+      <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition ${on ? "left-[1.125rem]" : "left-0.5"}`} />
     </button>
   );
 }

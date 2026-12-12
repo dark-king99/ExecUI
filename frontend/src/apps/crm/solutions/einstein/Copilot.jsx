@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Sparkles, Send, Loader2, Bot, User } from "lucide-react";
+import { Send, Loader2 } from "lucide-react";
 import { useMutation } from "../../../../hooks/useApi";
 import { crm } from "../../../../services/api";
 import { SolutionShell, Section } from "../../components/crm-ui";
@@ -30,13 +30,13 @@ function Rich({ text }) {
 
 export default function Copilot() {
   const [messages, setMessages] = useState([
-    { role: "assistant", text: "Hi, I'm your Sales Cloud **Einstein Copilot**. Ask me about pipeline health, customer risk, lead qualification, or forecasting." },
+    { role: "assistant", text: "Ask about pipeline health, customers at risk, lead qualification or the forecast." },
   ]);
   const [input, setInput] = useState("");
   const scrollRef = useRef(null);
   const { mutate, loading } = useMutation((message) => crm.ai.chat({ message }), {
     onSuccess: (r) => setMessages((m) => [...m, { role: "assistant", text: r?.reply ?? "…" }]),
-    onError: () => setMessages((m) => [...m, { role: "assistant", text: "Sorry, I couldn't process that. Try again." }]),
+    onError: () => setMessages((m) => [...m, { role: "assistant", text: "ExecAI couldn't answer that. Try again." }]),
   });
 
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }); }, [messages, loading]);
@@ -50,37 +50,32 @@ export default function Copilot() {
   };
 
   return (
-    <SolutionShell solutionId="einstein" title="Einstein Copilot" subtitle="Your AI sales assistant for deals, pipeline, and strategy">
+    <SolutionShell solutionId="einstein" title="ExecAI for Sales" subtitle="Questions about deals, pipeline and forecast">
       <Section pad={false} className="flex flex-col" >
         <div ref={scrollRef} className="flex-1 max-h-[26rem] overflow-y-auto p-5 space-y-4">
           {messages.map((m, i) => (
-            <div key={i} className={`flex gap-3 ${m.role === "user" ? "flex-row-reverse" : ""}`}>
-              <div className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${m.role === "user" ? "bg-slate-200 dark:bg-slate-700" : "bg-gradient-to-br from-teal-500 to-emerald-600"}`}>
-                {m.role === "user" ? <User size={15} className="text-slate-600 dark:text-slate-300" /> : <Bot size={15} className="text-white" />}
-              </div>
-              <div className={`text-sm rounded-xl px-4 py-2.5 max-w-[80%] ${m.role === "user" ? "bg-teal-600 text-white" : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200"}`}>
+            <div key={i} className="text-sm">
+              <div className="mb-1 text-xs font-medium text-slate-500 dark:text-slate-400">{m.role === "user" ? "You" : "ExecAI"}</div>
+              <div className={m.role === "user" ? "text-slate-900 dark:text-white" : "border-l-2 border-slate-200 pl-3 text-slate-700 dark:border-slate-700 dark:text-slate-200"}>
                 <Rich text={m.text} />
               </div>
             </div>
           ))}
           {loading && (
-            <div className="flex gap-3">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center"><Bot size={15} className="text-white" /></div>
-              <div className="bg-slate-50 dark:bg-slate-800 rounded-xl px-4 py-3"><Loader2 size={15} className="animate-spin text-slate-400" /></div>
-            </div>
+            <div className="flex items-center gap-2 text-xs text-slate-500"><Loader2 size={13} className="animate-spin" /> Working…</div>
           )}
         </div>
 
         <div className="px-5 pt-3 flex flex-wrap gap-1.5">
           {SUGGESTIONS.map((s) => (
-            <button key={s} onClick={() => send(s)} className="text-xs px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-teal-400 transition">{s}</button>
+            <button key={s} onClick={() => send(s)} className="text-xs px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">{s}</button>
           ))}
         </div>
 
         <div className="p-4 flex items-center gap-2">
-          <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder="Ask Einstein…"
-            className="flex-1 text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2.5 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
-          <button onClick={() => send()} disabled={loading || !input.trim()} className="flex items-center gap-1.5 text-sm px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white transition">
+          <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder="Ask a question"
+            className="flex-1 text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2.5 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+          <button onClick={() => send()} disabled={loading || !input.trim()} className="flex items-center gap-1.5 text-sm px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white transition-colors">
             <Send size={15} /> Send
           </button>
         </div>

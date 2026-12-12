@@ -101,12 +101,12 @@ export default function NetworkSidebar() {
 
   return (
     <aside
-      className={`${collapsed ? "w-[60px]" : "w-60"} shrink-0 flex flex-col h-full bg-white dark:bg-slate-950 border-r border-slate-100 dark:border-slate-800/80 transition-all duration-250`}
+      className={`${collapsed ? "w-[60px]" : "w-60"} shrink-0 flex flex-col h-full bg-white dark:bg-slate-950 border-r border-slate-100 dark:border-slate-800/80 transition duration-250`}
     >
       {/* Header */}
       <div className="flex items-center h-14 px-3 border-b border-slate-100 dark:border-slate-800/80 shrink-0">
         <div className={`flex items-center gap-2.5 flex-1 min-w-0 ${collapsed ? "justify-center" : ""}`}>
-          <div className="h-7 w-7 rounded-lg bg-emerald-600 flex items-center justify-center shrink-0 shadow-sm shadow-emerald-600/25">
+          <div className="h-7 w-7 rounded-lg bg-emerald-600 flex items-center justify-center shrink-0 shadow-sm">
             <img src="/images.png" />
           </div>
           {!collapsed && (

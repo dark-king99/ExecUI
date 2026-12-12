@@ -1,6 +1,6 @@
 /**
  * Breadcrumbs — orient the user on deep solution pages:
- *   CRM · Sales Cloud › Opportunities › Deal Room
+ *   CRM › Opportunities › Deal Room
  * Rendered at the layout level for module routes two levels deep or more;
  * every crumb is clickable. Config-driven from the same solution catalogs
  * that power the sidebars, so it can never drift from the real routes.
@@ -13,8 +13,8 @@ import { SOLUTIONS as NET } from "../apps/network/solutions.config";
 import { SOLUTIONS as ANA } from "../apps/analytics/solutions.config";
 
 const MODULES = {
-  crm:       { label: "CRM · Sales Cloud", sols: CRM },
-  marketing: { label: "Marketing Cloud",   sols: MKT },
+  crm:       { label: "CRM", sols: CRM },
+  marketing: { label: "Marketing",   sols: MKT },
   network:   { label: "Network Ops",       sols: NET },
   analytics: { label: "Analytics",         sols: ANA },
 };

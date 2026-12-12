@@ -35,8 +35,7 @@ import { hr } from "../../services/api";
 import MyHr from "./MyHr";
 import Payroll from "./Payroll";
 import {
-  Users, Search, CalendarDays, Clock, Plus, Eye, Wallet, UserCog, AlertTriangle,
-  CheckCircle2, XCircle, Sparkles, History, X, ShieldAlert,
+  Users, Search, CalendarDays, Clock, Plus, Eye, Wallet, UserCog, AlertTriangle, CheckCircle2, XCircle, History, X,
 } from "lucide-react";
 
 const cls = (...a) => a.filter(Boolean).join(" ");
@@ -500,7 +499,7 @@ function LeaveAdmin({ toast }) {
               {!types?.length && (
                 <button onClick={seed} disabled={busy}
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300">
-                  <Sparkles size={11} /> Add starter types
+                  <Plus size={11} /> Add starter types
                 </button>
               )}
               <button onClick={() => setNewType({ code: "", name: "", paid: true, annualDays: 0, carryOverMax: 0 })}
