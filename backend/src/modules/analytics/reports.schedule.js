@@ -11,6 +11,7 @@
  * is never emailed twice. (A dedicated job queue is still the right move at
  * larger scale — noted in docs/REPORTING.md.)
  */
+import { jobFailed } from "../../lib/analytics.js";
 import prisma from "../../config/database.js";
 import { runUnscoped, runWithTenant } from "../../lib/tenantContext.js";
 import { log } from "../../lib/logger.js";
@@ -203,7 +204,7 @@ let timer = null;
 export function startReportScheduler({ intervalMs = 60_000 } = {}) {
   if (timer || process.env.REPORT_SCHEDULER === "off") return;
   timer = setInterval(() => {
-    runDueSchedules().catch((err) => log.error?.("report_scheduler_tick_failed", { error: err.message }));
+    runDueSchedules().catch(jobFailed("report_schedules"));
   }, intervalMs);
   timer.unref?.(); // never hold the process open
   log.info?.("report_scheduler_started", { intervalMs });

@@ -1,6 +1,6 @@
 import { httpError } from "../lib/errors.js";
 import { log } from "../lib/logger.js";
-import { captureError } from "../lib/analytics.js";
+import { captureRequestError } from "../lib/analytics.js";
 
 export function errorHandler(err, req, res, _next) {
   const { status, message } = httpError(err);
@@ -13,13 +13,7 @@ export function errorHandler(err, req, res, _next) {
     });
     // Stream the failure to analytics so you can see which backend route breaks
     // — no request body / PII, just route + status + ids. Best-effort.
-    captureError(err, {
-      route: `${req.method} ${req.originalUrl}`,
-      status,
-      requestId: req.id,
-      userId: req.user?.userId,
-      tenantId: req.user?.tenantId,
-    });
+    captureRequestError(err, req, status);
   } else {
     log.warn("request_rejected", { reqId: req.id, path: req.originalUrl, status, message: err.message });
   }

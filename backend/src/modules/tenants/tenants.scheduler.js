@@ -10,6 +10,7 @@
  * Best-effort per tenant — one blocked by a legal hold is logged and skipped,
  * never allowed to stop the rest.
  */
+import { jobFailed } from "../../lib/analytics.js";
 import { log } from "../../lib/logger.js";
 import { runScheduledPurges } from "./tenants.service.js";
 
@@ -24,7 +25,7 @@ export function startTenantScheduler() {
       if (due) log.info("tenant_purge_run", { due, purged: purged.length, blocked: blocked.length });
       for (const b of blocked) log.warn("tenant_purge_skipped", { tenantId: b.id, reason: b.reason });
     } catch (e) {
-      log.error("tenant_purge_failed", { error: e.message });
+      jobFailed("tenant_purge")(e);
     }
   };
   // Not on boot: a deploy shouldn't be the thing that destroys an organization.

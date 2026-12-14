@@ -1,3 +1,4 @@
+import { captureFor } from "../../lib/analytics.js";
 import prisma from "../../config/database.js";
 import bcrypt from "bcrypt";
 import { startSignup, resendCode, verifySignup } from "./signup.service.js";
@@ -34,6 +35,7 @@ export const verifyEnterpriseSignup = async (req, res) => {
   try {
     const result = await verifySignup(req.body ?? {});
     const token = signToken(result.adminUser, "enterprise_admin");
+    captureFor({ userId: result.adminUser.id, tenantId: result.tenant.id }, "enterprise_created", { plan: result.tenant.plan });
     res.status(201).json({
       token,
       enterpriseCode: result.tenant.code,

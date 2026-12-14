@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "crypto";
 import { AIProviderError, aiConfigured, completeWithTools } from "../../lib/ai.js";
 import { consume, release } from "../../lib/aiQuota.js";
+import { capture } from "../../lib/analytics.js";
 import { log } from "../../lib/logger.js";
 import { redactPersonalData } from "../../lib/aiSafety.js";
 import { executePython, pythonSandboxStatus } from "../../lib/pythonSandbox.js";
@@ -510,6 +511,8 @@ async function finishRun(runId, result, onEvent) {
     completedAt: new Date(result.task.completedAt),
   };
   await prisma.assistantRun.update({ where: { id: runId }, data: finalized });
+  // Outcome only: never the question or the answer.
+  capture(undefined, "execai_run_finished", { status: result.task.status, steps: steps.length, model_route: result.task.modelRoute });
   if (onEvent) await onEvent({ type: "completed", runId, result });
   return result;
 }

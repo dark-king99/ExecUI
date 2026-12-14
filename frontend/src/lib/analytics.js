@@ -10,12 +10,16 @@
  *     and which UI paths error out.
  *
  * Privacy by default: respects Do-Not-Track and an explicit opt-out, masks all
- * text and inputs in session replay, and does NOT send names/emails unless
+ * text and inputs in session replay and click capture, strips query strings and
+ * tokens from addresses (analyticsPrivacy.js), stays off on customer-facing
+ * portal and signing pages, and does NOT send names/emails unless
  * VITE_ANALYTICS_CAPTURE_PII === "true". Analytics can never throw into the app.
  *
  * Swapping providers later means changing only this file — nothing else imports
  * the SDK.
  */
+import { isPrivatePage, scrubEvent, scrubUrl } from "./analyticsPrivacy";
+
 const KEY = import.meta.env.VITE_POSTHOG_KEY;
 const HOST = import.meta.env.VITE_POSTHOG_HOST;
 const CAPTURE_PII = import.meta.env.VITE_ANALYTICS_CAPTURE_PII === "true";
@@ -28,12 +32,12 @@ const API_HOST = (() => {
   }
 })();
 
-if (import.meta.env.DEV && !KEY) {
-  throw new Error("VITE_POSTHOG_KEY variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once VITE_POSTHOG_KEY is configured");
+if (import.meta.env.DEV && (!KEY || !HOST)) {
+  console.warn("Product analytics is off: set VITE_POSTHOG_KEY and VITE_POSTHOG_HOST in frontend/.env to turn it on.");
 }
-if (import.meta.env.DEV && !HOST) {
-  throw new Error("VITE_POSTHOG_HOST variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once VITE_POSTHOG_HOST is configured");
-}
+
+const ORIGIN = { environment: import.meta.env.MODE, app: "exec-ui-web" }; // on every event
+const IDENTIFIED = "analytics_identified";
 
 let client = null; // the posthog instance once loaded
 let ready = false;
@@ -50,9 +54,10 @@ function optedOut() {
   }
 }
 
-/** True when a provider is configured and the user hasn't opted out. */
+/** True when a provider is configured, the user hasn't opted out, and this isn't a customer-facing or credential page. */
 export function analyticsEnabled() {
-  return !!KEY && !!HOST && !optedOut();
+  return !!KEY && !!HOST && !optedOut() &&
+    !(typeof window !== "undefined" && isPrivatePage(window.location.pathname));
 }
 
 /** Load + initialise the provider once. Safe no-op without a key / on opt-out. */
@@ -67,7 +72,10 @@ export async function initAnalytics() {
       // backend can associate server-side errors with the browser session.
       tracing_headers: API_HOST ? [API_HOST] : [],
       capture_pageview: false, // SPA pageviews are sent manually (see trackPageview)
+      capture_pageleave: true, // not automatic once pageviews are manual; gives time on page
       autocapture: true, // clicks / inputs → "what did they interact with"
+      mask_all_text: true, // which element was clicked, never the record name on it
+      before_send: scrubEvent,
       capture_performance: true, // page + resource timings → slow-UI signals
       logs: {
         serviceName: "exec-ui-web",
@@ -76,7 +84,16 @@ export async function initAnalytics() {
       persistence: "localStorage+cookie",
       session_recording: {
         maskAllInputs: true, // never record what users type
-        maskTextSelector: "[data-private]",
+        maskTextSelector: "*", // screens hold customers' CRM, HR and finance data
+        blockSelector: "img, video, canvas, iframe, [data-private]",
+        maskCapturedNetworkRequestFn: (request) => {
+          request.name = scrubUrl(request.name);
+          request.requestHeaders = undefined;
+          request.responseHeaders = undefined;
+          request.requestBody = undefined;
+          request.responseBody = undefined;
+          return request;
+        },
       },
       respect_dnt: true,
       // Use the SDK's global handlers for uncaught browser errors and rejections.
@@ -86,6 +103,7 @@ export async function initAnalytics() {
         capture_console_errors: false,
       },
     });
+    posthog.register(ORIGIN);
     client = posthog;
     ready = true;
     logInfo("browser_analytics_initialized", { runtime: "web" });
@@ -128,13 +146,24 @@ export function identify(user) {
     props.email = user.email;
     props.name = [user.firstName, user.lastName].filter(Boolean).join(" ") || undefined;
   }
+  try { localStorage.setItem(IDENTIFIED, "1"); } catch { /* private mode */ }
   call("identify", String(id), props);
   if (user.tenantId) call("group", "company", String(user.tenantId), { plan: user.plan });
 }
 
-/** Clear identity on logout so the next session isn't attributed to them. */
+/**
+ * Clear identity on logout so the next session isn't attributed to them.
+ * Called on every signed-out page load too, so it only acts when someone was
+ * actually identified: resetting a visitor each time would make every page view
+ * a new person and break the home → sign-up → checkout funnel.
+ */
 export function resetAnalytics() {
+  try {
+    if (!localStorage.getItem(IDENTIFIED)) return;
+    localStorage.removeItem(IDENTIFIED);
+  } catch { /* private mode: reset to be safe */ }
   call("reset");
+  call("register", ORIGIN); // reset clears these
 }
 
 /** Fire a named product event (funnel step, feature use, …). */
@@ -144,15 +173,12 @@ export function track(event, props = {}) {
 
 /** Record an SPA pageview (drop-off funnels are built from these). */
 export function trackPageview(path) {
+  initAnalytics(); // in case the first page was one analytics stays off for
   call("capture", "$pageview", { path, $current_url: typeof window !== "undefined" ? window.location.href : path });
 }
 
 /** Report a client-side error with context (component, route, …). */
 export function captureError(error, context = {}) {
-  if (!error || !analyticsEnabled() || !ready || !client) return;
-  try {
-    client.captureException(error instanceof Error ? error : new Error(String(error)), context);
-  } catch {
-    /* ignore */
-  }
+  if (!error) return;
+  call("captureException", error instanceof Error ? error : new Error(String(error)), context);
 }

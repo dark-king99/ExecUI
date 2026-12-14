@@ -1,3 +1,5 @@
+import { captureRequestError } from "./analytics.js";
+
 /**
  * Typed API errors — throw these from services/controllers and the central
  * error middleware (and each module's `handle` wrapper) maps them to the right
@@ -80,6 +82,7 @@ export function sendError(res, err, key = "message") {
   if (status >= 500 && !(typeof err?.status === "number")) {
     // eslint-disable-next-line no-console
     console.error(JSON.stringify({ level: "error", msg: "route_error", status, message: err?.message, code: err?.code, stack: err?.stack?.split("\n").slice(0, 6).join(" | ") }));
+    captureRequestError(err, res.req, status);
   }
   return res.status(status).json({ [key]: message });
 }
