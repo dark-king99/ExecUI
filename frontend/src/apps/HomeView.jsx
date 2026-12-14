@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { AnimatePresence, motion as Motion } from "motion/react";
+import { AnimatePresence, motion as Motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight, ArrowUpRight, Mail, Play, ChevronDown, MessageSquare, Table2, Send, Users, Megaphone, Network, BarChart3, Layers, ShieldCheck, KeyRound, ScrollText, Building2, UserPlus, CreditCard, Check, Zap, Crown, Bell, MessageSquareText,
 } from "lucide-react";
@@ -16,11 +16,38 @@ import { SOLUTIONS as NET_SOLUTIONS } from "./network/solutions.config";
 import { SOLUTIONS as ANA_SOLUTIONS } from "./analytics/solutions.config";
 
 // ── Hero title ────────────────────────────────────────────────────────────────
+// Cinzel Decorative. Words rise into place once on load; each word turns black
+// (white in dark mode) under the pointer.
+const HERO_LINES = [
+  { words: ["The", "operating", "system"], className: "font-bold text-slate-900 dark:text-white" },
+  { words: ["for", "your", "entire", "enterprise."], className: "font-normal text-slate-500 dark:text-slate-400" },
+];
+
 function HeroTitle() {
+  const reduce = useReducedMotion();
   return (
-    <h1 className="text-3xl font-semibold leading-tight tracking-tight text-slate-900 dark:text-white sm:text-5xl">
-      <span className="block">The operating system</span>
-      <span className="block text-slate-500 dark:text-slate-400">for your entire enterprise.</span>
+    <h1
+      className="font-display text-3xl leading-[1.2] sm:text-5xl lg:text-[3.5rem]"
+      aria-label={HERO_LINES.map((l) => l.words.join(" ")).join(" ")}
+    >
+      {HERO_LINES.map((line, li) => (
+        <span key={line.words[0]} className="block pb-1" aria-hidden="true">
+          {line.words.map((word, i) => {
+            const n = HERO_LINES.slice(0, li).reduce((t, l) => t + l.words.length, 0) + i;
+            return (
+              <Motion.span
+                key={word}
+                className={`inline-block cursor-default transition-colors duration-200 hover:text-black dark:hover:text-white ${line.className}`}
+                initial={reduce ? false : { opacity: 0, y: "0.45em" }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.1 + n * 0.07, ease: [0.23, 1, 0.32, 1] }}
+              >
+                {word}{i < line.words.length - 1 ? "\u00a0" : ""}
+              </Motion.span>
+            );
+          })}
+        </span>
+      ))}
     </h1>
   );
 }
@@ -365,16 +392,16 @@ export default function HomeView({ visitor = false }) {
           <p className="mb-4 text-center text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">
             {TOTAL_SOLUTIONS} solutions, one login
           </p>
-          <Marquee duration={46} className="py-1">
+          <Marquee duration={70} className="py-1">
             {MARQUEE_CHIPS.slice(0, Math.ceil(MARQUEE_CHIPS.length / 2)).map((c, i) => (
-              <span key={`a-${c.suite}-${c.name}-${i}`} className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium ring-1 ${c.chip}`}>
+              <span key={`a-${c.suite}-${c.name}-${i}`} className={`cursor-default whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium ring-1 transition-colors duration-200 hover:text-black hover:ring-black dark:hover:text-white dark:hover:ring-white ${c.chip}`}>
                 {c.name}
               </span>
             ))}
           </Marquee>
-          <Marquee duration={52} reverse className="mt-3 py-1">
+          <Marquee duration={80} reverse className="mt-3 py-1">
             {MARQUEE_CHIPS.slice(Math.ceil(MARQUEE_CHIPS.length / 2)).map((c, i) => (
-              <span key={`b-${c.suite}-${c.name}-${i}`} className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium ring-1 ${c.chip}`}>
+              <span key={`b-${c.suite}-${c.name}-${i}`} className={`cursor-default whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium ring-1 transition-colors duration-200 hover:text-black hover:ring-black dark:hover:text-white dark:hover:ring-white ${c.chip}`}>
                 {c.name}
               </span>
             ))}

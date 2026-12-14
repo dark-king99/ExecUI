@@ -7,7 +7,7 @@
  *   <Stagger/>+<Item/>   short staggered reveals
  *   <AnimatedNumber/>    the number, static
  *   <TiltCard/>          a plain container
- *   <Marquee/>           a static, wrapping row
+ *   <Marquee/>           slow loop, pauses on hover
  *   <MeshGradient/>      renders nothing
  *
  * Everything respects prefers-reduced-motion.
@@ -72,6 +72,19 @@ export function TiltCard({ children, className = "" }) {
   return <div className={className}>{children}</div>;
 }
 
-export function Marquee({ children, className = "" }) {
-  return <div className={`flex flex-wrap items-center gap-2 ${className}`}>{children}</div>;
+/** A slow horizontal loop that pauses on hover; a static wrapping row when motion is reduced. */
+export function Marquee({ children, className = "", duration = 60, reverse = false }) {
+  const reduce = useReducedMotion();
+  if (reduce) return <div className={`flex flex-wrap items-center justify-center gap-2 ${className}`}>{children}</div>;
+  return (
+    <div className={`marquee-mask overflow-hidden ${className}`}>
+      <div
+        className="animate-marquee flex w-max items-center gap-2 pr-2 hover:[animation-play-state:paused]"
+        style={{ "--marquee-duration": `${duration}s`, animationDirection: reverse ? "reverse" : "normal" }}
+      >
+        {children}
+        <div aria-hidden className="flex items-center gap-2">{children}</div>
+      </div>
+    </div>
+  );
 }
