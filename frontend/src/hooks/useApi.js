@@ -87,7 +87,8 @@ export function useApi(fetchFn, deps = [], options = {}) {
       inFlightRef.current = false;
       if (mountedRef.current) setLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // Callers provide the dependency list to keep inline fetch functions stable.
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
   }, deps);
 
   // Background refresh: skip if a request is already in flight or just ran.
