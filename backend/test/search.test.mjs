@@ -316,10 +316,9 @@ test("every field a source returns for display is one it selected", async () => 
   const byDelegate = new Map(
     Prisma.dmmf.datamodel.models.map((m) => [m.name[0].toLowerCase() + m.name.slice(1), m]),
   );
-  // A plausible value per column type, so the builders are exercised the way the
-  // database would exercise them (a String[] column must arrive as an array).
+  // Runtime DMMF omits list cardinality, so list columns need explicit samples.
+  const samples = { socialPost: { platforms: ["platforms-a", "platforms-b"] } };
   const sample = (field, name) => {
-    if (field.isList) return [`${name}-a`, `${name}-b`];
     switch (field.type) {
       case "Int": case "Float": case "Decimal": case "BigInt": return 7;
       case "Boolean": return true;
@@ -335,13 +334,16 @@ test("every field a source returns for display is one it selected", async () => 
     const selected = new Set(Object.keys(source.select ?? {}));
     // Feed the builders a row containing only the selected columns; a builder
     // reaching for anything else would render "undefined" in the results list.
-    const row = Object.fromEntries([...selected].map((k) => [k, sample(fieldsByName.get(k) ?? {}, k)]));
+    const row = Object.fromEntries([...selected].map((k) => [
+      k, samples[source.model]?.[k] ?? sample(fieldsByName.get(k) ?? {}, k),
+    ]));
     const title = source.title(row);
     assert.ok(title === undefined || typeof title === "string", `${source.id}: title must be a string`);
     if (source.subtitle) {
       const subtitle = source.subtitle(row);
       assert.ok(subtitle === undefined || typeof subtitle === "string", `${source.id}: subtitle must be a string`);
       assert.ok(!String(subtitle).includes("undefined"), `${source.id}: subtitle reads from a column it didn't select`);
+      if (source.id === "social_posts") assert.equal(subtitle, "platforms-a, platforms-b · status-value");
     }
     assert.ok(!String(title).includes("undefined"), `${source.id}: title reads from a column it didn't select`);
   }
