@@ -1,3 +1,4 @@
+import { captureFor } from "../../lib/analytics.js";
 import prisma from "../../config/database.js";
 import { ValidationError, NotFoundError } from "../../lib/errors.js";
 import { notifyMany } from "../notifications/notifications.service.js";
@@ -242,6 +243,7 @@ async function activatePlan(tenantId, plan, solutions, extra = {}, actorId = nul
     data: { plan, planSolutions: solutions, providerPlanId: plan, ...extra },
   });
   auditPlanChange(tenantId, actorId, `Plan ${before?.plan ?? "?"} → ${plan}${actorId ? "" : ` (${providerId()})`}`);
+  captureFor({ userId: actorId, tenantId }, "plan_activated", { from: before?.plan ?? null, to: plan });
   return {
     activated: true,
     plan: tenant.plan,

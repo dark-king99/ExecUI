@@ -5,6 +5,7 @@
  * Google or Microsoft (both rate-limit per app). `CONNECTIONS_SYNC_MINUTES`
  * sets the interval (default 5); `CONNECTIONS_SCHEDULER=off` disables it.
  */
+import { jobFailed } from "../../lib/analytics.js";
 import prisma from "../../config/database.js";
 import { runUnscoped } from "../../lib/tenantContext.js";
 import { log } from "../../lib/logger.js";
@@ -43,8 +44,8 @@ export function startConnectionScheduler() {
   }
   if (timer) return timer;
   const minutes = Math.max(1, Number(process.env.CONNECTIONS_SYNC_MINUTES) || 5);
-  setTimeout(() => { runConnectionSync().catch(() => {}); }, 60_000).unref?.();
-  timer = setInterval(() => { runConnectionSync().catch(() => {}); }, minutes * 60_000);
+  setTimeout(() => { runConnectionSync().catch(jobFailed("connection_sync")); }, 60_000).unref?.();
+  timer = setInterval(() => { runConnectionSync().catch(jobFailed("connection_sync")); }, minutes * 60_000);
   timer.unref?.();
   log.info?.("connection_scheduler_started", { intervalMinutes: minutes });
   return timer;

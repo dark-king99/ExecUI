@@ -36,13 +36,25 @@ editing one file on each side.
    ```
 4. Rebuild the frontend and restart the backend. Done.
 
+**On Railway**, set all four variables on the service: `VITE_POSTHOG_KEY`,
+`VITE_POSTHOG_HOST`, `POSTHOG_KEY`, `POSTHOG_HOST`. Both keys are the same
+**project** key (`phc_…`), which is public by design. The `VITE_` pair is baked in
+when the image is built, so changing it needs a redeploy, not a restart. Never put
+a **personal** key (`phx_…`) in any of them.
+
+Events carry `environment` (`development` / `production`) and `app`
+(`exec-ui-web` / `exec-ui-api`), so filter insights to `environment = production`.
+Automated tests send nothing, and PostHog ignores automated browsers.
+
 ## What gets captured
 
 **Frontend** (`frontend/src/lib/analytics.js`)
 - `$pageview` on every route change → build funnels to see the exact step users
   abandon (e.g. signup → plan → first feature).
-- **Autocapture** of clicks/inputs and **session replay** (with all inputs and
-  `[data-private]` elements masked) → watch where people hesitate or rage-click.
+- `$pageleave` → time on page and bounce rate.
+- **Autocapture** of clicks and **session replay**, with all text, inputs and
+  images masked → watch where people hesitate or rage-click. Give an element a
+  `data-testid` or `id` to recognise it in autocapture.
 - `identify` on login (user id; role + plan as properties; company as a group),
   `reset` on logout.
 - `$exception` for UI crashes (via the Error Boundary) and uncaught
@@ -51,9 +63,17 @@ editing one file on each side.
   `import { track } from "lib/analytics"; track("event_name", { ...props })`.
 
 **Backend** (`backend/src/lib/analytics.js`)
-- `$exception` for every **5xx**, tagged with `route`, `status`, `requestId`,
-  and the user/company ids — so a failing API route lands right next to the
-  user's replay. No request bodies or PII are sent.
+- `$exception` for every **5xx**, from the error middleware and from routes that
+  answer through `sendError`, tagged with the `route` pattern
+  (`GET /api/crm/deals/:id`), `status`, `requestId`, and the user/company ids, so
+  a failing API route lands next to the user's replay. No request bodies or PII.
+- `$exception` for background jobs, tagged `job`, at most one per job every ten
+  minutes.
+- Product events: `enterprise_created`, `plan_activated`, `member_invited`,
+  `execai_run_finished`, `execai_action_finished` (action, outcome, risk), plus the
+  CRM, document, workflow, approval and integration events. ExecAI events never
+  include the question or the answer.
+- `$ai_generation` for each AI call: model, tokens, latency, status. No prompts.
 - `capture(distinctId, event, props)` is available for server-side product
   events.
 
@@ -64,7 +84,13 @@ editing one file on each side.
   (`localStorage.analytics_opt_out = "1"`).
 - **No PII by default** — only ids, role, and plan leave the app. Names/emails
   require `VITE_ANALYTICS_CAPTURE_PII=true`.
-- **Replay masks all inputs**; add `data-private` to any element to mask it too.
+- **Replay masks all text, inputs and images**; add `data-private` to block an
+  element entirely.
+- **Addresses are cleaned** before sending: query strings are dropped except
+  campaign parameters, so sign-in codes, magic links and search text never leave
+  the browser (`frontend/src/lib/analyticsPrivacy.js`).
+- **Off on customer-facing and credential pages:** `/portal/*`, `/sign/*`,
+  `/sso/callback`, `/auth/handoff`.
 - Deleting a user/tenant purges their in-app data (see `PRODUCTION_READINESS.md`
   §8); configure matching retention in your PostHog project.
 

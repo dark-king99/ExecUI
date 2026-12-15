@@ -198,9 +198,8 @@ export default function PrivacyPolicy() {
               receive page paths, interaction and performance events, technical
               diagnostics, and account identifiers and roles. Name and email
               collection may be enabled by configuration. Session recordings
-              mask form inputs, but may show other interface text; users should
-              avoid displaying or entering sensitive data in analytics-enabled
-              views. Server-side AI telemetry is limited to operational
+              mask all text, form inputs and images. Analytics does not run on
+              customer portal or document-signing pages. Server-side AI telemetry is limited to operational
               metadata such as model, token counts, latency, and request status;
               it does not include prompts or generated responses.
             </p>

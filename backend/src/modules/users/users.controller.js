@@ -1,3 +1,4 @@
+import { capture } from "../../lib/analytics.js";
 import { ValidationError, NotFoundError, sendError } from "../../lib/errors.js";
 import prisma from "../../config/database.js";
 import { inviteMember } from "./users.service.js";
@@ -62,8 +63,11 @@ export const listRoles = handle(async (req) => {
 // ── Provision an employee ─────────────────────────────────────────────────────
 // The logic lives in users.service so ExecAI's workspace_invite_member runs the
 // same checks (role belongs to this tenant, email unique, employee ID format).
-export const inviteUser = handle(async (req) =>
-  userShape(await inviteMember(tid(req), req.user.userId, req.body)));
+export const inviteUser = handle(async (req) => {
+  const member = userShape(await inviteMember(tid(req), req.user.userId, req.body));
+  capture(undefined, "member_invited");
+  return member;
+});
 
 // ── Update user ───────────────────────────────────────────────────────────────
 export const updateUser = handle(async (req) => {

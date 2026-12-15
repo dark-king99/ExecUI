@@ -27,6 +27,7 @@
  *
  * `MARKETING_JOURNEY_WORKER=off` disables it.
  */
+import { jobFailed } from "../../../lib/analytics.js";
 import crypto from "crypto";
 import prisma from "../../../config/database.js";
 import { runUnscoped, runWithTenant } from "../../../lib/tenantContext.js";
@@ -365,7 +366,7 @@ export function startJourneyWorker() {
     }),
     onMarketingEvent((evt) => { onEvent(evt).catch((e) => log.warn?.("journey_trigger_failed", { error: e.message })); }),
   ];
-  timer = setInterval(() => { runJourneyWorker().catch((e) => log.warn?.("marketing_journey_worker_failed", { error: e.message })); }, 5_000);
+  timer = setInterval(() => { runJourneyWorker().catch(jobFailed("marketing_journeys")); }, 5_000);
   timer.unref?.();
   log.info?.("marketing_journey_worker_started");
   return timer;

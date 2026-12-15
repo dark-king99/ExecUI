@@ -1,6 +1,7 @@
 /**
  * Network housekeeping, every few minutes:
- *   • import from connected monitoring tools (every 10 minutes);
+ *   • import { jobFailed } from "../../lib/analytics.js";
+import from connected monitoring tools (every 10 minutes);
  *   • alert when a collector stops checking in — otherwise its devices would
  *     keep showing their last readings as if they were current — and resolve
  *     that alert when it's back;
@@ -64,8 +65,8 @@ export async function runNetworkHousekeeping() {
 export function startNetworkScheduler() {
   if (process.env.NETWORK_SCHEDULER === "off") { log.info?.("network_scheduler_disabled"); return null; }
   if (timer) return timer;
-  setTimeout(() => { runNetworkHousekeeping().catch((e) => log.warn?.("network_housekeeping_failed", { error: e.message })); }, 90_000).unref?.();
-  timer = setInterval(() => { runNetworkHousekeeping().catch((e) => log.warn?.("network_housekeeping_failed", { error: e.message })); }, 5 * 60_000);
+  setTimeout(() => { runNetworkHousekeeping().catch(jobFailed("network_housekeeping")); }, 90_000).unref?.();
+  timer = setInterval(() => { runNetworkHousekeeping().catch(jobFailed("network_housekeeping")); }, 5 * 60_000);
   timer.unref?.();
   log.info?.("network_scheduler_started", { intervalMinutes: 5 });
   return timer;

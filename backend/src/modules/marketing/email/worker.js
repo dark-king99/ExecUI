@@ -14,6 +14,7 @@
  * `MARKETING_EMAIL_WORKER=off` disables it; `MARKETING_EMAIL_RATE` is messages
  * per second per instance (default 2, Resend's default API limit).
  */
+import { jobFailed } from "../../../lib/analytics.js";
 import prisma from "../../../config/database.js";
 import { runUnscoped, runWithTenant } from "../../../lib/tenantContext.js";
 import { log } from "../../../lib/logger.js";
@@ -172,7 +173,7 @@ export async function runEmailWorker({ maxBatches = 4 } = {}) {
 export function startEmailWorker() {
   if (process.env.MARKETING_EMAIL_WORKER === "off") { log.info?.("marketing_email_worker_disabled"); return null; }
   if (timer) return timer;
-  timer = setInterval(() => { runEmailWorker().catch((e) => log.warn?.("marketing_email_worker_failed", { error: e.message })); }, 5_000);
+  timer = setInterval(() => { runEmailWorker().catch(jobFailed("marketing_email")); }, 5_000);
   timer.unref?.();
   log.info?.("marketing_email_worker_started");
   return timer;

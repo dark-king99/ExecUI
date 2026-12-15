@@ -7,7 +7,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import fs from "fs";
 import { errorHandler } from "./middleware/error.middleware.js";
-import { setupExpressErrorTracking } from "./lib/analytics.js";
+import { startAnalytics } from "./lib/analytics.js";
 import { requestLogger } from "./lib/logger.js";
 import {
   sanitizeInput, enforceJsonContentType, concurrencyLimiter, requestTimeout,
@@ -159,9 +159,9 @@ if (fs.existsSync(distPath)) {
   });
 }
 
-// Express catches route exceptions internally, so give PostHog its SDK handler
-// before the application's response formatter handles the error.
-setupExpressErrorTracking(app);
+// errorHandler reports 5xx errors itself. The PostHog SDK's own Express handler
+// isn't used: it also reports 4xx and sends full request URLs.
+startAnalytics();
 app.use(errorHandler);
 
 export default app;

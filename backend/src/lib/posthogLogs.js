@@ -8,18 +8,11 @@ import { NodeSDK } from "@opentelemetry/sdk-node";
 const KEY = process.env.POSTHOG_KEY;
 const HOST = process.env.POSTHOG_HOST;
 
-if (process.env.NODE_ENV !== "production" && !KEY) {
-  throw new Error("POSTHOG_KEY variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once POSTHOG_KEY is configured");
-}
-if (process.env.NODE_ENV !== "production" && !HOST) {
-  throw new Error("POSTHOG_HOST variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once POSTHOG_HOST is configured");
-}
-
 let sdk = null;
 let logger = null;
 
 function logsEnabled() {
-  return !!KEY && !!HOST;
+  return !!KEY && !!HOST && !process.env.NODE_TEST_CONTEXT;
 }
 
 function getLogger() {
