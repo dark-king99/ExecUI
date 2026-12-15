@@ -68,6 +68,9 @@ export async function initAnalytics() {
     const { default: posthog } = await import("posthog-js");
     posthog.init(KEY, {
       api_host: HOST,
+      // Where the PostHog app itself lives (US cloud). Needed when api_host is a
+      // reverse proxy, so the toolbar and links to PostHog still work.
+      ui_host: "https://us.posthog.com",
       // The SDK adds PostHog's distinct/session headers to API requests so the
       // backend can associate server-side errors with the browser session.
       tracing_headers: API_HOST ? [API_HOST] : [],
