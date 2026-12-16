@@ -142,9 +142,9 @@ const SECURITY_FEATURES = [
 
 const TIER_ICONS = { standard: Layers, premium: Zap, enterprise: Building2, executive: Crown };
 
-// ExecUI wordmark — only used where there's room to render it in full.
+// The ExecUI symbol, for spots too small for the wordmark.
 function LogoMark({ className = "h-5 w-auto" }) {
-  return <img src="/execui-logo.png" alt="" className={`${className} object-contain`} draggable="false" />;
+  return <img src="/execui-symbol.png" alt="" className={`${className} object-contain`} draggable="false" />;
 }
 
 // ── Integration orbit graphic ─────────────────────────────────────────────────
@@ -162,7 +162,7 @@ function IntegrationOrbit() {
       <div className="absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-200 dark:border-white/5" />
       <div className="absolute left-1/2 top-1/2 h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-200 dark:border-white/10" />
       <div className="absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white px-2 shadow-xl ring-1 ring-slate-200 dark:ring-white/10">
-        <LogoMark className="h-auto w-full" />
+        <LogoMark className="h-9 w-9" />
       </div>
       <OrbitNode className="left-[14%] top-[28%] h-11 w-11">
         <Mail className="h-5 w-5 text-slate-500 dark:text-slate-400" />
@@ -621,7 +621,7 @@ export default function HomeView({ visitor = false }) {
             >
               <div className="flex items-start justify-between">
                 <h3 className="text-2xl font-semibold leading-tight">ExecUI<br />Explained</h3>
-                <LogoMark className="h-5 w-auto opacity-60" />
+                <LogoMark className="h-8 w-8" />
               </div>
               <div className="pointer-events-none absolute inset-x-0 top-20 h-44 opacity-50">
                 <svg viewBox="0 0 300 200" className="h-full w-full text-slate-400 dark:text-slate-500" preserveAspectRatio="none">

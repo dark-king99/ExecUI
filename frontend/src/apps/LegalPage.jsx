@@ -1,3 +1,4 @@
+import AnimatedLogo from "../components/AnimatedLogo";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
@@ -39,7 +40,7 @@ export default function LegalPage({ title, intro, effectiveDate, sections, child
             Back to home
           </button>
           <button onClick={() => navigate("/home")} className="flex items-center transition-transform">
-            <img src="/execui-logo.png" alt="ExecUI" className="h-7 w-auto object-contain" draggable="false" />
+            <AnimatedLogo className="h-7" />
           </button>
         </div>
       </header>

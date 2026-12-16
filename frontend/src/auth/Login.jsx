@@ -242,6 +242,16 @@ export default function Login({ onLogin, initialMode = "signin" }) {
       window.location.assign(appUrl(m === "employee" ? "/login?mode=employee" : "/login"));
       return;
     }
+    // …and creating an enterprise happens on the website.
+    if (domainArea() === "app" && m === "enterprise") {
+      window.location.assign(siteUrl("/signup"));
+      return;
+    }
+    // Keep the address in step with the form, and the page to return to.
+    const q = new URLSearchParams(window.location.search);
+    if (m === "employee") q.set("mode", "employee"); else q.delete("mode");
+    const qs = q.toString();
+    navigate(`${m === "enterprise" ? "/signup" : "/login"}${qs ? `?${qs}` : ""}`, { replace: true });
     setMode(m); setApiError(null); setMfaStep(false); setMfaCode(""); setVerify(null); setVerifyCode(""); setVerifyNote(null);
   };
   const resendSignup = async () => {
@@ -317,7 +327,7 @@ export default function Login({ onLogin, initialMode = "signin" }) {
 
       {/* ── LEFT: Brand panel (transparent — the shared ambient shows through) ── */}
       <div className="hidden lg:flex lg:w-[480px] xl:w-[520px] shrink-0 flex-col relative z-10 overflow-hidden border-r border-slate-200/60 dark:border-slate-800/60">
-        <div className="relative z-10 flex flex-col h-full px-10 py-12">
+        <div className="relative z-10 flex flex-col h-full px-10 pb-12 pt-20">
           <div className="mb-14 animate-slide-up">
             <AnimatedLogo className="h-10" />
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 ml-1">Enterprise Platform</p>

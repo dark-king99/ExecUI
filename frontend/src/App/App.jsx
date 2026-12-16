@@ -17,7 +17,7 @@ import CommandPalette from "../components/CommandPalette";
 import Breadcrumbs from "../components/Breadcrumbs";
 import Dashboard from "../apps/services/Dashboard";
 import { isAdminRole } from "../lib/access";
-import { domainArea, SITE_PATHS, CHECKOUT_PATHS, appUrl, siteUrl } from "../lib/domains";
+import { domainArea, SITE_PATHS, CHECKOUT_PATHS, appUrl, siteUrl, loginPathFor, afterLoginPath } from "../lib/domains";
 import HandoffLanding from "../auth/HandoffLanding";
 import { canSee } from "../lib/visibility";
 import useRewardTracking from "../hooks/useRewardTracking";
@@ -470,8 +470,16 @@ export default function App() {
     if ((path === "/" || path === "/home") && area === "single") {
       return <PageSuspense><HomeView /></PageSuspense>;
     }
+    // Sign-in has its own address rather than borrowing the page they opened.
+    if (path !== "/login" && path !== "/signup") {
+      return <Navigate to={loginPathFor(window.location)} replace />;
+    }
     const mode = path === "/signup" ? "enterprise" : new URLSearchParams(window.location.search).get("mode") === "employee" ? "employee" : "signin";
     return <Login onLogin={setUser} initialMode={mode} />;
+  }
+
+  if (here && ["/login", "/signup"].includes(here.pathname)) {
+    return <Navigate to={afterLoginPath(here.search)} replace />;
   }
 
   return (
