@@ -89,3 +89,14 @@ test("personal data is taken out of error messages and events say where they cam
   assert.equal(e.properties.app, "exec-ui-api");
   assert.equal(e.properties.environment, "production");
 });
+
+test("every file that reports background job failures imports the reporter", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const root = new URL("../src/", import.meta.url);
+  const users = readdirSync(root, { recursive: true })
+    .filter((f) => f.endsWith(".js") && !f.endsWith("lib/analytics.js"))
+    .map((f) => [f, readFileSync(new URL(f, root), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")])
+    .filter(([, src]) => /\bjobFailed\(/.test(src));
+  assert.ok(users.length > 0);
+  assert.deepEqual(users.filter(([, src]) => !/^import \{[^}]*\bjobFailed\b/m.test(src)).map(([f]) => f), []);
+});

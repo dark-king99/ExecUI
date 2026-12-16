@@ -1,7 +1,6 @@
 /**
  * Network housekeeping, every few minutes:
- *   • import { jobFailed } from "../../lib/analytics.js";
-import from connected monitoring tools (every 10 minutes);
+ *   • import from connected monitoring tools (every 10 minutes);
  *   • alert when a collector stops checking in — otherwise its devices would
  *     keep showing their last readings as if they were current — and resolve
  *     that alert when it's back;
@@ -12,6 +11,7 @@ import { notifyChat } from "../connections/chat.service.js";
 import prisma from "../../config/database.js";
 import { runUnscoped } from "../../lib/tenantContext.js";
 import { log } from "../../lib/logger.js";
+import { jobFailed } from "../../lib/analytics.js";
 import { syncAllMonitoring } from "./network.monitoring.js";
 import { pruneSamples } from "./network.collectors.js";
 import { queueDailyBackups } from "./network.backups.js";

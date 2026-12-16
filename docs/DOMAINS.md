@@ -9,6 +9,15 @@ The same container (API and built frontend together) serves every hostname. The 
 
 Paddle checkout only ever opens on the website, so the website is the **only domain Paddle needs to approve**.
 
+## Search engines
+
+The API server generates `/robots.txt` and `/sitemap.xml` (`backend/src/lib/publicPages.js`) from `SITE_URL` and `FRONTEND_URL`.
+
+- **Website:** the sitemap lists the home page, sign-up and the legal pages. Checkout steps, signing links and customer portals are not listed.
+- **Workspace domain:** `robots.txt` asks crawlers to stay out, and there is no sitemap.
+
+When you add a public page to `SITE_PATHS` in `frontend/src/lib/domains.js`, also add it to `PUBLIC_PAGES` (or `UNLISTED_PAGES`). Give listed pages a title and description in `frontend/src/lib/pageMeta.js`. A test fails if you forget either.
+
 ## Flows
 
 **New enterprise**

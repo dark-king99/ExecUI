@@ -18,6 +18,7 @@ import collectorRoutes from "./modules/network/collector.routes.js";
 import marketingPublicRoutes from "./modules/marketing/email/public.routes.js";
 import portalRoutes from "./modules/helpdesk/portal.routes.js";
 import { STORAGE_ROOT } from "./lib/storage.js";
+import publicPages from "./lib/publicPages.js";
 import { billingWebhook } from "./modules/account/account.controller.js";
 import { paddleWebhookIpAllowlist } from "./modules/billing/paddle-webhook-ips.js";
 import prisma from "./config/database.js";
@@ -149,10 +150,16 @@ app.use("/api", (_req, res) => {
   res.status(404).json({ message: "Not found" });
 });
 
+// ── Search engines: robots.txt and sitemap.xml ───────────────────────────
+// Before the SPA fallback, which would answer both with index.html.
+app.use(publicPages);
+
 // ── Serve frontend build (production) ────────────────────────────────────
 const distPath = path.resolve(__dirname, "../../frontend/dist");
 if (fs.existsSync(distPath)) {
-  app.use(express.static(distPath));
+  // `extensions`: /privacy is served from privacy.html, which carries that
+  // page's own title and description (see frontend/vite.config.js).
+  app.use(express.static(distPath, { extensions: ["html"] }));
   // SPA fallback: all non-API routes return index.html
   app.get("*", (_req, res) => {
     res.sendFile(path.join(distPath, "index.html"));
