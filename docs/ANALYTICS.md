@@ -77,6 +77,25 @@ Automated tests send nothing, and PostHog ignores automated browsers.
 - `capture(distinctId, event, props)` is available for server-side product
   events.
 
+## Dashboards and alerts
+
+Set up in the PostHog project, not in this repository. All are limited to
+`environment = production`.
+
+| Dashboard | Shows |
+|---|---|
+| [Sign-up and growth](https://us.posthog.com/project/651119/dashboard/2515805) | Sign-up funnel, companies that start a plan, visitors and where they come from |
+| [Errors and speed](https://us.posthog.com/project/651119/dashboard/2515806) | Errors per hour, top errors, failing routes and jobs, page speed |
+| [Product usage and ExecAI](https://us.posthog.com/project/651119/dashboard/2515807) | Active people and companies, most opened pages, ExecAI outcomes, failed AI calls |
+
+Two alerts are checked hourly and go to the project owner by email:
+
+- **New error on the live site:** an error not seen in the previous 90 days.
+- **More than 20 errors in an hour.**
+
+Renaming an event or property in the code breaks the chart that uses it. The
+sign-up funnel also depends on the `/signup` and `/welcome` addresses.
+
 ## Privacy & compliance
 
 - **Opt-in by keys** — off unless configured.
