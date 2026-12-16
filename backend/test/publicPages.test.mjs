@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import http from "node:http";
 import express from "express";
+import { PAGE_META } from "../../frontend/src/lib/pageMeta.js";
 import publicPages, { PUBLIC_PAGES, UNLISTED_PAGES } from "../src/lib/publicPages.js";
 
 const saved = { SITE_URL: process.env.SITE_URL, FRONTEND_URL: process.env.FRONTEND_URL };
@@ -55,4 +56,11 @@ test("every page the website serves is either listed or deliberately left out", 
   const src = fs.readFileSync(new URL("../../frontend/src/lib/domains.js", import.meta.url), "utf8");
   const sitePaths = JSON.parse(src.match(/SITE_PATHS = (\[.*?\]);/s)[1]);
   assert.deepEqual([...PUBLIC_PAGES, ...UNLISTED_PAGES].sort(), sitePaths.sort());
+});
+
+test("every listed page has its own title and description", () => {
+  assert.deepEqual(Object.keys(PAGE_META).sort(), [...PUBLIC_PAGES].sort());
+  for (const key of ["title", "description"]) {
+    assert.equal(new Set(Object.values(PAGE_META).map((m) => m[key])).size, PUBLIC_PAGES.length);
+  }
 });

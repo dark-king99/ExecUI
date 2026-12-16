@@ -157,7 +157,9 @@ app.use(publicPages);
 // ── Serve frontend build (production) ────────────────────────────────────
 const distPath = path.resolve(__dirname, "../../frontend/dist");
 if (fs.existsSync(distPath)) {
-  app.use(express.static(distPath));
+  // `extensions`: /privacy is served from privacy.html, which carries that
+  // page's own title and description (see frontend/vite.config.js).
+  app.use(express.static(distPath, { extensions: ["html"] }));
   // SPA fallback: all non-API routes return index.html
   app.get("*", (_req, res) => {
     res.sendFile(path.join(distPath, "index.html"));

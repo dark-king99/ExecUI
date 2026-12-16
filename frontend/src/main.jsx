@@ -4,6 +4,7 @@ import { BrowserRouter, useLocation } from "react-router-dom";
 import App from "./App/App";
 import "./styles/App.css";
 import { initAnalytics, logInfo, trackPageview } from "./lib/analytics";
+import { titleFor } from "./lib/pageMeta.js";
 
 
 // ...existing code...
@@ -15,6 +16,7 @@ initAnalytics();
 function AnalyticsPageviews() {
   const { pathname } = useLocation();
   useEffect(() => {
+    document.title = titleFor(pathname);
     trackPageview(pathname);
     logInfo("spa_navigation_observed", { router: "react_router" });
   }, [pathname]);
