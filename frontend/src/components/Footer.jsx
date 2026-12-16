@@ -1,3 +1,4 @@
+import AnimatedLogo from "./AnimatedLogo";
 import { useNavigate } from "react-router-dom";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 
@@ -60,12 +61,7 @@ export default function Footer() {
               onClick={() => navigate("/home")}
               className="flex items-center transition-transform"
             >
-              <img
-                src="/execui-logo.png"
-                alt="ExecUI"
-                className="h-8 w-auto object-contain"
-                draggable="false"
-              />
+              <AnimatedLogo className="h-8" />
             </button>
             <p className="mt-4 max-w-xs text-sm text-slate-500 dark:text-slate-400">
               One operating layer for the enterprise — CRM, marketing, network,

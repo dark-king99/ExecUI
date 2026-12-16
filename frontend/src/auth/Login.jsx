@@ -317,7 +317,7 @@ export default function Login({ onLogin, initialMode = "signin" }) {
 
       {/* ── LEFT: Brand panel (transparent — the shared ambient shows through) ── */}
       <div className="hidden lg:flex lg:w-[480px] xl:w-[520px] shrink-0 flex-col relative z-10 overflow-hidden border-r border-slate-200/60 dark:border-slate-800/60">
-        <div className="relative z-10 flex flex-col h-full px-10 py-12">
+        <div className="relative z-10 flex flex-col h-full px-10 pb-12 pt-20">
           <div className="mb-14 animate-slide-up">
             <AnimatedLogo className="h-10" />
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 ml-1">Enterprise Platform</p>
