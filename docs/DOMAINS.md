@@ -18,6 +18,11 @@ The API server generates `/robots.txt` and `/sitemap.xml` (`backend/src/lib/publ
 
 When you add a public page to `SITE_PATHS` in `frontend/src/lib/domains.js`, also add it to `PUBLIC_PAGES` (or `UNLISTED_PAGES`). Give listed pages a title and description in `frontend/src/lib/pageMeta.js`. A test fails if you forget either.
 
+## Sign-in addresses
+
+- Opening a workspace page while signed out goes to `/login?next=…`, and back to that page after signing in.
+- **Create Enterprise** on the workspace domain goes to `executiveui.com/signup`.
+
 ## Flows
 
 **New enterprise**

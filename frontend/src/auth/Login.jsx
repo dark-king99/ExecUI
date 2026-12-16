@@ -242,6 +242,16 @@ export default function Login({ onLogin, initialMode = "signin" }) {
       window.location.assign(appUrl(m === "employee" ? "/login?mode=employee" : "/login"));
       return;
     }
+    // …and creating an enterprise happens on the website.
+    if (domainArea() === "app" && m === "enterprise") {
+      window.location.assign(siteUrl("/signup"));
+      return;
+    }
+    // Keep the address in step with the form, and the page to return to.
+    const q = new URLSearchParams(window.location.search);
+    if (m === "employee") q.set("mode", "employee"); else q.delete("mode");
+    const qs = q.toString();
+    navigate(`${m === "enterprise" ? "/signup" : "/login"}${qs ? `?${qs}` : ""}`, { replace: true });
     setMode(m); setApiError(null); setMfaStep(false); setMfaCode(""); setVerify(null); setVerifyCode(""); setVerifyNote(null);
   };
   const resendSignup = async () => {

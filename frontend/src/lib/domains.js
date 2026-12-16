@@ -45,3 +45,16 @@ export const siteUrl = (path = "/") => (splitDomains ? `${SITE}${path}` : path);
 /** Only same-app relative paths may be used as a post-sign-in destination. */
 export const safeNext = (next, fallback = "/home") =>
   typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : fallback;
+
+/** The sign-in address for someone who opened `here` signed out; they return to
+ *  that page afterwards. */
+export function loginPathFor({ pathname, search = "", hash = "" }) {
+  if (["/", "/home", "/login", "/signup"].includes(pathname)) return "/login";
+  return `/login?next=${encodeURIComponent(`${pathname}${search}${hash}`)}`;
+}
+
+/** Where a signed-in person at /login belongs. */
+export function afterLoginPath(search) {
+  const next = safeNext(new URLSearchParams(search).get("next"));
+  return /^\/(login|signup)([/?#]|$)/.test(next) ? "/home" : next;
+}
