@@ -113,9 +113,15 @@ export default function Sidebar() {
       {/* ── Logo row ──────────────────────────────────────────────────── */}
       <div
         className={`flex items-center h-14 px-3 border-b border-slate-100 dark:border-slate-800/80 shrink-0 ${
-          collapsed ? "justify-center" : ""
+          collapsed ? "flex-col justify-center gap-0.5" : ""
         }`}
       >
+        {/* A company with its own logo never sees ours here. */}
+        {collapsed && !branding.logoUrl && (
+          <button onClick={() => navigate("/home")} aria-label="ExecUI home">
+            <img src="/execui-symbol.png" alt="" draggable="false" className="h-6 w-6 object-contain" />
+          </button>
+        )}
         {!collapsed && (
           <button onClick={() => navigate("/home")} className="flex items-center transition-transform">
             {branding.logoUrl ? (
