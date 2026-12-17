@@ -6,7 +6,6 @@ import {
   ArrowRight, ArrowUpRight, Mail, Play, ChevronDown, MessageSquare, Table2, Send, Users, Megaphone, Network, BarChart3, Layers, ShieldCheck, KeyRound, ScrollText, Building2, UserPlus, CreditCard, Check, Zap, Crown, Bell, MessageSquareText,
 } from "lucide-react";
 import { MeshGradient, FadeUp, Stagger, Item, AnimatedNumber, TiltCard, Marquee } from "../components/motionfx";
-import ExecUIBackground from "../components/ExecUIBackground";
 import AnimatedLogo from "../components/AnimatedLogo";
 import Footer from "../components/Footer";
 import IndustrySelect from "../components/IndustrySelect";
@@ -269,14 +268,7 @@ export default function HomeView({ visitor = false }) {
     "rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.03] dark:shadow-none";
 
   return (
-    <div className="relative isolate min-h-screen w-full overflow-x-hidden bg-white text-slate-900 dark:bg-[#0a0a0c] dark:text-slate-100">
-
-      {/* Page-wide ambient animation (Flow · Orbit · Signal · Rise) fixed behind
-          all content. Chips are off so the module labels don't fight the copy. */}
-      <div className="pointer-events-none fixed inset-0 z-0">
-        <ExecUIBackground showModules={false} />
-      </div>
-
+    <div className="relative isolate min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* ── Sticky header ─────────────────────────────────────────────────── */}
       <header
         className={`sticky top-0 z-50 transition duration-300 ${

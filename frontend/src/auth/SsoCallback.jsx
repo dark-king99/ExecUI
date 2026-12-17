@@ -10,7 +10,6 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Loader2, ShieldCheck, AlertCircle } from "lucide-react";
 import { sso, setToken } from "../services/api";
-import ExecUIBackground from "../components/ExecUIBackground";
 import AnimatedLogo from "../components/AnimatedLogo";
 
 export default function SsoCallback({ onLogin }) {
@@ -43,8 +42,7 @@ export default function SsoCallback({ onLogin }) {
   }, [params, navigate, onLogin]);
 
   return (
-    <div className="relative min-h-screen w-full grid place-items-center bg-white dark:bg-[#0a0a0c] px-6">
-      <ExecUIBackground showModules={false} />
+    <div className="relative min-h-screen w-full grid place-items-center bg-slate-50 dark:bg-slate-950 px-6">
       <div className="relative z-10 w-full max-w-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 p-8 text-center">
         <AnimatedLogo className="h-8 mx-auto mb-6" />
         {error ? (
