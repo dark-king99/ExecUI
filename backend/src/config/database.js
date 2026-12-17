@@ -7,15 +7,20 @@ import { PrismaPg } from "@prisma/adapter-pg";
 
 import { emitDomainEvent } from "../lib/domainEvents.js";
 import { RESOURCES } from "../modules/api/api.resources.js";
+// TENANT_MODELS: models that carry a tenantId column — computed from the runtime
+// schema so the isolation guard can never drift from the models themselves.
+import { TENANT_MODELS, READS, modelsRead, modelsWritten } from "../lib/cacheDeps.js";
+import { inTransaction, isRecording, noteRead, noteWrite, skipCache } from "../lib/cache.js";
 
-// Models that carry a tenantId column — computed from the runtime schema so the
-// isolation guard can never drift from the models themselves.
-const TENANT_MODELS = new Set(
-  Prisma.dmmf.datamodel.models
-    .filter((m) => m.fields.some((f) => f.name === "tenantId"))
-    .map((m) => m.name)
-);
-const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+// One connection serves one query at a time, so the size of the pool is how many
+// queries can run at once. Keep (servers × DB_POOL_MAX) under the database's own
+// connection limit, which is usually 100.
+const pool = new pg.Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: Number(process.env.DB_POOL_MAX) || 20,
+  idleTimeoutMillis: 30_000,
+  keepAlive: true,
+});
 const adapter = new PrismaPg(pool);
 const scope = () => (isUnscoped() ? undefined : currentTenantId());
 const withTenant = (where, tenantId) => ({ ...(where ?? {}), tenantId });
@@ -151,6 +156,60 @@ function publish(model, action, record) {
   }
 }
 
-const prisma = basePrisma.$extends(tenantGuard).$extends(eventEmitter);
+/**
+ * Tell the cache (lib/cache.js) which tables every query reads or changes. This
+ * is what lets cached answers be dropped the moment their data changes, however
+ * the change was made. First in the chain, so it also sees the findUnique calls
+ * the guard below rewrites.
+ */
+const text = (v) => (typeof v === "string" ? v : undefined);
+const tenantOf = (args) => scope()
+  ?? text(args?.where?.tenantId) ?? text(args?.data?.tenantId) ?? text(args?.create?.tenantId);
+
+const cacheTracker = Prisma.defineExtension({
+  name: "cache-tracker",
+  query: {
+    $allModels: {
+      async $allOperations({ model, operation, args, query }) {
+        if (READS.has(operation)) {
+          if (!isRecording()) return query(args);
+          noteRead(modelsRead(model, args), tenantOf(args), TENANT_MODELS.has(model));
+          // A caller may swallow the error and answer with placeholders.
+          try { return await query(args); }
+          catch (err) { skipCache(); throw err; }
+        }
+        skipCache();
+        let result;
+        try {
+          result = await query(args);
+          return result;
+        } finally {
+          // Background jobs sweep often and usually change nothing.
+          if (result?.count !== 0 || typeof result?.id === "string") {
+            const models = [...modelsWritten(model, operation, args)];
+            const tenantId = tenantOf(args) ?? text(result?.tenantId);
+            await noteWrite(tenantId, models.filter((m) => TENANT_MODELS.has(m)));
+            await noteWrite(undefined, models.filter((m) => !TENANT_MODELS.has(m)));
+          }
+        }
+      },
+    },
+    // Raw SQL names no tables. Code that writes with it must call noteWrite.
+    $queryRaw({ args, query }) { skipCache(); return query(args); },
+    $queryRawUnsafe({ args, query }) { skipCache(); return query(args); },
+    $executeRaw({ args, query }) { skipCache(); return query(args); },
+    $executeRawUnsafe({ args, query }) { skipCache(); return query(args); },
+  },
+});
+
+const extended = basePrisma.$extends(cacheTracker).$extends(tenantGuard).$extends(eventEmitter);
+
+// Changes made in a transaction are announced to the cache when it has finished.
+const prisma = new Proxy(extended, {
+  get(target, prop) {
+    if (prop === "$transaction") return (...args) => inTransaction(() => target.$transaction(...args));
+    return Reflect.get(target, prop, target);
+  },
+});
 
 export default prisma;

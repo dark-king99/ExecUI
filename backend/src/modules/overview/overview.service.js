@@ -1,4 +1,5 @@
 import prisma from "../../config/database.js";
+import { shared } from "../../lib/cache.js";
 import { accessFor, DEPT_LABELS, SECTIONS } from "../access/access.policy.js";
 import { INDUSTRIES, GENERAL } from "../crm/industries/registry.js";
 import { entitlementsFor } from "../billing/plans.config.js";
@@ -240,18 +241,18 @@ export async function getDashboard(userId, tenantId) {
 
   const want = new Set(access.privileged ? SECTIONS : access.sections);
   const [crm, marketing, network, services] = await Promise.all([
-    want.has("crm")       ? safe(crmMetrics(tenantId), DEFAULT_METRICS.crm)            : Promise.resolve(DEFAULT_METRICS.crm),
-    want.has("marketing") ? safe(marketingMetrics(tenantId), DEFAULT_METRICS.marketing): Promise.resolve(DEFAULT_METRICS.marketing),
-    want.has("network")   ? safe(networkMetrics(tenantId), DEFAULT_METRICS.network)    : Promise.resolve(DEFAULT_METRICS.network),
-    want.has("services")  ? safe(servicesMetrics(tenantId), DEFAULT_METRICS.services)  : Promise.resolve(DEFAULT_METRICS.services),
+    want.has("crm")       ? safe(shared("overview.crm", tenantId, null, () => crmMetrics(tenantId)), DEFAULT_METRICS.crm)            : Promise.resolve(DEFAULT_METRICS.crm),
+    want.has("marketing") ? safe(shared("overview.marketing", tenantId, null, () => marketingMetrics(tenantId)), DEFAULT_METRICS.marketing): Promise.resolve(DEFAULT_METRICS.marketing),
+    want.has("network")   ? safe(shared("overview.network", tenantId, null, () => networkMetrics(tenantId)), DEFAULT_METRICS.network)    : Promise.resolve(DEFAULT_METRICS.network),
+    want.has("services")  ? safe(shared("overview.services", tenantId, null, () => servicesMetrics(tenantId)), DEFAULT_METRICS.services)  : Promise.resolve(DEFAULT_METRICS.services),
   ]);
   const m = { crm, marketing, network, services };
 
   const [activity, schedule, tasks, messages] = await Promise.all([
-    safe(recentActivity(tenantId), []),
-    safe(upcomingSchedule(tenantId), []),
-    safe(taskWorkflow(tenantId), { byStatus: { todo: 0, in_progress: 0, review: 0, done: 0 }, items: [] }),
-    safe(deptMessages(tenantId, access.dept, access.privileged), []),
+    safe(shared("overview.recentActivity", tenantId, null, () => recentActivity(tenantId)), []),
+    safe(shared("overview.upcomingSchedule", tenantId, null, () => upcomingSchedule(tenantId)), []),
+    safe(shared("overview.taskWorkflow", tenantId, null, () => taskWorkflow(tenantId)), { byStatus: { todo: 0, in_progress: 0, review: 0, done: 0 }, items: [] }),
+    safe(shared("overview.messages", tenantId, [access.dept, access.privileged], () => deptMessages(tenantId, access.dept, access.privileged)), []),
   ]);
 
   return {
