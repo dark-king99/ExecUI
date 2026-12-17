@@ -7,7 +7,7 @@ import { authRateLimit, rateLimit } from "../../middleware/ratelimit.middleware.
 import { loginSchema, enterpriseSignupSchema, employeeSignupSchema, signupVerifySchema, signupResendSchema } from "./auth.schema.js";
 import ssoRoutes from "../sso/sso.routes.js";
 import prisma from "../../config/database.js";
-import { createHandoff, redeemHandoff } from "./handoff.service.js";
+import { claimIntro, createHandoff, redeemHandoff } from "./handoff.service.js";
 import { sendError } from "../../lib/errors.js";
 
 const router = express.Router();
@@ -32,6 +32,10 @@ router.post("/signup/resend", rateLimit({ windowMs: 60_000, max: 3 }), validate(
 // site asks for a one-time code; the workspace domain trades it for a session.
 router.post("/handoff", authenticate, async (req, res) => {
   try { res.json(await createHandoff({ userId: req.user.userId, tenantId: req.user.tenantId })); }
+  catch (e) { sendError(res, e); }
+});
+router.post("/intro/claim", authenticate, async (req, res) => {
+  try { res.json(await claimIntro(req.user.userId)); }
   catch (e) { sendError(res, e); }
 });
 router.post("/handoff/redeem", rateLimit({ windowMs: 60_000, max: 10 }), async (req, res) => {

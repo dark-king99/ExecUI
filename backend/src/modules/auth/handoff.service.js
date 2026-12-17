@@ -29,6 +29,18 @@ export async function createHandoff({ userId, tenantId }) {
   return { code, expiresInSeconds: HANDOFF_TTL_MS / 1000 };
 }
 
+/**
+ * Should this person see the workspace intro? True once ever, and only for the
+ * person who created the enterprise (claimed atomically, so two tabs can't both).
+ */
+export async function claimIntro(userId) {
+  const { count } = await runUnscoped(() => prisma.user.updateMany({
+    where: { id: userId, introPending: true },
+    data: { introPending: false },
+  }));
+  return { show: count === 1 };
+}
+
 /** Trade a code for a fresh session on this domain. */
 export async function redeemHandoff(code, meta = {}) {
   if (!code || String(code).length < 20) throw err("That sign-in link is incomplete. Sign in again.", 400);

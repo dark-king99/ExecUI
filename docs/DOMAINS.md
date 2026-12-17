@@ -31,6 +31,7 @@ When you add a public page to `SITE_PATHS` in `frontend/src/lib/domains.js`, als
 3. Paddle confirms the subscription.
 4. The website asks the API for a one-time hand-off code: 60 seconds, single use, stored only as a hash. It sends the browser to `app.executiveui.com/auth/handoff?code=…`.
 5. The workspace trades the code for its own session and opens. No session token appears in a URL, and the website keeps nobody signed in.
+6. The person who created the enterprise sees the intro film (`frontend/public/ExecUI-logo-intro-black.mp4`) once, then the workspace. `User.introPending` is set at sign-up and cleared by `POST /api/auth/intro/claim`, so it never repeats on any device. If the film can't play, the workspace opens without it.
 
 **Changing plan from inside the workspace**
 1. Billing on `app.executiveui.com` sends the browser to `executiveui.com/checkout?_ptxn=…&return=billing`.

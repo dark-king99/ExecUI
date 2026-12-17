@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { account, auth, setToken, clearToken } from "../../services/api";
 import { domainArea, appUrl } from "../../lib/domains";
+import WorkspaceIntro from "../../components/WorkspaceIntro";
 import { ENTERPRISE_ONBOARDING_KEY } from "../../auth/EnterpriseOnboarding";
 
 export default function Welcome({ onEnter }) {
@@ -17,6 +18,8 @@ export default function Welcome({ onEnter }) {
   const [status, setStatus] = useState(onboarding?.selectedPlan ? "checking" : "waiting");
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const [intro, setIntro] = useState(false);
+  const openWorkspace = useCallback(() => navigate("/home", { replace: true }), [navigate]);
 
   useEffect(() => {
     if (!onboarding?.token || !onboarding?.selectedPlan) return undefined;
@@ -36,11 +39,12 @@ export default function Welcome({ onEnter }) {
               // Hand the session over with a one-time code, keep nothing here.
               const { code } = await auth.handoff();
               clearToken();
-              window.location.assign(appUrl(`/auth/handoff?${new URLSearchParams({ code, next: "/home" })}`));
+              window.location.assign(appUrl(`/auth/handoff?${new URLSearchParams({ code, next: "/home", intro: "1" })}`));
               return;
             }
             onEnter({ ...onboarding.user, token: onboarding.token, plan: billing.plan, planSolutions: billing.customSolutions ?? [] });
-            navigate("/home", { replace: true });
+            const { show } = await auth.claimIntro().catch(() => ({ show: false }));
+            if (show) setIntro(true); else openWorkspace();
             return;
           }
           setError("");
@@ -52,7 +56,9 @@ export default function Welcome({ onEnter }) {
     };
     checkSubscription();
     return () => { cancelled = true; };
-  }, [navigate, onboarding, onEnter, retry]);
+  }, [openWorkspace, onboarding, onEnter, retry]);
+
+  if (intro) return <WorkspaceIntro onDone={openWorkspace} />;
 
   if (onboarding?.token && onboarding?.selectedPlan) {
     return (

@@ -125,6 +125,7 @@ export async function bootstrapEnterprise({
         status: "active",
         emailVerifiedAt,
         provisionedVia: "signup",
+        introPending: true,
         tenantId: tenant.id,
         roleId: adminRole.id
       }

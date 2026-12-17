@@ -60,6 +60,14 @@ test("session hand-off", { skip: !HAS_DB && "DATABASE_URL not set" }, async (t) 
   await runUnscoped(() => prisma.sessionHandoff.updateMany({ where: { tenantId: ws.tenant.id, usedAt: null }, data: { expiresAt: new Date(Date.now() - 1000) } }));
   assert.equal((await post("/handoff/redeem", { code: late.data.code })).status, 410, "an expired code is refused");
 
+  // The workspace intro: never for existing accounts, once for the creator.
+  assert.equal((await post("/intro/claim", {})).status, 401);
+  assert.deepEqual((await post("/intro/claim", {}, token)).data, { show: false });
+  await runUnscoped(() => prisma.user.update({ where: { id: ws.user.id }, data: { introPending: true } }));
+  const claims = await Promise.all(Array.from({ length: 5 }, () => post("/intro/claim", {}, token)));
+  assert.equal(claims.filter((c) => c.data.show).length, 1, "two tabs can't both show it");
+  assert.deepEqual((await post("/intro/claim", {}, token)).data, { show: false }, "never again");
+
   // Simultaneous redemptions of one code: exactly one session.
   const once = await post("/handoff", {}, token);
   const results = await Promise.all(Array.from({ length: 5 }, () => post("/handoff/redeem", { code: once.data.code })));
