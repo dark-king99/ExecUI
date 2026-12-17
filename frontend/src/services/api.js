@@ -268,6 +268,8 @@ export const auth = {
   // domain redeems it for its own session.
   handoff:        ()            => post('/auth/handoff', {}),
   redeemHandoff:  (code)        => post('/auth/handoff/redeem', { code }),
+  // { show } — true once ever, for the person who created the enterprise.
+  claimIntro:     ()            => post('/auth/intro/claim', {}),
   employeeSignup: (data)        => post('/auth/employee-signup', data),   // employee joins existing enterprise
   logout:         ()            => post('/auth/logout'),
   me:             ()            => get('/auth/me'),

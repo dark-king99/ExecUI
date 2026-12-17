@@ -6,7 +6,6 @@ import {
 import { useNavigate } from "react-router-dom";
 import { auth, sso, setToken } from "../services/api";
 import { track } from "../lib/analytics";
-import ExecUIBackground from "../components/ExecUIBackground";
 import AnimatedLogo from "../components/AnimatedLogo";
 import { ENTERPRISE_ONBOARDING_KEY } from "./EnterpriseOnboarding";
 import { PLANS } from "../lib/plans";
@@ -37,34 +36,6 @@ function useTheme() {
     try { localStorage.setItem("theme", theme); } catch { /* ignore */ }
   }, [theme]);
   return [theme, () => setTheme((t) => (t === "dark" ? "light" : "dark"))];
-}
-
-// ─── Cursor-following glow + ring ─────────────────────────────────────────────
-function CursorGlow() {
-  const glow = useRef(null);
-  const ring = useRef(null);
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia("(pointer: fine)").matches) return;
-    let mx = window.innerWidth / 2, my = window.innerHeight / 2;
-    let gx = mx, gy = my, rx = mx, ry = my, raf;
-    const onMove = (e) => { mx = e.clientX; my = e.clientY; };
-    window.addEventListener("pointermove", onMove);
-    const tick = () => {
-      gx += (mx - gx) * 0.10; gy += (my - gy) * 0.10;
-      rx += (mx - rx) * 0.30; ry += (my - ry) * 0.30;
-      if (glow.current) glow.current.style.transform = `translate3d(${gx}px,${gy}px,0) translate(-50%,-50%)`;
-      if (ring.current) ring.current.style.transform = `translate3d(${rx}px,${ry}px,0) translate(-50%,-50%)`;
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("pointermove", onMove); };
-  }, []);
-  return (
-    <>
-      <div ref={glow} className="pointer-events-none fixed left-0 top-0 z-30 h-72 w-72 rounded-full bg-indigo-500/15 blur-[90px] dark:bg-indigo-400/15" />
-      <div ref={ring} className="pointer-events-none fixed left-0 top-0 z-[60] hidden h-7 w-7 rounded-full border border-indigo-400/50 lg:block dark:border-white/40" />
-    </>
-  );
 }
 
 // ─── Scroll-reveal wrapper (IntersectionObserver) ─────────────────────────────
@@ -153,22 +124,6 @@ export default function Login({ onLogin, initialMode = "signin" }) {
   const [verifyNote, setVerifyNote] = useState(null);
   const [ssoBusy, setSsoBusy] = useState(false);
   const [ssoNote, setSsoNote] = useState(null);
-
-  // Pointer parallax for the background blobs.
-  const layers = useRef([]);
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia("(pointer: fine)").matches) return;
-    let tx = 0, ty = 0, cx = 0, cy = 0, raf;
-    const onMove = (e) => { tx = e.clientX / window.innerWidth - 0.5; ty = e.clientY / window.innerHeight - 0.5; };
-    window.addEventListener("pointermove", onMove);
-    const tick = () => {
-      cx += (tx - cx) * 0.05; cy += (ty - cy) * 0.05;
-      layers.current.forEach((el, i) => { if (el) { const d = (i + 1) * 22; el.style.transform = `translate(${cx * d}px, ${cy * d}px)`; } });
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("pointermove", onMove); };
-  }, []);
 
   const finish = (response) => {
     setToken(response.token);
@@ -300,14 +255,7 @@ export default function Login({ onLogin, initialMode = "signin" }) {
   const activeIndex = MODES.findIndex((m) => m.id === mode);
 
   return (
-    <div className="relative isolate min-h-screen w-full flex bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <CursorGlow />
-
-      {/* Flat background behind the whole sign-in screen. */}
-      <div className="pointer-events-none fixed inset-0 z-0">
-        <ExecUIBackground showModules={false} />
-      </div>
-
+    <div className="relative isolate min-h-screen w-full flex bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Back to the Home page */}
       <button
         onClick={() => (domainArea() === "app" ? window.location.assign(siteUrl("/")) : navigate("/"))}

@@ -397,7 +397,7 @@ export default function App() {
       window.location.replace(siteUrl(`${here.pathname}${here.search}`));
       return null;
     }
-    if (here.pathname === "/auth/handoff") return <HandoffLanding />;
+    if (here.pathname === "/auth/handoff") return <HandoffLanding onEnter={setUser} />;
   }
 
   // The IdP redirects here after SSO — it must render before the login gate,

@@ -261,17 +261,9 @@ html {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-@keyframes slide-right {
-  from { opacity: 0; transform: translateX(-6px); }
-  to   { opacity: 1; transform: translateX(0); }
-}
 @keyframes scale-in {
   from { opacity: 0; transform: scale(0.97); }
   to   { opacity: 1; transform: scale(1); }
-}
-@keyframes shimmer {
-  0%   { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
 }
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
@@ -281,16 +273,11 @@ html {
 
 .animate-fade-in      { animation: fade-in     200ms var(--ease-out) both; }
 .animate-slide-up     { animation: slide-up    250ms var(--ease-out) both; }
-.animate-slide-right  { animation: slide-right 200ms var(--ease-out) both; }
 .animate-scale-in     { animation: scale-in    180ms var(--ease-out) both; }
 .animate-shake        { animation: shake 0.35s ease-in-out; }
 
 .delay-75  { animation-delay: 40ms; }
 .delay-150 { animation-delay: 80ms; }
-.delay-200 { animation-delay: 100ms; }
-.delay-300 { animation-delay: 120ms; }
-.delay-400 { animation-delay: 140ms; }
-.delay-500 { animation-delay: 160ms; }
 .delay-700 { animation-delay: 180ms; }
 
 /* Auth form: children settle in together, quickly. */
@@ -319,11 +306,3 @@ html {
   border-radius: 4px;
 }
 
-/* ─── Subtle grid dot background ─────────────────────────────── */
-.bg-dot-pattern {
-  background-image: radial-gradient(circle, rgba(148, 163, 184, 0.15) 1px, transparent 1px);
-  background-size: 20px 20px;
-}
-.dark .bg-dot-pattern {
-  background-image: radial-gradient(circle, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
-}

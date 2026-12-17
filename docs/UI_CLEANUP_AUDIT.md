@@ -218,6 +218,10 @@ What changed:
 - **Sign-in and home page:** flat background, static logo, static headline in
   Inter, and no cursor glow, floating icons, tilt cards, marquees or count-up
   numbers.
+- **Later changes:** the solutions row on the home page scrolls again, by
+  request. The sign-in page's cursor glow, and its now-unused parallax loop,
+  were missed in the first pass and removed on 2026-12-17, along with
+  `ExecUIBackground` and other unused files, styles and packages.
 - **Honesty:** the marketing ExecAI overview no longer shows invented figures
   ("Email re-engagement", "+18%") when there's no data.
 

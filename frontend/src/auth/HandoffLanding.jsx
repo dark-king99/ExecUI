@@ -4,19 +4,26 @@
  * The site sends the browser here with a one-time code; this page trades it
  * for a session on this domain and continues — to checkout for a brand-new
  * enterprise, or into the workspace. The code is removed from the address bar
- * straight away and works once.
+ * straight away and works once. An enterprise's creator arriving for the first
+ * time sees the intro film before the workspace opens.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { auth, setToken } from "../services/api";
+import WorkspaceIntro from "../components/WorkspaceIntro";
 import { ENTERPRISE_ONBOARDING_KEY } from "./EnterpriseOnboarding";
 import { safeNext, siteUrl } from "../lib/domains";
 
 // A code redeems once; React's development double-render must not try twice.
 let started = false;
 
-export default function HandoffLanding() {
+export default function HandoffLanding({ onEnter }) {
+  const navigate = useNavigate();
   const [error, setError] = useState("");
+  // "buffering" while the server decides whether to show it; only checkout asks.
+  const [intro, setIntro] = useState(() => (new URLSearchParams(window.location.search).get("intro") === "1" ? "buffering" : "off"));
+  const openWorkspace = useCallback(() => navigate("/home", { replace: true }), [navigate]);
 
   useEffect(() => {
     if (started) return;
@@ -25,9 +32,10 @@ export default function HandoffLanding() {
     const code = q.get("code");
     const next = safeNext(q.get("next"), "/home");
     window.history.replaceState(null, "", "/auth/handoff"); // never leave the code in history
-    if (!code) { setError("This sign-in link is incomplete."); return; }
+    if (!code && localStorage.getItem("user")) { openWorkspace(); return; } // reloaded during the intro
+    if (!code) { setIntro("off"); setError("This sign-in link is incomplete."); return; }
 
-    auth.redeemHandoff(code).then((res) => {
+    auth.redeemHandoff(code).then(async (res) => {
       setToken(res.token);
       if (next.startsWith("/onboarding")) {
         // A new enterprise continuing to checkout with the plan chosen at sign-up.
@@ -41,11 +49,19 @@ export default function HandoffLanding() {
         window.location.replace(next);
         return;
       }
+      if (q.get("intro") === "1") {
+        onEnter({ ...res.user, token: res.token });
+        const { show } = await auth.claimIntro().catch(() => ({ show: false }));
+        if (show) setIntro("playing"); else openWorkspace();
+        return;
+      }
       // Stored before the reload so the workspace starts signed in.
       localStorage.setItem("user", JSON.stringify({ ...res.user, token: res.token }));
       window.location.replace(next);
-    }).catch((e) => setError(e?.message || "This sign-in link has expired."));
-  }, []);
+    }).catch((e) => { setIntro("off"); setError(e?.message || "This sign-in link has expired."); });
+  }, [onEnter, openWorkspace]);
+
+  if (intro !== "off") return <WorkspaceIntro play={intro === "playing"} onDone={openWorkspace} />;
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-6 dark:bg-slate-950">

@@ -103,6 +103,7 @@ test("enterprise sign-up end to end", { skip: !HAS_DB && "DATABASE_URL not set" 
     const u = await runUnscoped(() => prisma.user.findFirst({ where: { email: addr("ann") } }));
     assert.ok(u.emailVerifiedAt, "the admin's address is marked verified");
     assert.equal(u.provisionedVia, "signup");
+    assert.equal(u.introPending, true, "the creator still has the workspace intro to see");
     assert.ok(await bcrypt.compare("correct horse 9", u.passwordHash), "the password chosen at sign-up works");
     assert.equal(await tenants(company), 1);
 

@@ -369,6 +369,7 @@ model User {
   mfaSecret         String? // TOTP secret (base32); set during enrollment
   passwordChangedAt DateTime?
   emailVerifiedAt   DateTime? // set when the address was proven by a code sent to it
+  introPending      Boolean   @default(false) // enterprise creator who hasn't entered the workspace yet
 
   // ── Identity federation ────────────────────────────────────────────────
   // externalId  — the IdP's stable id for this user (SCIM "externalId").
