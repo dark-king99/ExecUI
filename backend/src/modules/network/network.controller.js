@@ -3,6 +3,8 @@ import * as collectors from "./network.collectors.js";
 import { syncMonitoring as runMonitoringSync } from "./network.monitoring.js";
 import * as backups from "./network.backups.js";
 import { sendError } from "../../lib/errors.js";
+// Company-wide figures are worked out once and shared by everyone in the organization.
+import { shared } from "../../lib/cache.js";
 
 const tid = (req) => req.user.tenantId;
 
@@ -15,9 +17,9 @@ const handle = (fn) => async (req, res) => {
 };
 
 // Dashboard
-export const getDashboardOverview = handle((req) => svc.getDashboardOverview(tid(req)));
-export const getDeviceUsage       = handle((req) => svc.getDeviceUsage(tid(req)));
-export const getStorageStats      = handle((req) => svc.getStorageStats(tid(req)));
+export const getDashboardOverview = handle((req) => shared("network.getDashboardOverview", tid(req), null, () => svc.getDashboardOverview(tid(req))));
+export const getDeviceUsage       = handle((req) => shared("network.getDeviceUsage", tid(req), null, () => svc.getDeviceUsage(tid(req))));
+export const getStorageStats      = handle((req) => shared("network.getStorageStats", tid(req), null, () => svc.getStorageStats(tid(req))));
 
 // Devices
 export const listDevices   = handle((req) => svc.listDevices(tid(req), req.query));
@@ -33,7 +35,7 @@ export const acknowledgeAlert = handle((req) => svc.acknowledgeAlert(tid(req), r
 export const resolveAlert     = handle((req) => svc.resolveAlert(tid(req), req.params.id));
 
 // Traffic
-export const getTrafficOverview  = handle((req) => svc.getTrafficOverview(tid(req)));
+export const getTrafficOverview  = handle((req) => shared("network.getTrafficOverview", tid(req), null, () => svc.getTrafficOverview(tid(req))));
 export const getTopTalkers       = handle((req) => svc.getTopTalkers(tid(req)));
 export const getTrafficProtocols = handle((req) => svc.getTrafficProtocols(tid(req), req.query));
 export const getTrafficConversations = handle((req) => svc.getTrafficConversations(tid(req), req.query));
@@ -59,7 +61,7 @@ export const getServiceHealth  = handle((req) => svc.getServiceHealth(tid(req), 
 
 // Capacity
 export const getCapacityLinks   = handle((req) => svc.getCapacityLinks(tid(req)));
-export const getCapacitySummary = handle((req) => svc.getCapacitySummary(tid(req)));
+export const getCapacitySummary = handle((req) => shared("network.getCapacitySummary", tid(req), null, () => svc.getCapacitySummary(tid(req))));
 
 // Automation
 export const listAutomationJobs      = handle((req) => svc.listAutomationJobs(tid(req), req.query));
@@ -102,11 +104,11 @@ export const updateServer      = handle((req) => svc.updateServer(tid(req), req.
 export const deleteServer      = handle((req) => svc.deleteServer(tid(req), req.params.id));
 export const restartServer     = handle((req) => svc.restartServer(tid(req), req.params.id));
 export const syncServerMetrics = handle((req) => svc.syncServerMetrics(tid(req), req.params.id));
-export const getServerMetrics  = handle((req) => svc.getServerMetrics(tid(req)));
+export const getServerMetrics  = handle((req) => shared("network.getServerMetrics", tid(req), null, () => svc.getServerMetrics(tid(req))));
 
 // Monitor
-export const getMonitorOverview = handle((req) => svc.getMonitorOverview(tid(req)));
-export const getMonitorMetrics  = handle((req) => svc.getMonitorMetrics(tid(req)));
+export const getMonitorOverview = handle((req) => shared("network.getMonitorOverview", tid(req), null, () => svc.getMonitorOverview(tid(req))));
+export const getMonitorMetrics  = handle((req) => shared("network.getMonitorMetrics", tid(req), null, () => svc.getMonitorMetrics(tid(req))));
 export const getMonitorEvents   = handle((req) => svc.getMonitorEvents(tid(req)));
 
 // User Restrictions
@@ -131,7 +133,7 @@ export const getFirewallLogs    = handle((req) => svc.getFirewallLogs(tid(req)))
 export const syncAllNetwork = handle((req) => svc.syncAllNetwork(tid(req)));
 
 // Topology map + collection
-export const getTopologyMap  = handle((req) => svc.getTopologyMap(tid(req)));
+export const getTopologyMap  = handle((req) => shared("network.getTopologyMap", tid(req), null, () => svc.getTopologyMap(tid(req))));
 export const listCollectors  = handle((req) => collectors.listCollectors(tid(req)));
 export const createCollector = handle((req) => collectors.createCollector(tid(req), req.user.userId, req.body ?? {}));
 export const revokeCollector = handle((req) => collectors.revokeCollector(tid(req), req.user.userId, req.params.id));

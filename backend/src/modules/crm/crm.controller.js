@@ -2,6 +2,8 @@ import * as svc from "./crm.service.js";
 import * as dash from "./crm.dashboard.service.js";
 import { capture } from "../../lib/analytics.js";
 import { sendError } from "../../lib/errors.js";
+// Company-wide figures are worked out once and shared by everyone in the organization.
+import { shared } from "../../lib/cache.js";
 
 const tid  = (req) => req.user.tenantId;
 const uid  = (req) => req.user.userId;
@@ -84,13 +86,13 @@ export const listSequences   = handle((req) => svc.listSequences(tid(req)));
 export const createSequence  = handle((req) => svc.createSequence(tid(req), req.body));
 
 // Forecast
-export const getForecastSummary    = handle((req) => svc.getForecastSummary(tid(req)));
-export const getForecastByRep      = handle((req) => svc.getForecastByRep(tid(req)));
-export const getForecastCategories = handle((req) => svc.getForecastCategories(tid(req)));
+export const getForecastSummary    = handle((req) => shared("crm.getForecastSummary", tid(req), null, () => svc.getForecastSummary(tid(req))));
+export const getForecastByRep      = handle((req) => shared("crm.getForecastByRep", tid(req), null, () => svc.getForecastByRep(tid(req))));
+export const getForecastCategories = handle((req) => shared("crm.getForecastCategories", tid(req), null, () => svc.getForecastCategories(tid(req))));
 
 // Pipeline
 export const getPipelineSummary = handle((req) => svc.getPipelineSummary(tid(req), req.query));
-export const getPipelineOwners  = handle((req) => svc.getPipelineOwners(tid(req)));
+export const getPipelineOwners  = handle((req) => shared("crm.getPipelineOwners", tid(req), null, () => svc.getPipelineOwners(tid(req))));
 
 // AI
 export const aiChat      = handle((req) => svc.aiChat(tid(req), req.body, uid(req), { role: req.user.role, access: req.access }));
@@ -109,19 +111,19 @@ export const listResolutions = handle((req) => svc.listResolutions(tid(req)));
 export const voteResolution  = handle((req) => svc.voteResolution(tid(req), req.params.id, uid(req)));
 
 // CRM Analytics
-export const getCrmAnalyticsSummary  = handle((req) => svc.getCrmAnalyticsSummary(tid(req)));
-export const getCrmAnalyticsFunnel   = handle((req) => svc.getCrmAnalyticsFunnel(tid(req)));
-export const getCrmAnalyticsVelocity = handle((req) => svc.getCrmAnalyticsVelocity(tid(req)));
-export const getCrmAnalyticsWinLoss  = handle((req) => svc.getCrmAnalyticsWinLoss(tid(req)));
+export const getCrmAnalyticsSummary  = handle((req) => shared("crm.getCrmAnalyticsSummary", tid(req), null, () => svc.getCrmAnalyticsSummary(tid(req))));
+export const getCrmAnalyticsFunnel   = handle((req) => shared("crm.getCrmAnalyticsFunnel", tid(req), null, () => svc.getCrmAnalyticsFunnel(tid(req))));
+export const getCrmAnalyticsVelocity = handle((req) => shared("crm.getCrmAnalyticsVelocity", tid(req), null, () => svc.getCrmAnalyticsVelocity(tid(req))));
+export const getCrmAnalyticsWinLoss  = handle((req) => shared("crm.getCrmAnalyticsWinLoss", tid(req), null, () => svc.getCrmAnalyticsWinLoss(tid(req))));
 
 // Opportunities
-export const getOpportunitiesSummary = handle((req) => svc.getOpportunitiesSummary(tid(req)));
+export const getOpportunitiesSummary = handle((req) => shared("crm.getOpportunitiesSummary", tid(req), null, () => svc.getOpportunitiesSummary(tid(req))));
 export const listOpportunities       = handle((req) => svc.listOpportunities(tid(req), req.query));
 export const createOpportunity       = handle((req) => svc.createOpportunity(tid(req), { ...req.body, ownerId: req.body.ownerId ?? req.user.userId }));
 
 // Renewals
 export const listRenewals       = handle((req) => svc.listRenewals(tid(req), req.query));
-export const getRenewalsSummary = handle((req) => svc.getRenewalsSummary(tid(req)));
+export const getRenewalsSummary = handle((req) => shared("crm.getRenewalsSummary", tid(req), null, () => svc.getRenewalsSummary(tid(req))));
 
 // Cases — the CRM's view of the helpdesk's tickets. Writes carry the acting user
 // because the helpdesk records who changed what on the ticket's timeline.
@@ -151,7 +153,7 @@ export const createMeeting = handle((req) => svc.createMeeting(tid(req), req.bod
 
 // Reps
 export const listReps       = handle((req) => svc.listReps(tid(req), req.query));
-export const getRepsSummary = handle((req) => svc.getRepsSummary(tid(req)));
+export const getRepsSummary = handle((req) => shared("crm.getRepsSummary", tid(req), null, () => svc.getRepsSummary(tid(req))));
 
 // Integrations
 export const listIntegrations        = handle((req) => svc.listIntegrations(tid(req)));
@@ -162,7 +164,7 @@ export const syncIntegrations        = handle((req) => svc.syncIntegrations(tid(
 
 // Database
 export const getDatabaseRecords = handle((req) => svc.getDatabaseRecords(tid(req), req.query));
-export const getDatabaseUsage   = handle((req) => svc.getDatabaseUsage(tid(req)));
+export const getDatabaseUsage   = handle((req) => shared("crm.getDatabaseUsage", tid(req), null, () => svc.getDatabaseUsage(tid(req))));
 export const getDatabaseAudit   = handle((req) => svc.getDatabaseAudit(tid(req), req.query));
 
 // Teams

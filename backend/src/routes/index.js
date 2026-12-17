@@ -31,6 +31,7 @@ import helpdeskRoutes from "../modules/helpdesk/helpdesk.routes.js";
 import tenantRoutes from "../modules/tenants/tenants.routes.js";
 import { authenticate } from "../middleware/auth.middleware.js";
 import { requireModule, requireTrialAccess } from "../middleware/access.middleware.js";
+import { cacheableRoute, responseCache } from "../lib/cache.js";
 import { rewardTracking } from "../middleware/rewardTracking.middleware.js";
 
 const router = express.Router();
@@ -58,6 +59,8 @@ router.use(
     ? next()
     : authenticate(req, res, next),
   requireTrialAccess,
+  // Repeated reads are answered from the cache until their data changes.
+  responseCache(cacheableRoute),
 );
 router.use("/users",      userRoutes);
 router.use("/roles",      roleRoutes);

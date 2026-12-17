@@ -39,8 +39,8 @@ Cross-refs: [`SECURITY.md`](./SECURITY.md) (secret rotation), [`docs/DATA-STATUS
 ## 3. Caching strategy & invalidation — ✅
 - **Client query cache** (`hooks/useApi`): in-memory `queryCache` keyed per query; `invalidateQueries()` + a cross-page **invalidation bus**; `useDataSync` refetches on window focus and after mutations, so a write on one page refreshes dependent reads elsewhere.
 - **Polling:** dashboards use `pollingInterval` for near-live data without hammering the API.
-- **HTTP:** static assets served `immutable, maxAge 7d`; `compression` (gzip) on all responses.
-- **Server cache:** intentionally **stateless** today (rate limiter and query results are in-process). **When scaling to multiple instances, move the rate limiter and any shared cache to Redis** (noted in `deployment.yaml`). Invalidation there is TTL + explicit key busting on write.
+- **HTTP:** hashed assets are kept for a year, pages are re-checked, API answers are private; `compression` on all responses.
+- **Server cache:** Redis (`REDIS_URL`) or in-process memory, up to 60 seconds, dropped as soon as the tables behind an answer change. See [`docs/CACHING.md`](./docs/CACHING.md), which also covers Cloudflare. The **rate limiter and live notifications are still in-process**; move them to Redis before running more than one instance.
 
 ## 4. Disaster recovery — 📋
 **Backups**
@@ -125,6 +125,6 @@ In place: semantic landmarks, keyboard-focusable controls with visible focus rin
 2. ~~**Tenant-deletion cascade**~~ — **done**: all 36 remaining tenant foreign keys now cascade, and organization deletion is a guarded, staged flow (typed-name confirmation → legal-hold refusal → 30-day grace window → scheduled purge). See [`docs/TENANCY.md`](./docs/TENANCY.md).
 3. **Object-store access control** — uploaded files are served as static objects at `/api/uploads/<key>` (unguessable keys, but no authorization). This is what lets a signing counterparty read a document without an account; put it behind **signed, expiring URLs** before storing genuinely restricted material. See [`docs/DOCUMENTS.md`](./docs/DOCUMENTS.md) §7.
 4. **Accessibility audit** — axe/Lighthouse sweep + fixes to WCAG 2.1 AA; focus-trap all modals.
-5. **Redis** — shared rate-limit + cache store to unlock horizontal scaling.
+5. **Redis** — the cache uses it (`docs/CACHING.md`); the rate limiter and live notifications still need moving to unlock horizontal scaling.
 6. **Test depth** — per-module API integration tests + a Playwright login→section smoke suite in CI.
 7. **First DR rehearsal** — run the restore drill, record RTO/RPO actuals.

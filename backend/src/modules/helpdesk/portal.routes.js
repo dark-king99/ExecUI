@@ -52,8 +52,15 @@ const handle = (fn, status = 200) => async (req, res) => {
 const session = (req) => portal.resolveSession(req.params.slug, bearer(req));
 
 // ── Public: the org + help centre ────────────────────────────────────────────
-router.get("/:slug", handle((req) => portal.landing(req.params.slug)));
-router.get("/:slug/help", handle((req) => portal.helpIndex(req.params.slug)));
+// The same for every visitor, so a CDN may hold these two for a minute.
+const forEveryone = (fn) => async (req, res) => {
+  try {
+    const body = await fn(req);
+    res.set("Cache-Control", "public, max-age=60").json(body);
+  } catch (err) { sendError(res, err); }
+};
+router.get("/:slug", forEveryone((req) => portal.landing(req.params.slug)));
+router.get("/:slug/help", forEveryone((req) => portal.helpIndex(req.params.slug)));
 router.get("/:slug/help/search", handle((req) => portal.helpSearch(req.params.slug, req.query.q)));
 router.post("/:slug/help/suggest", handle((req) => portal.helpSuggest(req.params.slug, req.body?.text)));
 router.get("/:slug/help/:article", handle((req) => portal.helpArticle(req.params.slug, req.params.article)));

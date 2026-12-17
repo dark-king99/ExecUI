@@ -30,6 +30,7 @@
 import { jobFailed } from "../../../lib/analytics.js";
 import crypto from "crypto";
 import prisma from "../../../config/database.js";
+import { noteWrite } from "../../../lib/cache.js";
 import { runUnscoped, runWithTenant } from "../../../lib/tenantContext.js";
 import { onDomainEvent } from "../../../lib/domainEvents.js";
 import { log } from "../../../lib/logger.js";
@@ -166,6 +167,7 @@ export async function claim(n = BATCH) {
         LIMIT ${n}
         FOR UPDATE OF e2 SKIP LOCKED)
     RETURNING e.id`;
+  if (rows.length) await noteWrite(undefined, ["MarketingJourneyEnrollment"]); // raw SQL: tell the cache
   return rows.map((r) => r.id);
 }
 

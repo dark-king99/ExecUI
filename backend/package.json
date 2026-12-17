@@ -33,6 +33,7 @@
         "pdfkit": "^0.19.1",
         "pg": "^8.22.0",
         "posthog-node": "^5.46.1",
+        "redis": "^6.4.0",
         "zod": "^3.25.76"
     },
     "devDependencies": {

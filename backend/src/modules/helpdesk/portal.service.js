@@ -23,6 +23,7 @@
  */
 import crypto from "crypto";
 import prisma from "../../config/database.js";
+import { shared } from "../../lib/cache.js";
 import { runUnscoped, runWithTenant } from "../../lib/tenantContext.js";
 import { sendEmail, emailConfigured } from "../../lib/email.js";
 import { log } from "../../lib/logger.js";
@@ -71,7 +72,7 @@ export async function resolveTenant(slug) {
 /** Public landing data: who this is, plus the help centre. No account needed. */
 export async function landing(slug) {
   const tenant = await resolveTenant(slug);
-  const help = await runWithTenant({ tenantId: tenant.id }, async () => kb.publicIndex());
+  const help = await runWithTenant({ tenantId: tenant.id }, async () => shared("portal.help", tenant.id, null, () => kb.publicIndex()));
   return {
     organization: { name: tenant.name, slug: tenant.slug },
     // The customers reading this page are the organization's, not ours. Only
@@ -348,7 +349,7 @@ export async function rateMyTicket(session, id, body = {}) {
 // ── Help centre (no session needed) ──────────────────────────────────────────
 export async function helpIndex(slug) {
   const tenant = await resolveTenant(slug);
-  return runWithTenant({ tenantId: tenant.id }, async () => kb.publicIndex());
+  return runWithTenant({ tenantId: tenant.id }, async () => shared("portal.help", tenant.id, null, () => kb.publicIndex()));
 }
 
 export async function helpArticle(slug, slugOrId) {

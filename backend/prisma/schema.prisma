@@ -431,6 +431,8 @@ model UserSession {
   startedAt DateTime  @default(now())
   endedAt   DateTime?
   isActive  Boolean   @default(true)
+
+  @@index([tenantId])
 }
 
 model AuditLog {
@@ -445,6 +447,8 @@ model AuditLog {
   detail     String?
   ipAddress  String?
   createdAt  DateTime @default(now())
+
+  @@index([tenantId, createdAt])
 }
 
 model RefundRequest {
@@ -481,6 +485,8 @@ model Role {
 
   rolePermissions RolePermission[]
   users           User[]
+
+  @@index([tenantId])
 }
 
 model Permission {
@@ -510,6 +516,8 @@ model Contact {
   emailDeliveries    MarketingEmailDelivery[]
   journeyEnrollments MarketingJourneyEnrollment[]
   opportunities      CrmOpportunity[]
+
+  @@index([tenantId, createdAt])
 }
 
 model RolePermission {
@@ -649,6 +657,8 @@ model CrmServiceUsage {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@unique([service_name, userId, tenantId])
+
+  @@index([tenantId, createdAt])
 }
 
 // -- Marketing Dashboard Models ------------------------------------------------
@@ -667,6 +677,8 @@ model MarketingTodo {
 
   user   User   @relation(fields: [userId], references: [id])
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
 }
 
 model MarketingScheduleEvent {
@@ -682,6 +694,8 @@ model MarketingScheduleEvent {
 
   user   User   @relation(fields: [userId], references: [id])
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
 }
 
 model MarketingActivity {
@@ -695,6 +709,8 @@ model MarketingActivity {
 
   user   User   @relation(fields: [userId], references: [id])
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
 }
 
 // -- Network Dashboard Models --------------------------------------------------
@@ -755,6 +771,8 @@ model NetworkAlert {
 
   device NetworkDevice? @relation(fields: [deviceId], references: [id])
   tenant Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
 }
 
 model NetworkIncident {
@@ -769,6 +787,8 @@ model NetworkIncident {
   updatedAt   DateTime  @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
 }
 
 model NetworkChange {
@@ -782,6 +802,8 @@ model NetworkChange {
   updatedAt   DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
 }
 
 model NetworkBackup {
@@ -794,6 +816,8 @@ model NetworkBackup {
   createdAt   DateTime @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
 }
 
 model NetworkServer {
@@ -817,6 +841,8 @@ model NetworkServer {
   updatedAt   DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
 }
 
 model NetworkUserRestriction {
@@ -837,6 +863,8 @@ model NetworkUserRestriction {
   updatedAt      DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
 }
 
 model FirewallRule {
@@ -860,6 +888,8 @@ model FirewallRule {
   updatedAt   DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
 }
 
 model MarketingCampaign {
@@ -905,6 +935,8 @@ model MarketingCampaign {
   tenant          Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   createdAt       DateTime                 @default(now())
   updatedAt       DateTime                 @updatedAt
+
+  @@index([tenantId, createdAt])
 }
 
 model MarketingAudience {
@@ -923,6 +955,8 @@ model MarketingAudience {
   tenant      Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   createdAt   DateTime                  @default(now())
   updatedAt   DateTime                  @updatedAt
+
+  @@index([tenantId, createdAt])
 }
 
 model MarketingExperiment {
@@ -940,6 +974,8 @@ model MarketingExperiment {
   tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+
+  @@index([tenantId, createdAt])
 }
 
 // -- Services / Business Operations Models ------------------------------------
@@ -955,6 +991,8 @@ model BizTransaction {
   tenantId    String
   tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())
+
+  @@index([tenantId, createdAt])
 }
 
 model BizTaxPlan {
@@ -968,6 +1006,8 @@ model BizTaxPlan {
   tenantId          String
   tenant            Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   createdAt         DateTime @default(now())
+
+  @@index([tenantId, createdAt])
 }
 
 model BizInvestment {
@@ -981,6 +1021,8 @@ model BizInvestment {
   tenantId      String
   tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   createdAt     DateTime @default(now())
+
+  @@index([tenantId, createdAt])
 }
 
 model BizSOP {
@@ -995,6 +1037,8 @@ model BizSOP {
   tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([tenantId, createdAt])
 }
 
 model BizGoal {
@@ -1011,6 +1055,8 @@ model BizGoal {
   tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([tenantId, createdAt])
 }
 
 model BizMarketAnalysis {
@@ -1025,6 +1071,8 @@ model BizMarketAnalysis {
   tenantId      String
   tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   createdAt     DateTime @default(now())
+
+  @@index([tenantId, createdAt])
 }
 
 model BizProject {
@@ -1042,6 +1090,8 @@ model BizProject {
   tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  @@index([tenantId, createdAt])
 }
 
 model BizTask {
@@ -1057,6 +1107,8 @@ model BizTask {
   tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([tenantId, createdAt])
 }
 
 model DeptMessage {
@@ -2898,6 +2950,8 @@ model MarketingAudienceMember {
   contact  Contact           @relation(fields: [contactId], references: [id], onDelete: Cascade)
 
   @@unique([audienceId, contactId])
+
+  @@index([tenantId])
 }
 
 // ── Journey Builder and Automation Studio ───────────────────────────────────

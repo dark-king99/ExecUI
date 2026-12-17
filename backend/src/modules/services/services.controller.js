@@ -1,5 +1,7 @@
 import * as svc from "./services.service.js";
 import { sendError } from "../../lib/errors.js";
+// Company-wide figures are worked out once and shared by everyone in the organization.
+import { shared } from "../../lib/cache.js";
 
 const handle = (fn) => async (req, res) => {
   try {
@@ -15,7 +17,7 @@ const handle = (fn) => async (req, res) => {
 const tid = (req) => req.user.tenantId;
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
-export const getDashboardStats = handle((req) => svc.getDashboardStats(tid(req)));
+export const getDashboardStats = handle((req) => shared("services.getDashboardStats", tid(req), null, () => svc.getDashboardStats(tid(req))));
 
 // ── Financial ─────────────────────────────────────────────────────────────────
 export const listTransactions  = handle((req) => svc.listTransactions(tid(req)));

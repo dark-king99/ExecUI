@@ -25,9 +25,15 @@ services:
       timeout: 3s
       retries: 20
 
+  # Cache only: nothing is saved to disk, and old answers are dropped when full.
+  redis:
+    image: redis:7-alpine
+    command: redis-server --save "" --appendonly no --maxmemory 128mb --maxmemory-policy allkeys-lru
+
   backend:
     build: ./backend
     environment:
+      REDIS_URL: redis://redis:6379
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/execui?schema=public
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       JWT_EXPIRES: ${JWT_EXPIRES:-30d}
@@ -46,6 +52,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_started
 
   frontend:
     build: ./frontend

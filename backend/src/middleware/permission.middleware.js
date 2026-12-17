@@ -1,7 +1,23 @@
 import prisma from "../config/database.js";
+import { shared } from "../lib/cache.js";
 import { sendError } from "../lib/errors.js";
 
 const ADMIN_ROLES = new Set(["enterprise_admin", "system_admin"]);
+
+/**
+ * The caller's role and permission keys, or null if the account is gone. Cached
+ * until the user, their role or its permissions change.
+ */
+const permissionsOf = (userId, tenantId) => shared("access.permissions", tenantId, userId, async () => {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: { role: { include: { rolePermissions: { include: { permission: true } } } } },
+  });
+  return user && {
+    role: user.role?.name ?? null,
+    keys: user.role?.rolePermissions?.map((entry) => entry.permission.key) ?? [],
+  };
+});
 
 /**
  * Require a role permission. Admins pass; everyone else must hold the key.
@@ -23,26 +39,12 @@ export const requirePermission = (permissionKey) => {
         return res.status(401).json({ message: "Unauthorized" });
       }
 
-      const user = await prisma.user.findUnique({
-        where: { id: userId },
-        include: {
-          role: {
-            include: {
-              rolePermissions: {
-                include: { permission: true },
-              },
-            },
-          },
-        },
-      });
-
-      if (!user) {
+      const held = await permissionsOf(userId, req.user.tenantId);
+      if (!held) {
         return res.status(401).json({ message: "Unauthorized" });
       }
-      if (ADMIN_ROLES.has(user.role?.name)) return next();
-
-      const permissions = user.role?.rolePermissions?.map((entry) => entry.permission.key) ?? [];
-      if (!permissions.includes(permissionKey)) {
+      if (ADMIN_ROLES.has(held.role)) return next();
+      if (!held.keys.includes(permissionKey)) {
         return res.status(403).json({ message: "Permission denied" });
       }
 

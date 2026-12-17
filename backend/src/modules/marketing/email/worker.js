@@ -16,6 +16,7 @@
  */
 import { jobFailed } from "../../../lib/analytics.js";
 import prisma from "../../../config/database.js";
+import { noteWrite } from "../../../lib/cache.js";
 import { runUnscoped, runWithTenant } from "../../../lib/tenantContext.js";
 import { log } from "../../../lib/logger.js";
 import { emailProvider } from "./provider.js";
@@ -69,6 +70,7 @@ export async function claim(n = BATCH) {
         LIMIT ${n}
         FOR UPDATE OF d2 SKIP LOCKED)
     RETURNING d.id`;
+  if (rows.length) await noteWrite(undefined, ["MarketingEmailDelivery"]); // raw SQL: tell the cache
   return rows.map((r) => r.id);
 }
 

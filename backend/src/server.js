@@ -2,6 +2,7 @@ import "./load-env.js";
 import { execSync } from "child_process";
 import app from "./app.js";
 import prisma from "./config/database.js";
+import { closeCache } from "./lib/cache.js";
 import { log } from "./lib/logger.js";
 import { shutdownAnalytics } from "./lib/analytics.js";
 import { posthogLog, shutdownPostHogLogs } from "./lib/posthogLogs.js";
@@ -127,6 +128,7 @@ for (const sig of ["SIGTERM", "SIGINT"]) {
     stopJourneyWorker();
     stopExecAiWorker();
     stopTenantScheduler();
+    await closeCache();
     await shutdownAnalytics();
     await shutdownPostHogLogs();
     process.exit(0);

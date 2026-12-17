@@ -18,6 +18,8 @@ import collectorRoutes from "./modules/network/collector.routes.js";
 import marketingPublicRoutes from "./modules/marketing/email/public.routes.js";
 import portalRoutes from "./modules/helpdesk/portal.routes.js";
 import { STORAGE_ROOT } from "./lib/storage.js";
+import { cacheStatus } from "./lib/cache.js";
+import { privateByDefault, siteHeaders, trustProxy, uploadHeaders } from "./lib/httpCaching.js";
 import publicPages from "./lib/publicPages.js";
 import { billingWebhook } from "./modules/account/account.controller.js";
 import { paddleWebhookIpAllowlist } from "./modules/billing/paddle-webhook-ips.js";
@@ -28,8 +30,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 
 // Correct client IPs behind a proxy/ingress so rate limiting keys on the real
-// address (Retry-After, per-IP budgets, audit logs).
-app.set("trust proxy", 1);
+// address (Retry-After, per-IP budgets, audit logs), with or without a CDN.
+app.set("trust proxy", trustProxy);
 app.disable("x-powered-by");
 
 // ── Speed ────────────────────────────────────────────────────────────────────
@@ -124,7 +126,7 @@ const ready = async (_req, res) => {
       prisma.$queryRaw`SELECT 1`,
       new Promise((_, rej) => setTimeout(() => rej(new Error("db timeout")), 2000)),
     ]);
-    res.json({ status: "ok", db: "up", dbMs: Date.now() - started, uptimeSec: Math.round(process.uptime()) });
+    res.json({ status: "ok", db: "up", dbMs: Date.now() - started, cache: cacheStatus(), uptimeSec: Math.round(process.uptime()) });
   } catch (err) {
     res.status(503).json({ status: "degraded", db: "down", error: err.message, uptimeSec: Math.round(process.uptime()) });
   }
@@ -134,7 +136,10 @@ app.get("/health/ready", ready);
 app.get("/api/health", ready);
 
 // ── Object storage (uploaded assets served from disk, not the DB) ─────────
-app.use("/api/uploads", express.static(STORAGE_ROOT, { maxAge: "7d", immutable: true }));
+app.use("/api/uploads", express.static(STORAGE_ROOT, { setHeaders: uploadHeaders }));
+
+// Everything below is one person's data unless the route says otherwise.
+app.use("/api", privateByDefault);
 
 // ── Customer support portal ───────────────────────────────────────────────
 // Mounted ahead of the app's routes: its callers are customers with no
@@ -159,10 +164,13 @@ const distPath = path.resolve(__dirname, "../../frontend/dist");
 if (fs.existsSync(distPath)) {
   // `extensions`: /privacy is served from privacy.html, which carries that
   // page's own title and description (see frontend/vite.config.js).
-  app.use(express.static(distPath, { extensions: ["html"] }));
+  app.use(express.static(distPath, { extensions: ["html"], setHeaders: siteHeaders }));
+  // A file from an earlier release. Answering with the page instead would let a
+  // browser or CDN keep HTML under a script's address.
+  app.use("/assets", (_req, res) => res.status(404).set("Cache-Control", "no-store").type("text/plain").send("Not found\n"));
   // SPA fallback: all non-API routes return index.html
   app.get("*", (_req, res) => {
-    res.sendFile(path.join(distPath, "index.html"));
+    res.sendFile(path.join(distPath, "index.html"), { headers: { "Cache-Control": "no-cache" } });
   });
 }
 
