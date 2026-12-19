@@ -102,7 +102,7 @@ export default function Footer() {
         {/* Bottom bar */}
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-slate-200 pt-6 dark:border-white/10 sm:flex-row">
           <p className="text-xs text-slate-400 dark:text-slate-500">
-            © {year} ExecUI. All rights reserved.
+            © {year} SUL TECH. ExecUI is a product of SUL TECH. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-slate-400 dark:text-slate-500">
             <button onClick={() => navigate("/privacy")} className="transition hover:text-slate-700 dark:hover:text-slate-200">

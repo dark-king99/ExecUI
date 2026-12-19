@@ -5,8 +5,8 @@ import { ArrowLeft, ArrowUpRight, ShieldCheck, Building2, Users, Lock, Database,
 import Footer from "../components/Footer";
 
 // Effective date — bump when the policy materially changes.
-const EFFECTIVE_DATE = "November 9, 2026";
-const CONTACT_EMAIL = "privacy@execui.app";
+const EFFECTIVE_DATE = "December 17, 2026";
+const CONTACT_EMAIL = "privacy@executiveui.com";
 
 function Section({ id, title, icon: Icon, children }) {
   return (
@@ -30,6 +30,7 @@ const TOC = [
   { id: "roles", label: "Who this covers & our roles" },
   { id: "collect", label: "Information we collect" },
   { id: "use", label: "How we use information" },
+  { id: "google", label: "Google account data" },
   { id: "isolation", label: "Multi-tenant data isolation" },
   { id: "sharing", label: "Sharing & subprocessors" },
   { id: "security", label: "How we protect data" },
@@ -116,8 +117,10 @@ export default function PrivacyPolicy() {
         <div className="space-y-12">
           <Section id="roles" title="1. Who this covers & our roles" icon={Building2}>
             <p>
-              ExecUI is a business-operations platform provided to organizations
-              on a subscription basis. This policy applies to two groups:
+              ExecUI is a business-operations platform provided by SUL TECH to
+              organizations on a subscription basis. In this policy, "ExecUI",
+              "we" and "us" mean SUL TECH as the provider of ExecUI. This policy
+              applies to two groups:
             </p>
             <ul className="list-disc space-y-1.5 pl-5">
               <li>
@@ -157,7 +160,7 @@ export default function PrivacyPolicy() {
               <li><strong>Account &amp; identity</strong> — name, work email, employee ID, job title, department, role, and the organization you belong to.</li>
               <li><strong>Authentication &amp; security</strong> — hashed passwords (we never store them in plain text), multi-factor (TOTP) settings, active sessions, and login/audit events.</li>
               <li><strong>Content you create</strong> — records you enter into CRM, marketing, network, analytics and services modules; messages you send in the in-app directory and department channels; files you attach to entities.</li>
-              <li><strong>Configuration &amp; integrations</strong> — connection settings and outbound API secrets you configure (secrets are encrypted at rest; see §6).</li>
+              <li><strong>Configuration &amp; integrations</strong> — connection settings and outbound API secrets you configure (secrets are encrypted at rest; see §7).</li>
               <li><strong>Billing</strong> — plan selection, billing status, transaction identifiers, and payment-provider responses. Payment-card details are collected and handled by the provider’s checkout, not stored by ExecUI.</li>
               <li><strong>Usage &amp; technical data</strong> — IP address, device/browser information, request logs, and product interactions used to operate, secure, and improve the service.</li>
             </ul>
@@ -206,7 +209,76 @@ export default function PrivacyPolicy() {
             </p>
           </Section>
 
-          <Section id="isolation" title="4. Multi-tenant data isolation" icon={Lock}>
+          <Section id="google" title="4. Google account data" icon={Lock}>
+            <p>
+              You can choose to connect your Google account under{" "}
+              <strong>Account → Connected accounts</strong>. Nobody else can
+              connect it for you. When you do, Google asks you to approve the
+              access below, and ExecUI uses it only for the purposes listed.
+            </p>
+            <p><strong>What we access</strong></p>
+            <ul className="list-disc space-y-1.5 pl-5">
+              <li><strong>Your email address</strong>, to show which account is connected.</li>
+              <li><strong>Gmail, read-only</strong>, to match your email with your organization's CRM contacts and to answer your own questions in ExecAI.</li>
+              <li><strong>Google Calendar, read-only</strong>, to record meetings with CRM contacts and to answer your own questions in ExecAI.</li>
+              <li><strong>Google Drive file names and links</strong>, only if you turn on file search. We do not read the contents of your files.</li>
+              <li><strong>Sending email</strong>, only when an administrator connects a shared support inbox, so help desk replies go out from that address.</li>
+            </ul>
+            <p><strong>How we use it</strong></p>
+            <ul className="list-disc space-y-1.5 pl-5">
+              <li><strong>Email:</strong> each new message is checked against your organization's CRM contacts. For messages with a known contact, we save the subject and a snippet of up to 200 characters as CRM activity. We do not store message bodies. Other messages are not stored.</li>
+              <li><strong>Calendar:</strong> events that include a CRM contact are saved as CRM meetings with the event title, time and contact.</li>
+              <li><strong>ExecAI:</strong> when you ask, ExecAI can search your own email, calendar and file names. It never reads a colleague's account, and it cannot send, delete, reply to or accept anything. The results it finds are sent to the AI service described in §3 only to answer your question.</li>
+              <li><strong>Support inbox:</strong> new messages to the connected address, including their text, become help desk tickets, and replies are sent from that address.</li>
+            </ul>
+            <p>
+              CRM activity, meetings and tickets created this way become part of
+              your organization's workspace. Colleagues can see them according
+              to the roles and permissions your administrators set.
+            </p>
+            <p><strong>What we do not do</strong></p>
+            <ul className="list-disc space-y-1.5 pl-5">
+              <li>We do not sell Google user data or use it for advertising.</li>
+              <li>We do not use Google user data to develop, improve or train generalized AI or machine-learning models.</li>
+              <li>We do not transfer it to others except as needed to provide the features above, to comply with law, or as part of a merger or acquisition.</li>
+              <li>No person at SUL TECH reads your Google data unless you ask us to, it is needed for security or to comply with law, or it has been aggregated and anonymized for internal operations.</li>
+            </ul>
+            <p>
+              ExecUI's use and transfer of information received from Google APIs
+              to any other app will adhere to the{" "}
+              <a
+                href="https://developers.google.com/terms/api-services-user-data-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-indigo-600 underline-offset-2 hover:underline dark:text-indigo-400"
+              >
+                Google API Services User Data Policy
+              </a>
+              , including the Limited Use requirements.
+            </p>
+            <p><strong>Storage and removing access</strong></p>
+            <p>
+              The access tokens Google gives us are encrypted before they are
+              stored and are never sent to your browser. You can disconnect at
+              any time under <strong>Account → Connected accounts</strong>. We
+              then revoke our access with Google and delete the tokens. You can
+              also remove access from your Google account at{" "}
+              <a
+                href="https://myaccount.google.com/permissions"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-indigo-600 underline-offset-2 hover:underline dark:text-indigo-400"
+              >
+                myaccount.google.com/permissions
+              </a>
+              . CRM activity, meetings and tickets already created stay in your
+              organization's workspace and follow its retention (§9). Your
+              administrator can delete them, or you can ask us at the address
+              in §13.
+            </p>
+          </Section>
+
+          <Section id="isolation" title="5. Multi-tenant data isolation" icon={Lock}>
             <p>
               ExecUI is multi-tenant: many organizations use the same platform,
               with workspace data <strong>logically separated through tenant and permission controls</strong>.
@@ -226,7 +298,7 @@ export default function PrivacyPolicy() {
             </p>
           </Section>
 
-          <Section id="sharing" title="5. Sharing & subprocessors" icon={Users}>
+          <Section id="sharing" title="6. Sharing & subprocessors" icon={Users}>
             <p>
               We do not sell personal data. We share information only in these
               cases:
@@ -246,10 +318,10 @@ export default function PrivacyPolicy() {
             </ul>
           </Section>
 
-          <Section id="security" title="6. How we protect data" icon={ShieldCheck}>
+          <Section id="security" title="7. How we protect data" icon={ShieldCheck}>
             <p>We apply layered technical and organizational safeguards, including:</p>
             <ul className="list-disc space-y-1.5 pl-5">
-              <li><strong>Tenant isolation</strong> enforced on every database query (see §4).</li>
+              <li><strong>Tenant isolation</strong> enforced on every database query (see §5).</li>
               <li><strong>Encryption in transit</strong> (HTTPS/TLS) and <strong>encryption at rest</strong> for sensitive secrets such as stored integration API keys.</li>
               <li><strong>Password hashing</strong> and optional <strong>multi-factor authentication (TOTP)</strong>.</li>
               <li><strong>Role- and department-based access control</strong> across the application.</li>
@@ -263,7 +335,7 @@ export default function PrivacyPolicy() {
             </p>
           </Section>
 
-          <Section id="employees" title="7. Employee privacy & workplace monitoring" icon={Users}>
+          <Section id="employees" title="8. Employee privacy & workplace monitoring" icon={Users}>
             <p>
               ExecUI includes features that record activity for security,
               accountability, and operations — for example <strong>audit logs</strong>{" "}
@@ -285,7 +357,7 @@ export default function PrivacyPolicy() {
             </p>
           </Section>
 
-          <Section id="retention" title="8. Data retention">
+          <Section id="retention" title="9. Data retention">
             <p>
               We retain personal data for as long as your organization maintains
               its account and as needed to provide the service, then delete or
@@ -297,7 +369,7 @@ export default function PrivacyPolicy() {
             </p>
           </Section>
 
-          <Section id="rights" title="9. Your rights & choices">
+          <Section id="rights" title="10. Your rights & choices">
             <p>
               Depending on where you live, you may have rights to access, correct,
               delete, port, or restrict the processing of your personal data, and
@@ -310,7 +382,7 @@ export default function PrivacyPolicy() {
             <p>You can also manage your profile, security settings, sessions, and notification preferences directly in your account.</p>
           </Section>
 
-          <Section id="transfers" title="10. International transfers">
+          <Section id="transfers" title="11. International transfers">
             <p>
               ExecUI and its subprocessors may process data in countries other
               than where you are located. Where we transfer personal data across
@@ -321,7 +393,7 @@ export default function PrivacyPolicy() {
             </p>
           </Section>
 
-          <Section id="cookies" title="11. Cookies & local storage">
+          <Section id="cookies" title="12. Cookies & local storage">
             <p>
               ExecUI uses essential browser storage (such as your authentication
               token and interface preferences) to keep you signed in and to make
@@ -330,7 +402,7 @@ export default function PrivacyPolicy() {
             </p>
           </Section>
 
-          <Section id="changes" title="12. Changes & contact">
+          <Section id="changes" title="13. Changes & contact">
             <p>
               We may update this policy from time to time. When we make material
               changes, we will update the effective date above and, where

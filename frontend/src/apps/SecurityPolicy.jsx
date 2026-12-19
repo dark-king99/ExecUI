@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import LegalPage, { LegalSection } from "./LegalPage";
 
 const EFFECTIVE_DATE = "November 9, 2026";
-const SECURITY_CONTACT = "privacy@execui.app";
+const SECURITY_CONTACT = "privacy@executiveui.com";
 
 const SECTIONS = [
   { id: "overview", label: "Overview and scope" },

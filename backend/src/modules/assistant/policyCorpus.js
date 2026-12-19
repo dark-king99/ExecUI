@@ -11,7 +11,7 @@ const POLICY_DOCUMENTS = [
     title: "Acceptable Use Policy",
     source: "/acceptable-use",
     section: "Prohibited use",
-    content: `Users may not use ExecUI unlawfully, deceptively, to violate another person's rights, or to facilitate illegal goods, fraud, money laundering, sanctions evasion, payment-card abuse, exploitation, malware, phishing, credential theft, unsolicited bulk messaging, unauthorized access, or bypassing security controls. Users must have authority to access workspace data and must comply with the applicable payment provider's restricted-business rules. Do not store or process health, biometric, government identity, or payment-card data unless SUL TECH expressly agrees in writing. Report suspected abuse or unauthorized access to privacy@execui.app.`,
+    content: `Users may not use ExecUI unlawfully, deceptively, to violate another person's rights, or to facilitate illegal goods, fraud, money laundering, sanctions evasion, payment-card abuse, exploitation, malware, phishing, credential theft, unsolicited bulk messaging, unauthorized access, or bypassing security controls. Users must have authority to access workspace data and must comply with the applicable payment provider's restricted-business rules. Do not store or process health, biometric, government identity, or payment-card data unless SUL TECH expressly agrees in writing. Report suspected abuse or unauthorized access to privacy@executiveui.com.`,
   },
   {
     id: "refunds",
@@ -25,14 +25,14 @@ const POLICY_DOCUMENTS = [
     title: "Privacy Policy",
     source: "/privacy",
     section: "Roles, information and data handling",
-    content: `For most information processed in ExecUI, the organization is the data controller and ExecUI acts as a data processor on the organization's instructions. ExecUI is the controller for limited account provisioning, billing, security-log, and service-operation data. A payment provider may separately act as controller, merchant of record, or seller for payment data under its own privacy notice. Information may include account and identity data, authentication and security events, customer content, usage and diagnostic data. The organization is responsible for a lawful basis and configuring user access. The service uses tenant-aware data isolation. Personal-data requests should be directed to the organization for workspace data; contact privacy@execui.app for service-level privacy questions.`,
+    content: `For most information processed in ExecUI, the organization is the data controller and ExecUI acts as a data processor on the organization's instructions. ExecUI is the controller for limited account provisioning, billing, security-log, and service-operation data. A payment provider may separately act as controller, merchant of record, or seller for payment data under its own privacy notice. Information may include account and identity data, authentication and security events, customer content, usage and diagnostic data. The organization is responsible for a lawful basis and configuring user access. The service uses tenant-aware data isolation. Personal-data requests should be directed to the organization for workspace data; contact privacy@executiveui.com for service-level privacy questions.`,
   },
   {
     id: "security",
     title: "Security Policy",
     source: "/security",
     section: "Safeguards and assurance",
-    content: `SUL TECH describes administrative, technical and organizational safeguards intended to protect ExecUI and customer information. Safeguards include authentication, role-based and tenant-aware access controls, hashed passwords, encrypted integration credentials at rest, HTTPS/TLS for public service traffic, input validation, rate limits, request timeouts, and audit logging. Suspected incidents are assessed, contained and investigated; affected organizations or individuals are notified when required by law or written commitments. ExecUI does not claim SOC 2, ISO 27001, or another independent certification unless stated in a current written agreement or official certification. Report a suspected vulnerability to privacy@execui.app. This summary is not a certification or service-level guarantee.`,
+    content: `SUL TECH describes administrative, technical and organizational safeguards intended to protect ExecUI and customer information. Safeguards include authentication, role-based and tenant-aware access controls, hashed passwords, encrypted integration credentials at rest, HTTPS/TLS for public service traffic, input validation, rate limits, request timeouts, and audit logging. Suspected incidents are assessed, contained and investigated; affected organizations or individuals are notified when required by law or written commitments. ExecUI does not claim SOC 2, ISO 27001, or another independent certification unless stated in a current written agreement or official certification. Report a suspected vulnerability to privacy@executiveui.com. This summary is not a certification or service-level guarantee.`,
   },
 ];
 
