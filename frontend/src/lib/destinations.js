@@ -16,7 +16,7 @@ export const STATIC_DESTINATIONS = [
   { label: "Profile",            path: "/account/profile",      section: null, keywords: "account profile avatar photo name" },
   { label: "Security",           path: "/account/security",     section: null, keywords: "account security password mfa sessions" },
   { label: "Notifications",      path: "/account/notifications",section: null, keywords: "account notifications alerts" },
-  { label: "Connected accounts", path: "/account/connections",  section: null, keywords: "gmail outlook google microsoft calendar email connect mailbox support inbox" },
+  { label: "Connected accounts", path: "/account/connections",  section: null, keywords: "gmail outlook google microsoft calendar email connect mailbox support inbox slack zoom" },
   { label: "Integrations",       path: "/account/integrations", section: null, adminOnly: true, keywords: "integrations connections slack custom secrets outbound" },
   { label: "Organization", adminOnly: true,       path: "/account/organization", section: null, keywords: "organization enterprise company" },
   { label: "Members", adminOnly: true,            path: "/account/members",      section: null, keywords: "members team employees people" },
