@@ -5,6 +5,8 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { TERMS_VERSION } from "../src/lib/legal.js";
 
 const HAS_DB = !!process.env.DATABASE_URL;
 process.env.RESEND_API_KEY ||= "re_test_signup";
@@ -26,6 +28,12 @@ test("addresses: format, throwaway inboxes, and domains that can't receive mail"
   } finally {
     Object.assign(resolver, real);
   }
+});
+
+test("the recorded Terms version is the one on the Terms page", () => {
+  const page = readFileSync(new URL("../../frontend/src/apps/TermsOfService.jsx", import.meta.url), "utf8");
+  const shown = /EFFECTIVE_DATE = "([^"]+)"/.exec(page)[1];
+  assert.equal(new Date(`${shown} UTC`).toISOString().slice(0, 10), TERMS_VERSION);
 });
 
 test("enterprise sign-up end to end", { skip: !HAS_DB && "DATABASE_URL not set" }, async (t) => {
@@ -80,7 +88,10 @@ test("enterprise sign-up end to end", { skip: !HAS_DB && "DATABASE_URL not set" 
 
   await t.test("sign-up creates nothing until the emailed code is entered", async () => {
     const company = `Acme ${stamp}`;
-    const r = await post("/signup", { company, email: addr("ann"), password: "correct horse 9", firstName: "Ann", lastName: "Lee" });
+    const unticked = await post("/signup", { company, email: addr("ann"), password: "correct horse 9" });
+    assert.equal(unticked.status, 400, "the Terms must be accepted");
+    assert.equal(codeFor(addr("ann")), undefined);
+    const r = await post("/signup", { company, email: addr("ann"), password: "correct horse 9", firstName: "Ann", lastName: "Lee", acceptTerms: true });
     assert.equal(r.status, 202);
     assert.equal(r.data.pending, true);
     assert.equal(r.data.token, undefined, "no session before verification");
@@ -103,6 +114,8 @@ test("enterprise sign-up end to end", { skip: !HAS_DB && "DATABASE_URL not set" 
     const u = await runUnscoped(() => prisma.user.findFirst({ where: { email: addr("ann") } }));
     assert.ok(u.emailVerifiedAt, "the admin's address is marked verified");
     assert.equal(u.provisionedVia, "signup");
+    assert.equal(u.termsVersion, TERMS_VERSION, "which Terms were accepted is on record");
+    assert.ok(u.termsAcceptedAt);
     assert.equal(u.introPending, true, "the creator still has the workspace intro to see");
     assert.ok(await bcrypt.compare("correct horse 9", u.passwordHash), "the password chosen at sign-up works");
     assert.equal(await tenants(company), 1);
@@ -123,13 +136,13 @@ test("enterprise sign-up end to end", { skip: !HAS_DB && "DATABASE_URL not set" 
     }
 
     assert.equal((await post("/signup/verify", { email: addr("ann"), code })).status, 410, "a code works once");
-    assert.equal((await post("/signup", { company: "Again", email: addr("ANN"), password: "correct horse 9" })).status, 409, "the address is taken (any case)");
+    assert.equal((await post("/signup", { company: "Again", email: addr("ANN"), password: "correct horse 9", acceptTerms: true })).status, 409, "the address is taken (any case)");
   });
 
   await t.test("throwaway and undeliverable addresses can't start a sign-up", async () => {
-    const r1 = await post("/signup", { company: "Spam Co", email: "x@mailinator.com", password: "password123" });
+    const r1 = await post("/signup", { company: "Spam Co", email: "x@mailinator.com", password: "password123", acceptTerms: true });
     assert.equal(r1.status, 400);
-    const r2 = await post("/signup", { company: "Typo Co", email: "x@no-such-domain-xyz.test", password: "password123" });
+    const r2 = await post("/signup", { company: "Typo Co", email: "x@no-such-domain-xyz.test", password: "password123", acceptTerms: true });
     assert.equal(r2.status, 400);
     assert.match(r2.data.message, /mail server/);
   });

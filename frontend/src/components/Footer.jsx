@@ -42,6 +42,8 @@ const COLUMNS = [
       { label: "Terms of Service", to: "/terms" },
       { label: "Acceptable Use Policy", to: "/acceptable-use" },
       { label: "Security Policy", to: "/security" },
+      { label: "AI Disclosure", to: "/privacy#ai" },
+      { label: "Privacy Label", to: "/privacy#label" },
       { label: "Employee Privacy", to: "/privacy#employees" },
     ],
   },

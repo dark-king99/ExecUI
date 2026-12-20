@@ -39,6 +39,8 @@ export async function bootstrapEnterprise({
   firstName,
   lastName,
   emailVerifiedAt = null,
+  termsVersion = null,
+  termsAcceptedAt = null,
 }) {
 
   const passwordHash = givenHash ?? await bcrypt.hash(password, 10);
@@ -124,6 +126,8 @@ export async function bootstrapEnterprise({
         employeeId: genEmployeeId(),
         status: "active",
         emailVerifiedAt,
+        termsVersion,
+        termsAcceptedAt,
         provisionedVia: "signup",
         introPending: true,
         tenantId: tenant.id,

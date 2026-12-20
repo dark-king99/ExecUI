@@ -2,6 +2,7 @@ import { captureFor } from "../../lib/analytics.js";
 import prisma from "../../config/database.js";
 import bcrypt from "bcrypt";
 import { startSignup, resendCode, verifySignup } from "./signup.service.js";
+import { TERMS_VERSION } from "../../lib/legal.js";
 import jwt from "jsonwebtoken";
 import { sendError } from "../../lib/errors.js";
 
@@ -104,7 +105,7 @@ export const employeeSignup = async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
     const updated = await prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash, status: "active", isActive: true },
+      data: { passwordHash, status: "active", isActive: true, termsVersion: TERMS_VERSION, termsAcceptedAt: new Date() },
       include: { role: true },
     });
 

@@ -1,7 +1,7 @@
 import LegalPage, { LegalSection } from "./LegalPage";
 import { Link } from "react-router-dom";
 
-const EFFECTIVE_DATE = "November 9, 2026";
+const EFFECTIVE_DATE = "December 20, 2026";
 
 const SECTIONS = [
   { id: "agreement", label: "Agreement & eligibility" },
@@ -15,6 +15,7 @@ const SECTIONS = [
   { id: "availability", label: "Availability & changes" },
   { id: "suspension", label: "Suspension & termination" },
   { id: "warranties", label: "Warranties & liability" },
+  { id: "arbitration", label: "Disputes, arbitration & class action waiver" },
   { id: "general", label: "General terms & contact" },
 ];
 
@@ -31,7 +32,8 @@ export default function TermsOfService() {
           By creating an organization account, accepting these Terms, or using
           ExecUI, you agree to them on behalf of yourself and, if applicable,
           the organization you represent. You confirm that you are authorized
-          to bind that organization. If you do not agree, do not access or use
+          to bind that organization. <strong>These Terms include an agreement to
+          arbitrate and a class action waiver in section 12.</strong> If you do not agree, do not access or use
           the service.
         </p>
         <p>
@@ -189,6 +191,14 @@ export default function TermsOfService() {
           outside SUL TECH's control.
         </p>
         <p>
+          Some features, including ExecAI, use artificial intelligence. AI output
+          can be wrong or incomplete, and is not professional advice. You are
+          responsible for reviewing it before relying on it and for the actions
+          you or your users ask ExecAI to take. The{" "}
+          <a href="/privacy#ai" className="font-medium text-teal-700 underline-offset-2 hover:underline dark:text-teal-400">Privacy Policy</a>{" "}
+          explains how AI features work.
+        </p>
+        <p>
           We may update or discontinue features, but will not intentionally
           remove a material paid capability during an active subscription
           without reasonable notice, except when required for security, legal,
@@ -236,7 +246,82 @@ export default function TermsOfService() {
         </p>
       </LegalSection>
 
-      <LegalSection id="general" title="12. General terms & contact">
+      <LegalSection id="arbitration" title="12. Disputes, arbitration & class action waiver">
+        <p className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 font-medium text-slate-800 dark:text-slate-100">
+          Please read this section carefully. It affects your legal rights. It
+          requires most disputes to be decided by an arbitrator instead of a
+          judge or jury, and it does not allow class actions.
+        </p>
+        <p>
+          <strong>Talk to us first.</strong> Before starting a claim, the party
+          with the dispute must send the other a written notice describing the
+          dispute and what it wants. Send notices to SUL TECH at{" "}
+          <a href="mailto:support@executiveui.com" className="font-medium text-teal-700 underline-offset-2 hover:underline dark:text-teal-400">support@executiveui.com</a>.
+          We will send notices to the email address on the account. Both sides
+          will try in good faith to resolve the dispute for 30 days. Any
+          deadline for bringing the claim is paused during those 30 days.
+        </p>
+        <p>
+          <strong>Agreement to arbitrate.</strong> If that does not resolve it,
+          any dispute between you and SUL TECH arising from these Terms or
+          ExecUI will be decided by final and binding arbitration, rather than
+          in court, except as stated below. The arbitrator decides all issues,
+          except that a court decides whether this section is enforceable.
+        </p>
+        <p>
+          <strong>Rules and location.</strong> The American Arbitration
+          Association (AAA) will administer the arbitration under its rules that
+          apply to the dispute. Its international division, the International
+          Centre for Dispute Resolution, will do so where the parties are in
+          different countries. One arbitrator will decide the case, in English.
+          Hearings will be held by video or on documents unless the arbitrator
+          decides that an in-person hearing is needed. Fees are shared as those
+          rules provide. The arbitrator can award an individual party any remedy
+          a court could, and any court with jurisdiction may enforce the award.
+        </p>
+        <p>
+          <strong>No class actions.</strong> You and SUL TECH may bring claims
+          against each other only individually, and not as a plaintiff or member
+          in any class, collective, consolidated or representative proceeding.
+          The arbitrator may not combine more than one party's claims without
+          everyone's consent.
+        </p>
+        <p>
+          <strong>No jury trial.</strong> If a dispute goes to court for any
+          reason, you and SUL TECH each give up the right to a jury trial, where
+          the law allows.
+        </p>
+        <p><strong>Exceptions.</strong> This section does not prevent:</p>
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li>either party from using a small claims court for a claim it can hear;</li>
+          <li>either party from asking a court for an urgent order to protect its intellectual property, confidential information or security;</li>
+          <li>anyone from reporting a concern to a government agency; or</li>
+          <li>a consumer from using rights or courts that the law of their home country does not allow them to give up.</li>
+        </ul>
+        <p>
+          <strong>Your right to opt out.</strong> You can decline arbitration and
+          the class action waiver by emailing{" "}
+          <a href="mailto:support@executiveui.com" className="font-medium text-teal-700 underline-offset-2 hover:underline dark:text-teal-400">support@executiveui.com</a>{" "}
+          within 30 days after you first accept these Terms. Include your name,
+          your organization, your account email, and a statement that you opt
+          out. Opting out does not affect your use of ExecUI.
+        </p>
+        <p>
+          <strong>Existing accounts.</strong> If you had an account before
+          December 20, 2026, this section applies only after you accept these
+          Terms, and only to disputes that arise after that.
+        </p>
+        <p>
+          <strong>If part of this section is unenforceable,</strong> the rest
+          still applies. But if the class action waiver cannot be enforced for a
+          particular claim, that claim must go to court instead of arbitration.
+          This section continues after your account ends. It does not cover
+          disputes between you and your employer, or between you and a payment
+          provider.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="general" title="13. General terms & contact">
         <p>
           We may update these Terms from time to time. For material changes, we
           will update the effective date and provide notice through the service

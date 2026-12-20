@@ -370,6 +370,8 @@ model User {
   passwordChangedAt DateTime?
   emailVerifiedAt   DateTime? // set when the address was proven by a code sent to it
   introPending      Boolean   @default(false) // enterprise creator who hasn't entered the workspace yet
+  termsVersion      String? // Terms of Service version accepted at sign-up
+  termsAcceptedAt   DateTime?
 
   // ── Identity federation ────────────────────────────────────────────────
   // externalId  — the IdP's stable id for this user (SCIM "externalId").
@@ -657,7 +659,6 @@ model CrmServiceUsage {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@unique([service_name, userId, tenantId])
-
   @@index([tenantId, createdAt])
 }
 
@@ -2950,7 +2951,6 @@ model MarketingAudienceMember {
   contact  Contact           @relation(fields: [contactId], references: [id], onDelete: Cascade)
 
   @@unique([audienceId, contactId])
-
   @@index([tenantId])
 }
 
@@ -3167,19 +3167,21 @@ model MarketingAssetVersion {
 // no user — exists until the 6-digit code sent to the address is entered.
 // The code is stored only as an HMAC; the password only as a bcrypt hash.
 model SignupVerification {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  companyName  String
-  firstName    String
-  lastName     String
-  passwordHash String
-  codeHash     String
-  attempts     Int      @default(0)
-  sends        Int      @default(1)
-  lastSentAt   DateTime @default(now())
-  expiresAt    DateTime
-  ip           String?
-  createdAt    DateTime @default(now())
+  id              String    @id @default(uuid())
+  email           String    @unique
+  companyName     String
+  firstName       String
+  lastName        String
+  passwordHash    String
+  codeHash        String
+  attempts        Int       @default(0)
+  sends           Int       @default(1)
+  lastSentAt      DateTime  @default(now())
+  expiresAt       DateTime
+  ip              String?
+  termsVersion    String?
+  termsAcceptedAt DateTime?
+  createdAt       DateTime  @default(now())
 
   @@index([expiresAt])
 }

@@ -52,7 +52,9 @@ export default function AcceptableUsePolicy() {
           Do not use ExecUI to store or process regulated or highly sensitive
           information, including health, biometric, government identity, or
           payment-card data, unless SUL TECH has expressly agreed in writing to
-          support that data and use case. You are responsible for securing the
+          support that data and use case. The HR and payroll fields ExecUI
+          provides for identity numbers, bank accounts and leave may be used for
+          that purpose. You are responsible for securing the
           permissions and legal basis required for data you submit.
         </p>
       </LegalSection>

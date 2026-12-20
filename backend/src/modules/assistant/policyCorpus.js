@@ -7,6 +7,13 @@ const POLICY_DOCUMENTS = [
     content: `ExecUI is an organization workspace provided by SUL TECH. Plan features and access depend on the plan and configuration. Starter and Standard plans include a 14-day free trial; Premium, Enterprise and Executive plans include a one-month free trial. The trial end date and price are shown at checkout. Unless canceled before the trial ends, a subscription may convert to the paid plan selected at checkout. Subscriptions renew at the stated billing interval unless canceled before renewal. Cancellation stops future renewals but does not automatically refund a charge already made. Checkout identifies the payment provider and seller; a provider may be the merchant of record or seller for a transaction. Refund requests are governed by the Refund Policy and provider transaction rules.`,
   },
   {
+    id: "terms-arbitration",
+    title: "Terms of Service",
+    source: "/terms#arbitration",
+    section: "Disputes, arbitration and class action waiver",
+    content: `Disputes with SUL TECH start with a written notice to support@executiveui.com and 30 days of good-faith talks. Unresolved disputes are decided by binding individual arbitration administered by the American Arbitration Association or its International Centre for Dispute Resolution, not by a judge or jury. Class actions are waived. Exceptions include small claims court, urgent court orders, reports to government agencies, and consumer rights that cannot be waived by law. A person can opt out of arbitration by emailing support@executiveui.com within 30 days after first accepting the Terms. Accounts from before December 20, 2026 are covered only after accepting these Terms. This summary is not legal advice; the Terms control.`,
+  },
+  {
     id: "acceptable-use",
     title: "Acceptable Use Policy",
     source: "/acceptable-use",
@@ -26,6 +33,13 @@ const POLICY_DOCUMENTS = [
     source: "/privacy",
     section: "Roles, information and data handling",
     content: `For most information processed in ExecUI, the organization is the data controller and ExecUI acts as a data processor on the organization's instructions. ExecUI is the controller for limited account provisioning, billing, security-log, and service-operation data. A payment provider may separately act as controller, merchant of record, or seller for payment data under its own privacy notice. Information may include account and identity data, authentication and security events, customer content, usage and diagnostic data. The organization is responsible for a lawful basis and configuring user access. The service uses tenant-aware data isolation. Personal-data requests should be directed to the organization for workspace data; contact privacy@executiveui.com for service-level privacy questions.`,
+  },
+  {
+    id: "privacy-ai",
+    title: "Privacy Policy",
+    source: "/privacy#ai",
+    section: "How ExecUI uses AI",
+    content: `ExecAI is an artificial intelligence agent, not a person, built on large language models run by Groq. Requests, recent conversation and the workspace details needed to answer are sent to Groq. Text that looks like an email address, phone number, card number or US Social Security number is removed automatically first, but this can miss personal information, including names. ExecAI is not connected to HR or payroll records. SUL TECH does not use workspace data to train AI models. ExecAI works within the user's own permissions; high-risk actions need another person's approval. AI output can be wrong and should be checked, and must not be the only basis for hiring, pay, credit or similar decisions about people. The Privacy Policy also has a privacy label listing every data type collected and the analysis tools used, including PostHog.`,
   },
   {
     id: "security",

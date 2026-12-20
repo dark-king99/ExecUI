@@ -139,6 +139,14 @@ const SECURITY_FEATURES = [
   { icon: Bell,        title: "Real-time by default",      text: "Notifications stream over SSE the instant they happen." },
 ];
 
+// Public statement about AI use; details live in the Privacy Policy (#ai).
+const AI_FACTS = [
+  { title: "You're talking to AI", text: "ExecAI is an AI agent built on large language models. It isn't a person." },
+  { title: "It can be wrong", text: "Check important answers. Don't use it as the only basis for decisions about people, money or the law." },
+  { title: "Approvals for high-risk actions", text: "ExecAI works within each user's permissions, and high-risk actions wait for another person's approval." },
+  { title: "Where your data goes", text: "Requests and the details needed to answer them go to our AI provider, Groq. We don't use your workspace data to train AI models." },
+];
+
 const TIER_ICONS = { standard: Layers, premium: Zap, enterprise: Building2, executive: Crown };
 
 // The ExecUI symbol, for spots too small for the wordmark.
@@ -599,6 +607,26 @@ export default function HomeView({ visitor = false }) {
                   ))}
                 </Stagger>
               </div>
+            </div>
+          </FadeUp>
+        </section>
+
+        {/* ── AI disclosure ───────────────────────────────────────────────── */}
+        <section className="mb-24" aria-labelledby="ai-disclosure">
+          <FadeUp>
+            <div className={`p-8 ${cardBase}`}>
+              <h2 id="ai-disclosure" className="text-2xl font-bold tracking-tight sm:text-3xl">How ExecUI uses AI</h2>
+              <dl className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                {AI_FACTS.map(({ title, text }) => (
+                  <div key={title}>
+                    <dt className="text-sm font-semibold">{title}</dt>
+                    <dd className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{text}</dd>
+                  </div>
+                ))}
+              </dl>
+              <button type="button" onClick={() => navigate("/privacy#ai")} className="mt-6 text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
+                Read the full AI disclosure
+              </button>
             </div>
           </FadeUp>
         </section>
