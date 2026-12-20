@@ -56,7 +56,7 @@ export async function checkAddress(email) {
   if (!/^[^\s@<>"]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(e)) throw err("Enter a valid email address");
   const domain = e.split("@")[1];
   const parent = domain.split(".").slice(-2).join(".");
-  if (DISPOSABLE.has(domain) || DISPOSABLE.has(parent)) throw err("Use your work or personal email — temporary inboxes can't create an enterprise");
+  if (DISPOSABLE.has(domain) || DISPOSABLE.has(parent)) throw err("Use your work or personal email — temporary inboxes aren't accepted");
   const mx = await resolver.mx(domain).catch(() => []);
   if (mx.some((r) => r.exchange === "" || r.exchange === ".") && mx.length === 1) throw err(`${domain} doesn't accept email`); // RFC 7505 null MX
   if (!mx.length) {

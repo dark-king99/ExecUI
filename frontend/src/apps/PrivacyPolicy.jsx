@@ -184,7 +184,7 @@ export default function PrivacyPolicy() {
               Tax, national ID and bank account numbers are encrypted at rest.
               Your employer decides whether to collect this information and is
               responsible for having a legal basis for it. Industry templates
-              can also hold records about people such as patients, students or
+              can also hold records about people such as students, guests or
               policyholders. ExecUI does not collect biometric data and is not
               designed to meet health-privacy laws such as HIPAA, so medical
               information must not be stored unless SUL TECH has agreed in
@@ -212,15 +212,33 @@ export default function PrivacyPolicy() {
               which ones, what they receive, and their limits.
             </p>
             <p>
-              When product analytics is enabled, analytics providers may
-              receive page paths, interaction and performance events, technical
-              diagnostics, account identifiers, roles, and an approximate location worked out
-              from your IP address. Name and email
-              collection may be enabled by configuration. Session recordings
-              mask all text, form inputs and images. Analytics does not run on
-              customer portal or document-signing pages. Server-side AI telemetry is limited to operational
-              metadata such as model, token counts, latency, and request status;
-              it does not include prompts or generated responses.
+              <strong>Product analytics.</strong> SUL TECH uses PostHog to see
+              general numbers: which pages are opened, what is clicked, how
+              fast pages load, and what breaks. These events do not contain
+              your name, email, account, role or organization, and record
+              numbers are removed from page addresses. PostHog counts visitors
+              with a code made from the date, IP address, browser and website.
+              The code changes every day, so it cannot follow you from one day
+              to the next. It also works out an approximate location from the
+              IP address. Analytics does not run on customer portal or
+              document-signing pages.
+            </p>
+            <p>
+              <strong>Session recording.</strong> We do not record customers or
+              website visitors. Only SUL TECH's own staff accounts are
+              recorded, with text, form inputs and images masked.
+            </p>
+            <p>
+              Server-side AI telemetry is limited to operational metadata such
+              as model, token counts, latency, and request status; it does not
+              include prompts or generated responses.
+            </p>
+            <p>
+              <strong>Product updates.</strong> If you enter your email address
+              under "Stay in the loop" on our website, we send a link to confirm
+              it and, once you do, occasional updates about ExecUI. Every update
+              has an unsubscribe link. Addresses that are never confirmed are
+              deleted after about 30 days.
             </p>
           </Section>
 
@@ -382,7 +400,7 @@ export default function PrivacyPolicy() {
                   <li>Cloud hosting and database infrastructure.</li>
                   <li>The payment provider identified at checkout (which may be Paddle, Dodo Payments, PayPro Global, or another provider). Depending on the transaction, that provider may act as a payment processor, merchant of record, or seller, and may process information under its own privacy notice and terms.</li>
                   <li>Transactional email and other integrations when enabled for the service or selected by your organization.</li>
-                  <li>Product analytics and diagnostic services when configured.</li>
+                  <li>Product analytics and diagnostics (PostHog), which receives general usage numbers without account or organization details.</li>
                 </ul>
               </li>
               <li><strong>Legal &amp; safety</strong> — when required by law, to enforce our terms, or to protect the rights and safety of users and the public.</li>
@@ -396,6 +414,7 @@ export default function PrivacyPolicy() {
               <li><strong>Tenant isolation</strong> enforced on every database query (see §7).</li>
               <li><strong>Encryption in transit</strong> (HTTPS/TLS) and <strong>encryption at rest</strong> for sensitive secrets such as stored integration API keys.</li>
               <li><strong>Password hashing</strong> and optional <strong>multi-factor authentication (TOTP)</strong>.</li>
+              <li><strong>Zero-trust access checks</strong>: the account, session and current role are checked on each signed-in request, as described in our Security Policy.</li>
               <li><strong>Role- and department-based access control</strong> across the application.</li>
               <li><strong>Input validation and abuse protection</strong> — request validation, rate limiting, overload shedding, and request timeouts to keep the service available and resistant to attack.</li>
               <li><strong>Audit logging</strong> of security-relevant and administrative actions.</li>
@@ -470,9 +489,9 @@ export default function PrivacyPolicy() {
               ExecUI uses essential browser storage (such as your authentication
               token and interface preferences) to keep you signed in and to make
               the app work. These are necessary for the service to function.
-              Our analytics provider, PostHog, also stores an identifier in a
-              cookie and browser storage to recognize repeat visits. Analytics
-              stays off if your browser sends a "Do Not Track" signal. We do
+              Our analytics does not set cookies or store anything on your
+              device, except for SUL TECH's own staff accounts. It stays off if
+              your browser sends a "Do Not Track" signal. We do
               not use the platform for third-party advertising tracking.
             </p>
           </Section>

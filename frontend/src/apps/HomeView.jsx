@@ -10,6 +10,7 @@ import AnimatedLogo from "../components/AnimatedLogo";
 import Footer from "../components/Footer";
 import IndustrySelect from "../components/IndustrySelect";
 import { useUser } from "../context/UserContext";
+import { newsletter } from "../services/api";
 import { PLANS, CRM_SOLUTIONS, MKT_SOLUTIONS, SERVICES_SOLUTIONS } from "../lib/plans";
 import { SOLUTIONS as NET_SOLUTIONS } from "./network/solutions.config";
 import { SOLUTIONS as ANA_SOLUTIONS } from "./analytics/solutions.config";
@@ -231,10 +232,63 @@ function SuiteBars({ suite }) {
   );
 }
 
+// ── Newsletter ────────────────────────────────────────────────────────────────
+function NewsletterForm() {
+  const [email, setEmail] = useState("");
+  const [state, setState] = useState({ status: "idle", message: "" }); // idle | sending | sent | error
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (state.status === "sending") return;
+    setState({ status: "sending", message: "" });
+    try {
+      const res = await newsletter.subscribe(email.trim());
+      setState({ status: "sent", message: res.message });
+      setEmail("");
+    } catch (err) {
+      setState({ status: "error", message: err?.message || "That didn't work. Please try again." });
+    }
+  };
+
+  return (
+    <>
+      <label htmlFor="newsletter-email" className="mb-3 block text-sm font-medium text-slate-600 dark:text-slate-300">Stay in the loop</label>
+      <form
+        onSubmit={submit}
+        className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-1.5 pl-3.5 shadow-sm transition focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/20 dark:border-white/10 dark:bg-white/5"
+      >
+        <Mail size={16} className="shrink-0 text-slate-400" />
+        <input
+          id="newsletter-email"
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@company.com"
+          className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white"
+        />
+        <button
+          type="submit"
+          disabled={state.status === "sending"}
+          className="h-8 shrink-0 rounded-lg bg-slate-900 px-3 text-sm font-medium text-white transition hover:bg-slate-700 disabled:opacity-60 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+        >
+          {state.status === "sending" ? "Sending…" : "Subscribe"}
+        </button>
+      </form>
+      <p
+        role="status"
+        className={`mt-3 text-xs ${state.status === "error" ? "text-red-600 dark:text-red-400" : state.status === "sent" ? "font-medium text-slate-700 dark:text-slate-200" : "text-slate-500 dark:text-slate-400"}`}
+      >
+        {state.message || "Product updates from SUL TECH. Unsubscribe at any time."}
+      </p>
+    </>
+  );
+}
+
 // ── Page ───────────────────────────────────────────────────────────────────────
 export default function HomeView({ visitor = false }) {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
   const [scrolled, setScrolled] = useState(false);
   const [suite, setSuite] = useState(0);
   // Visitors (not signed in) are sent to create their enterprise; signed-in
@@ -337,28 +391,7 @@ export default function HomeView({ visitor = false }) {
             transition={{ duration: 0.3, delay: 0.1 }}
             className="mx-auto mt-10 w-full max-w-md"
           >
-            <p className="mb-3 text-sm font-medium text-slate-600 dark:text-slate-300">Stay in the loop</p>
-            <form
-              onSubmit={(e) => { e.preventDefault(); goToSystem(); }}
-              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-1.5 pl-3.5 shadow-sm transition focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/20 dark:border-white/10 dark:bg-white/5"
-            >
-              <Mail size={16} className="shrink-0 text-slate-400" />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@company.com"
-                className="flex-1 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white"
-              />
-              <button
-                type="submit"
-                aria-label="Continue"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
-              >
-                <ArrowRight size={15} />
-              </button>
-            </form>
-            <p className="mt-3 text-xs text-slate-400">We'll never share your email address.</p>
+            <NewsletterForm />
           </Motion.div>
 
           {/* Live product numbers */}

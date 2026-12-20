@@ -1,9 +1,9 @@
 import {
-  Signal, Landmark, Truck, Hotel, Home, HeartPulse, GraduationCap,
+  Signal, Landmark, Truck, Hotel, Home, GraduationCap,
   HeartHandshake, Umbrella, Factory, Building2,
   UserRound, CreditCard, LifeBuoy, Wrench, TrendingDown, Banknote,
   ShieldAlert, Coins, Store, CalendarCheck, PartyPopper, MessageSquareWarning,
-  Star, FileSignature, CalendarClock, FileText, ShoppingCart, MapPin, Tag,
+  Star, FileSignature, FileText, ShoppingCart, MapPin, Tag,
   ClipboardList, BookOpen, Receipt, Users, FolderKanban, Package, Stamp,
   Megaphone, Target, Gift, Bell,
 } from "lucide-react";
@@ -27,7 +27,6 @@ export const INDUSTRY_UI = {
   fmcg:          { icon: Truck,         color: "amber",   tagline: "Distributors, orders & routes",    description: "Track distributors, retail outlets, field sales orders, route visits and trade promotions." },
   hotel:         { icon: Hotel,         color: "violet",  tagline: "Reservations, guests & events",     description: "Handle reservations, guest profiles, conference bookings, complaints and loyalty." },
   realestate:    { icon: Home,          color: "orange",  tagline: "Properties, leases & tenants",      description: "Manage properties, a leasing pipeline, tenant requests and owner relationships." },
-  healthcare:    { icon: HeartPulse,    color: "rose",    tagline: "Patients, appointments & claims",   description: "Track patients, appointment flow and insurance claims." },
   education:     { icon: GraduationCap, color: "indigo",  tagline: "Students, admissions & fees",       description: "Manage students, an admissions pipeline, courses and fees." },
   ngo:           { icon: HeartHandshake,color: "teal",    tagline: "Beneficiaries, donors & grants",    description: "Track beneficiaries, programs, donors and a grant pipeline." },
   insurance:     { icon: Umbrella,      color: "blue",    tagline: "Policies, quotes & claims",         description: "Manage policyholders, policies, a quote pipeline and claims." },
@@ -44,7 +43,7 @@ export const OBJECT_ICONS = {
   distributor: Truck, retail_outlet: Store, sales_order: ShoppingCart, route_visit: MapPin, promotion: Tag,
   reservation: CalendarCheck, guest: UserRound, event_booking: PartyPopper, complaint: MessageSquareWarning, loyalty: Star,
   property: Home, lease: FileSignature, tenant_request: Wrench, owner: UserRound,
-  patient: UserRound, appointment: CalendarClock, claim: FileText,
+  claim: FileText,
   student: GraduationCap, enrollment: ClipboardList, course: BookOpen, fee: Receipt,
   beneficiary: Users, program: FolderKanban, donor: HeartHandshake, grant: FileText,
   policyholder: Users, policy: FileText, quote: FileText,
@@ -53,7 +52,7 @@ export const OBJECT_ICONS = {
   // marketing-surface objects
   promo_campaign: Megaphone, subscriber_segment: Users, product_offer: Tag, cross_sell: Target,
   trade_promo: Megaphone, retail_activation: Store, package_campaign: Gift, seasonal_offer: Tag,
-  listing_campaign: Megaphone, open_house: Home, health_campaign: Megaphone,
+  listing_campaign: Megaphone, open_house: Home,
   enrollment_campaign: Megaphone, open_day: CalendarCheck, fundraiser: Gift, awareness_campaign: Bell,
   product_campaign: Megaphone, renewal_drive: Target, distributor_promo: Megaphone,
   public_notice: Bell, awareness_drive: Megaphone,

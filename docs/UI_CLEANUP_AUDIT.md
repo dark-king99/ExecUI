@@ -230,6 +230,4 @@ Still to do:
 - Review solid status fills (now muted but still solid) and switch badges to
   the tinted style.
 - Review the remaining `backdrop-blur` uses.
-- Compliance claims on the sign-in page ("SOC 2 Ready", "Zero-trust") need to
-  be confirmed true or removed.
 - Before/after screenshots once the browser tool connects.

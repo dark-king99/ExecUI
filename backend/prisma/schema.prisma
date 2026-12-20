@@ -3204,3 +3204,20 @@ model SessionHandoff {
 
   @@index([expiresAt])
 }
+
+// People who asked for SUL TECH's product updates on the website. Nothing to do
+// with any organization's own marketing lists. "pending" until they click the
+// link in the confirmation email; resendSyncedAt is null while Resend still has
+// to be told about the latest change.
+model NewsletterSubscriber {
+  id             String    @id @default(uuid())
+  email          String    @unique
+  status         String    @default("pending") // pending | confirmed | unsubscribed
+  lastSentAt     DateTime?
+  confirmedAt    DateTime?
+  unsubscribedAt DateTime?
+  resendSyncedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([status, resendSyncedAt])
+}

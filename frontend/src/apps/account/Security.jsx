@@ -56,15 +56,17 @@ export default function Security() {
   );
 
   const { mutate: disableMfa, loading: disablingMfa } = useMutation(
-    () => account.security.mfa.disable(),
+    () => account.security.mfa.disable(mfaCode),
     {
-      onSuccess: () => { toast({ message: "2FA disabled", type: "warning" }); setEnrollment(null); refetchSec(); },
+      onSuccess: () => { toast({ message: "2FA disabled", type: "warning" }); setTurningOff(false); setMfaCode(""); refetchSec(); },
       onError: (err) => toast({ message: err?.message ?? "Failed to disable 2FA", type: "error" }),
     }
   );
 
+  // Turning it off needs a current code too.
+  const [turningOff, setTurningOff] = useState(false);
   const togglingMfa = startingEnroll || disablingMfa;
-  const toggleMfa = () => (mfaEnabled ? disableMfa() : startEnroll());
+  const toggleMfa = () => { setMfaCode(""); if (mfaEnabled) setTurningOff((v) => !v); else startEnroll(); };
 
   const { mutate: revokeSession } = useMutation(
     (id) => account.security.sessions.revoke(id),
@@ -140,6 +142,31 @@ export default function Security() {
               </button>
             </div>
           </div>
+
+          {turningOff && mfaEnabled && (
+            <div className="mt-4 space-y-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+              <label htmlFor="mfa-off-code" className="block text-sm font-medium text-slate-900 dark:text-white">Enter the current code from your authenticator app to turn this off</label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="mfa-off-code"
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  placeholder="6-digit code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  className="w-36 px-3 py-2 text-sm font-mono tracking-widest border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+                <button
+                  onClick={() => disableMfa()}
+                  disabled={disablingMfa || mfaCode.length !== 6}
+                  className="rounded-lg bg-red-600 px-4 py-2 text-sm text-white transition hover:bg-red-700 disabled:opacity-60"
+                >
+                  Turn off
+                </button>
+                <button onClick={() => { setTurningOff(false); setMfaCode(""); }} className="text-sm text-slate-500 hover:underline">Cancel</button>
+              </div>
+            </div>
+          )}
 
           {enrollment && !mfaEnabled && (
             <div className="mt-4 p-4 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/60 dark:bg-indigo-900/15 space-y-3">

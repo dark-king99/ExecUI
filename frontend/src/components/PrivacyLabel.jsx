@@ -7,10 +7,10 @@
  */
 const DATA_TYPES = [
   { type: "Contact details", what: "Name, email, phone, job title, department, profile photo, company and country", why: "Accounts and directory", ai: "Possible" },
-  { type: "Sign-in and security", what: "Hashed password, two-factor secret, sessions, IP address, browser and activity history", why: "Security and audit", ai: "No" },
+  { type: "Sign-in and security", what: "Hashed password, encrypted two-factor secret, sessions, IP address, browser and activity history", why: "Security and audit", ai: "No" },
   { type: "Customer records", what: "Contacts, deals, tasks, notes, support tickets and contracts", why: "CRM and help desk", ai: "Possible" },
   { type: "Business and finance records", what: "Income, expenses, investments, tax plans, goals, projects, team tasks and procedures", why: "Business services and reporting", ai: "Possible" },
-  { type: "Industry records", what: "Records for your organization's industry, such as guests, students, donors, policyholders or patients", why: "Industry templates", ai: "No", sensitive: true },
+  { type: "Industry records", what: "Records for your organization's industry, such as guests, students, donors or policyholders", why: "Industry templates", ai: "No", sensitive: true },
   { type: "Marketing activity", what: "Mailing lists, consent, and emails delivered, opened, clicked or unsubscribed", why: "Campaigns and reporting", ai: "Possible" },
   { type: "Social media", what: "Posts, and the names, handles and comments of people who engage with connected accounts", why: "Social publishing and replies", ai: "Possible" },
   { type: "Employment", what: "Hire and end dates, manager, date of birth, emergency contact, working hours, and leave (including sick leave) with any reason given", why: "HR", ai: "No", sensitive: true },
@@ -22,15 +22,16 @@ const DATA_TYPES = [
   { type: "Network data", what: "Device names, IP addresses, traffic between addresses, alerts and configuration backups", why: "Network monitoring", ai: "Possible" },
   { type: "ExecAI activity", what: "Requests, answers, steps taken and approvals", why: "Answers, audit and troubleshooting", ai: "Yes" },
   { type: "Billing", what: "Plan, subscription status, transaction numbers and refund requests", why: "Subscriptions", ai: "No" },
-  { type: "Product usage", what: "Pages viewed, clicks, masked session recordings, errors, speed, device, campaign tags, and approximate location worked out from IP address", why: "Improving and fixing ExecUI", ai: "No" },
+  { type: "Product usage", what: "Pages viewed, clicks, errors, speed, device, campaign tags and approximate location. General numbers, not linked to you or your organization", why: "Improving and fixing ExecUI", ai: "No" },
+  { type: "Newsletter", what: "Email address, and when you confirmed or unsubscribed", why: "Product updates you asked for", ai: "No" },
   { type: "Help center visitors", what: "Email address, tickets, article feedback, IP address and browser", why: "Customer support", ai: "Possible" },
 ];
 
 const TOOLS = [
-  { name: "PostHog (United States)", does: "Product analytics, session recordings with text and images masked, error and performance monitoring", gets: "Usage data, account and organization IDs, role and plan" },
+  { name: "PostHog (United States)", does: "General usage numbers, error and performance monitoring. Records sessions of SUL TECH staff accounts only", gets: "Usage data without names, account IDs or organization IDs" },
   { name: "Groq", does: "Runs the language models behind ExecAI and AI-drafted text", gets: "Your request and the workspace details needed to answer it" },
   { name: "ExecUI's own reports", does: "Dashboards, forecasts, scores and alerts calculated inside ExecUI with fixed formulas, not machine learning", gets: "Workspace data; nothing is sent elsewhere" },
-  { name: "Resend", does: "Delivers email and reports deliveries, opens and clicks", gets: "Recipient address and message" },
+  { name: "Resend", does: "Delivers email, reports deliveries, opens and clicks, and holds our newsletter list", gets: "Recipient address and message" },
   { name: "Paddle", does: "Checkout, payments, tax and fraud checks", gets: "Billing contact and payment details" },
   { name: "Railway and Cloudflare", does: "Hosting, databases, domain, email forwarding and content delivery", gets: "Data stored in or sent through ExecUI" },
   { name: "Google Fonts", does: "Supplies the typefaces on our pages", gets: "IP address and browser" },
@@ -60,7 +61,9 @@ export default function PrivacyLabel() {
           ["Sold to anyone", "No"],
           ["Used for third-party advertising", "No"],
           ["Used by us to train AI models", "No"],
-          ["Linked to your identity", "Yes, for signed-in users"],
+          ["Customer sessions recorded", "No"],
+          ["Analytics cookies", "None"],
+          ["Account and workspace data linked to you", "Yes"],
         ].map(([k, v]) => (
           <div key={k} className="flex justify-between gap-3 bg-white px-3 py-2.5 dark:bg-[#0a0a0c]">
             <dt>{k}</dt><dd className="text-right font-semibold text-slate-900 dark:text-slate-100">{v}</dd>

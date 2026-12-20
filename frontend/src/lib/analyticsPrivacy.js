@@ -15,9 +15,13 @@ export const isPrivatePage = (pathname) => PRIVATE_PAGES.test(String(pathname ??
 
 const KEEP_PARAM = /^(utm_[a-z]+|gclid|fbclid|checkout|trial|onboarding)$/;
 
-export const scrubPath = (path) => String(path)
-  .split(/[?#]/)[0]
-  .replace(/\/(sign|portal)\/[^/]+/g, "/$1/:redacted");
+// A path part holding a long id or a number names one customer's record.
+const RECORD_ID = /\/(?:[0-9a-f]{8}-[0-9a-f-]{27}|\d+|(?=[^/]*\d)[\w-]{20,})(?=\/|$)/gi;
+
+export const scrubPath = (path) => {
+  const [, origin, rest] = /^(https?:\/\/[^/?#]*)?([^?#]*)/.exec(String(path));
+  return (origin ?? "") + rest.replace(/\/(sign|portal)\/[^/]+/g, "/$1/:redacted").replace(RECORD_ID, "/:id");
+};
 
 /** Keep origin + path + campaign parameters; drop everything else. */
 export function scrubUrl(value) {
@@ -35,6 +39,10 @@ function scrubProps(props) {
   for (const [key, value] of Object.entries(out)) {
     if (key === "$set" || key === "$set_once") out[key] = scrubProps(value);
     else if (URL_KEY.test(key)) out[key] = scrubUrl(value);
+  }
+  // Error messages can quote what someone typed.
+  if (Array.isArray(out.$exception_list)) {
+    out.$exception_list = out.$exception_list.map((e) => ({ ...e, value: String(e?.value ?? "").replace(/[^\s@"'<>]+@[^\s@"'<>]+/g, "[email]") }));
   }
   // Clicked elements: links keep their path only, and labels that usually hold
   // record names ("Open Acme Ltd") are dropped.

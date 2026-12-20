@@ -18,7 +18,8 @@ const features = [
   { icon: Network,   label: "Network Operations",       desc: "Monitor and protect critical infrastructure." },
   { icon: BarChart3, label: "Analytics", desc: "Dashboards across sales, marketing and operations." },
 ];
-const badges = ["SOC 2 Ready", "Multi-tenant", "SSO + MFA", "Zero-trust"];
+// Claims here must be true today: each is described in the Security Policy.
+const badges = ["Zero-trust access", "Isolated workspaces", "SSO + MFA", "Encrypted secrets"];
 
 const legalLink = "font-medium text-indigo-600 underline underline-offset-2 dark:text-indigo-400";
 const TERMS_NEEDED = "Please accept the Terms of Service and Privacy Policy to continue.";
@@ -132,7 +133,7 @@ export default function Login({ onLogin, initialMode = "signin" }) {
 
   const finish = (response) => {
     setToken(response.token);
-    track("logged_in", { role: response.user?.role, method: mode });
+    track("logged_in", { method: mode });
     onLogin({ ...response.user, token: response.token });
   };
 
