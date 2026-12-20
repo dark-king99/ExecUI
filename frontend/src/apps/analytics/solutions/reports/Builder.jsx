@@ -8,6 +8,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import PageHeader from "../../../../components/ui/PageHeader";
+import Modal from "../../../../components/ui/Modal";
 import { Card, CardBody } from "../../../../components/ui/Card";
 import { useApi } from "../../../../hooks/useApi";
 import { useToast } from "../../../../components/ui/Toast";
@@ -618,62 +619,52 @@ function ScheduleDialog({ report, meta, onClose, onSaved, toast }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" onClick={onClose}>
-      <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h3 className="font-semibold text-slate-900 dark:text-white">Schedule delivery</h3>
-            <p className="text-xs text-slate-400">{report.name}</p>
-          </div>
-          <button onClick={onClose} className="rounded p-1 text-slate-400 hover:text-slate-700"><X size={16} /></button>
-        </div>
-
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-2">
-            <Field label="Frequency">
-              <select className={inputCls} value={form.frequency} onChange={(e) => set("frequency", e.target.value)}>
-                {(meta?.frequencies || ["daily", "weekly", "monthly"]).map((f) => <option key={f} value={f}>{f[0].toUpperCase() + f.slice(1)}</option>)}
-              </select>
-            </Field>
-            <Field label="Format">
-              <select className={inputCls} value={form.format} onChange={(e) => set("format", e.target.value)}>
-                {(meta?.formats || ["csv", "xlsx", "pdf"]).map((f) => <option key={f} value={f}>{f.toUpperCase()}</option>)}
-              </select>
-            </Field>
-          </div>
-
-          {form.frequency === "weekly" && (
-            <Field label="Day of week">
-              <select className={inputCls} value={form.weekday} onChange={(e) => set("weekday", Number(e.target.value))}>
-                {WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
-              </select>
-            </Field>
-          )}
-          {form.frequency === "monthly" && (
-            <Field label="Day of month" hint="1–28, so every month can fire.">
-              <input type="number" min="1" max="28" className={inputCls} value={form.dayOfMonth} onChange={(e) => set("dayOfMonth", Number(e.target.value))} />
-            </Field>
-          )}
-
-          <div className="grid grid-cols-3 gap-2">
-            <Field label="Hour"><input type="number" min="0" max="23" className={inputCls} value={form.hour} onChange={(e) => set("hour", Number(e.target.value))} /></Field>
-            <Field label="Minute"><input type="number" min="0" max="59" className={inputCls} value={form.minute} onChange={(e) => set("minute", Number(e.target.value))} /></Field>
-            <Field label="Timezone"><input className={inputCls} value={form.timezone} onChange={(e) => set("timezone", e.target.value)} /></Field>
-          </div>
-
-          <Field label="Recipients" hint="Comma-separated email addresses.">
-            <input className={inputCls} placeholder="cfo@acme.com, ops@acme.com" value={form.recipients} onChange={(e) => set("recipients", e.target.value)} />
+    <Modal title="Schedule delivery" description={report.name} onClose={onClose} footer={
+      <>
+        <button onClick={onClose} className="rounded-lg px-3 py-1.5 text-sm text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Cancel</button>
+        <button onClick={submit} disabled={saving || !form.recipients.trim()}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50">
+          <Check size={14} /> {saving ? "Saving…" : "Create schedule"}
+        </button>
+      </>
+    }>
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Frequency">
+            <select className={inputCls} value={form.frequency} onChange={(e) => set("frequency", e.target.value)}>
+              {(meta?.frequencies || ["daily", "weekly", "monthly"]).map((f) => <option key={f} value={f}>{f[0].toUpperCase() + f.slice(1)}</option>)}
+            </select>
+          </Field>
+          <Field label="Format">
+            <select className={inputCls} value={form.format} onChange={(e) => set("format", e.target.value)}>
+              {(meta?.formats || ["csv", "xlsx", "pdf"]).map((f) => <option key={f} value={f}>{f.toUpperCase()}</option>)}
+            </select>
           </Field>
         </div>
 
-        <div className="mt-5 flex justify-end gap-2">
-          <button onClick={onClose} className="rounded-lg px-3 py-1.5 text-sm text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Cancel</button>
-          <button onClick={submit} disabled={saving || !form.recipients.trim()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50">
-            <Check size={14} /> {saving ? "Saving…" : "Create schedule"}
-          </button>
+        {form.frequency === "weekly" && (
+          <Field label="Day of week">
+            <select className={inputCls} value={form.weekday} onChange={(e) => set("weekday", Number(e.target.value))}>
+              {WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
+            </select>
+          </Field>
+        )}
+        {form.frequency === "monthly" && (
+          <Field label="Day of month" hint="1–28, so every month can fire.">
+            <input type="number" min="1" max="28" className={inputCls} value={form.dayOfMonth} onChange={(e) => set("dayOfMonth", Number(e.target.value))} />
+          </Field>
+        )}
+
+        <div className="grid grid-cols-3 gap-2">
+          <Field label="Hour"><input type="number" min="0" max="23" className={inputCls} value={form.hour} onChange={(e) => set("hour", Number(e.target.value))} /></Field>
+          <Field label="Minute"><input type="number" min="0" max="59" className={inputCls} value={form.minute} onChange={(e) => set("minute", Number(e.target.value))} /></Field>
+          <Field label="Timezone"><input className={inputCls} value={form.timezone} onChange={(e) => set("timezone", e.target.value)} /></Field>
         </div>
+
+        <Field label="Recipients" hint="Comma-separated email addresses.">
+          <input className={inputCls} placeholder="cfo@acme.com, ops@acme.com" value={form.recipients} onChange={(e) => set("recipients", e.target.value)} />
+        </Field>
       </div>
-    </div>
+    </Modal>
   );
 }

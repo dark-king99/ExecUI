@@ -3,12 +3,13 @@ import { useApi, useMutation } from "../../hooks/useApi";
 import { useToast } from "../../components/ui/Toast";
 import { enterprise } from "../../services/api";
 import PageHeader from "../../components/ui/PageHeader";
+import Modal from "../../components/ui/Modal";
 import { Stat, Card, CardHeader, CardBody } from "../../components/ui/Card";
 import { SkeletonTable } from "../../components/ui/Skeleton";
 import StatusBadge from "../../components/ui/StatusBadge";
 import {
   Building2, Users, Plus, Trash2, UserX, UserCheck,
-  Search, X, Shield, Activity, Clock, Monitor, Pencil
+  Search, Activity, Clock, Monitor, Pencil
 } from "lucide-react";
 
 const TABS = ["users", "sessions", "audit"];
@@ -340,96 +341,79 @@ export default function EnterpriseWorkspace() {
 
       {/* ── Invite modal ──────────────────────────────────────────────────────── */}
       {showInvite && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-lg">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2">
-                <Shield size={16} className="text-indigo-500" />
-                <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">Invite Team Member</h2>
-              </div>
-              <button onClick={() => setShowInvite(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"><X size={18} /></button>
-            </div>
-            <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
-              <div className="grid grid-cols-2 gap-4">
-                <Field label="First Name"><input value={form.firstName} onChange={F("firstName")} className={inputCls} /></Field>
-                <Field label="Last Name"><input value={form.lastName} onChange={F("lastName")} className={inputCls} /></Field>
-                <Field label="Email Address" span={2}>
-                  <input type="email" value={form.email} onChange={F("email")} className={inputCls} />
-                </Field>
-                <Field label="Temporary Password" span={2}>
-                  <input type="password" value={form.password} onChange={F("password")} placeholder="Leave blank to auto-generate" className={inputCls} />
-                </Field>
-                <Field label="Role" span={2}>
-                  <select value={form.roleId} onChange={F("roleId")} className={selectCls}>
-                    <option value="">— Select a role —</option>
-                    {roles.map((r) => (
-                      <option key={r.id} value={r.id}>{r.name.replace(/_/g, " ")}</option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Department"><input value={form.department} onChange={F("department")} className={inputCls} /></Field>
-                <Field label="Job Title"><input value={form.jobTitle} onChange={F("jobTitle")} className={inputCls} /></Field>
-                <Field label="Phone (optional)" span={2}>
-                  <input value={form.phone} onChange={F("phone")} className={inputCls} />
-                </Field>
-              </div>
-              <p className="text-xs text-slate-400 dark:text-slate-500">
-                The user will receive access immediately. Share their temporary password securely.
-              </p>
-            </div>
-            <div className="flex justify-end gap-3 px-5 py-4 border-t border-slate-100 dark:border-slate-800">
-              <button onClick={() => setShowInvite(false)} className="px-4 py-2 text-sm text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition">Cancel</button>
-              <button
-                onClick={() => inviteMut.mutate(form)}
-                disabled={inviteMut.loading || !form.email || !form.firstName || !form.lastName}
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition"
-              >
-                {inviteMut.loading ? "Inviting..." : "Send Invite"}
-              </button>
-            </div>
+        <Modal title="Invite Team Member" onClose={() => setShowInvite(false)} dismissOnOutside={false} footer={
+          <>
+            <button onClick={() => setShowInvite(false)} className="px-4 py-2 text-sm text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition">Cancel</button>
+            <button
+              onClick={() => inviteMut.mutate(form)}
+              disabled={inviteMut.loading || !form.email || !form.firstName || !form.lastName}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition"
+            >
+              {inviteMut.loading ? "Inviting..." : "Send Invite"}
+            </button>
+          </>
+        }>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="First Name"><input value={form.firstName} onChange={F("firstName")} className={inputCls} /></Field>
+            <Field label="Last Name"><input value={form.lastName} onChange={F("lastName")} className={inputCls} /></Field>
+            <Field label="Email Address" span={2}>
+              <input type="email" value={form.email} onChange={F("email")} className={inputCls} />
+            </Field>
+            <Field label="Temporary Password" span={2}>
+              <input type="password" value={form.password} onChange={F("password")} placeholder="Leave blank to auto-generate" className={inputCls} />
+            </Field>
+            <Field label="Role" span={2}>
+              <select value={form.roleId} onChange={F("roleId")} className={selectCls}>
+                <option value="">— Select a role —</option>
+                {roles.map((r) => (
+                  <option key={r.id} value={r.id}>{r.name.replace(/_/g, " ")}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Department"><input value={form.department} onChange={F("department")} className={inputCls} /></Field>
+            <Field label="Job Title"><input value={form.jobTitle} onChange={F("jobTitle")} className={inputCls} /></Field>
+            <Field label="Phone (optional)" span={2}>
+              <input value={form.phone} onChange={F("phone")} className={inputCls} />
+            </Field>
           </div>
-        </div>
+          <p className="text-xs text-slate-400 dark:text-slate-500">
+            The user will receive access immediately. Share their temporary password securely.
+          </p>
+        </Modal>
       )}
 
       {/* ── Edit user modal ───────────────────────────────────────────────────── */}
       {editUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-lg">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-              <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">Edit User</h2>
-              <button onClick={() => setEditUser(null)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"><X size={18} /></button>
-            </div>
-            <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
-              <div className="grid grid-cols-2 gap-4">
-                <Field label="First Name"><input value={editForm.firstName} onChange={EF("firstName")} className={inputCls} /></Field>
-                <Field label="Last Name"><input value={editForm.lastName} onChange={EF("lastName")} className={inputCls} /></Field>
-                <Field label="Role" span={2}>
-                  <select value={editForm.roleId} onChange={EF("roleId")} className={selectCls}>
-                    <option value="">— Select a role —</option>
-                    {roles.map((r) => (
-                      <option key={r.id} value={r.id}>{r.name.replace(/_/g, " ")}</option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Department"><input value={editForm.department} onChange={EF("department")} className={inputCls} /></Field>
-                <Field label="Job Title"><input value={editForm.jobTitle} onChange={EF("jobTitle")} className={inputCls} /></Field>
-                <Field label="Phone" span={2}>
-                  <input value={editForm.phone} onChange={EF("phone")} className={inputCls} />
-                </Field>
-              </div>
-            </div>
-            <div className="flex justify-end gap-3 px-5 py-4 border-t border-slate-100 dark:border-slate-800">
-              <button onClick={() => setEditUser(null)} className="px-4 py-2 text-sm text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition">Cancel</button>
-              <button
-                onClick={() => updateMut.mutate({ id: editUser.id, data: editForm })}
-                disabled={updateMut.loading}
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition"
-              >
-                {updateMut.loading ? "Saving..." : "Save Changes"}
-              </button>
-            </div>
+        <Modal title="Edit User" onClose={() => setEditUser(null)} dismissOnOutside={false} footer={
+          <>
+            <button onClick={() => setEditUser(null)} className="px-4 py-2 text-sm text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition">Cancel</button>
+            <button
+              onClick={() => updateMut.mutate({ id: editUser.id, data: editForm })}
+              disabled={updateMut.loading}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition"
+            >
+              {updateMut.loading ? "Saving..." : "Save Changes"}
+            </button>
+          </>
+        }>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="First Name"><input value={editForm.firstName} onChange={EF("firstName")} className={inputCls} /></Field>
+            <Field label="Last Name"><input value={editForm.lastName} onChange={EF("lastName")} className={inputCls} /></Field>
+            <Field label="Role" span={2}>
+              <select value={editForm.roleId} onChange={EF("roleId")} className={selectCls}>
+                <option value="">— Select a role —</option>
+                {roles.map((r) => (
+                  <option key={r.id} value={r.id}>{r.name.replace(/_/g, " ")}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Department"><input value={editForm.department} onChange={EF("department")} className={inputCls} /></Field>
+            <Field label="Job Title"><input value={editForm.jobTitle} onChange={EF("jobTitle")} className={inputCls} /></Field>
+            <Field label="Phone" span={2}>
+              <input value={editForm.phone} onChange={EF("phone")} className={inputCls} />
+            </Field>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

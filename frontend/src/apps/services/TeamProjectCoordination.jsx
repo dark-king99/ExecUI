@@ -61,33 +61,31 @@ const ProjectForm = ({ onSubmit, onClose, initialData, teamMembers, isDarkMode }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-h-[70vh] overflow-y-auto pr-2">
+    <form onSubmit={handleSubmit} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
       <div>
-        <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Project Name</Label>
+        <Label>Project Name</Label>
         <Input
           data-testid="project-name-input"
           value={formData.name}
           onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-          className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           required
         />
       </div>
       <div>
-        <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Description</Label>
+        <Label>Description</Label>
         <Textarea
           data-testid="project-description-input"
           value={formData.description}
           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           rows={2}
           required
         />
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Status</Label>
+          <Label>Status</Label>
           <Select value={formData.status} onValueChange={(v) => setFormData({ ...formData, status: v })}>
-            <SelectTrigger data-testid="project-status-select" className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}>
+            <SelectTrigger data-testid="project-status-select">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -98,9 +96,9 @@ const ProjectForm = ({ onSubmit, onClose, initialData, teamMembers, isDarkMode }
           </Select>
         </div>
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Priority</Label>
+          <Label>Priority</Label>
           <Select value={formData.priority} onValueChange={(v) => setFormData({ ...formData, priority: v })}>
-            <SelectTrigger data-testid="project-priority-select" className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}>
+            <SelectTrigger data-testid="project-priority-select">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -113,31 +111,29 @@ const ProjectForm = ({ onSubmit, onClose, initialData, teamMembers, isDarkMode }
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Start Date</Label>
+          <Label>Start Date</Label>
           <Input
             data-testid="project-start-date-input"
             type="date"
             value={formData.start_date}
             onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
             required
           />
         </div>
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>End Date</Label>
+          <Label>End Date</Label>
           <Input
             data-testid="project-end-date-input"
             type="date"
             value={formData.end_date}
             onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
             required
           />
         </div>
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Progress (%)</Label>
+          <Label>Progress (%)</Label>
           <Input
             data-testid="project-progress-input"
             type="number"
@@ -145,24 +141,22 @@ const ProjectForm = ({ onSubmit, onClose, initialData, teamMembers, isDarkMode }
             max="100"
             value={formData.progress}
             onChange={(e) => setFormData({ ...formData, progress: parseInt(e.target.value) || 0 })}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           />
         </div>
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Budget ($)</Label>
+          <Label>Budget ($)</Label>
           <Input
             data-testid="project-budget-input"
             type="number"
             step="0.01"
             value={formData.budget}
             onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           />
         </div>
       </div>
       {teamMembers.length > 0 && (
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Team Members</Label>
+          <Label>Team Members</Label>
           <div className="flex flex-wrap gap-2 mt-2">
             {teamMembers.map((member) => (
               <button
@@ -185,7 +179,7 @@ const ProjectForm = ({ onSubmit, onClose, initialData, teamMembers, isDarkMode }
       )}
       <div className="flex gap-2 justify-end pt-2">
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-        <Button type="submit" data-testid="save-project-btn" className="bg-amber-600 hover:bg-amber-700">
+        <Button type="submit" data-testid="save-project-btn">
           Save Project
         </Button>
       </div>
@@ -193,7 +187,7 @@ const ProjectForm = ({ onSubmit, onClose, initialData, teamMembers, isDarkMode }
   );
 };
 
-const TaskForm = ({ onSubmit, onClose, projectId, teamMembers, isDarkMode }) => {
+const TaskForm = ({ onSubmit, onClose, projectId, teamMembers }) => {
   const [formData, setFormData] = useState({
     project_id: projectId,
     title: '',
@@ -210,32 +204,30 @@ const TaskForm = ({ onSubmit, onClose, projectId, teamMembers, isDarkMode }) => 
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
       <div>
-        <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Task Title</Label>
+        <Label>Task Title</Label>
         <Input
           data-testid="task-title-input"
           value={formData.title}
           onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-          className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           required
         />
       </div>
       <div>
-        <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Description</Label>
+        <Label>Description</Label>
         <Textarea
           data-testid="task-description-input"
           value={formData.description}
           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           rows={2}
         />
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Status</Label>
+          <Label>Status</Label>
           <Select value={formData.status} onValueChange={(v) => setFormData({ ...formData, status: v })}>
-            <SelectTrigger data-testid="task-status-select" className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}>
+            <SelectTrigger data-testid="task-status-select">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -246,9 +238,9 @@ const TaskForm = ({ onSubmit, onClose, projectId, teamMembers, isDarkMode }) => 
           </Select>
         </div>
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Priority</Label>
+          <Label>Priority</Label>
           <Select value={formData.priority} onValueChange={(v) => setFormData({ ...formData, priority: v })}>
-            <SelectTrigger data-testid="task-priority-select" className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}>
+            <SelectTrigger data-testid="task-priority-select">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -261,9 +253,9 @@ const TaskForm = ({ onSubmit, onClose, projectId, teamMembers, isDarkMode }) => 
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Assign To</Label>
+          <Label>Assign To</Label>
           <Select value={formData.assigned_to} onValueChange={(v) => setFormData({ ...formData, assigned_to: v })}>
-            <SelectTrigger data-testid="task-assignee-select" className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}>
+            <SelectTrigger data-testid="task-assignee-select">
               <SelectValue placeholder="Select member" />
             </SelectTrigger>
             <SelectContent>
@@ -274,20 +266,19 @@ const TaskForm = ({ onSubmit, onClose, projectId, teamMembers, isDarkMode }) => 
           </Select>
         </div>
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Due Date</Label>
+          <Label>Due Date</Label>
           <Input
             data-testid="task-due-date-input"
             type="date"
             value={formData.due_date}
             onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
             required
           />
         </div>
       </div>
       <div className="flex gap-2 justify-end">
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-        <Button type="submit" data-testid="save-task-btn" className="bg-amber-600 hover:bg-amber-700">
+        <Button type="submit" data-testid="save-task-btn">
           Save Task
         </Button>
       </div>
@@ -343,7 +334,6 @@ const AITeamAdvisor = ({ projects, teamMembers, isDarkMode, onClose }) => {
             placeholder="Ask about team optimization, resource allocation, project prioritization..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
             rows={2}
           />
         </div>
@@ -648,9 +638,9 @@ export const TeamProjectCoordination = () => {
                   <Plus className="w-4 h-4" /> Add Project
                 </Button>
               </DialogTrigger>
-              <DialogContent className={`max-w-2xl ${isDarkMode ? 'bg-slate-900 border-slate-800' : ''}`}>
+              <DialogContent className="max-w-2xl">
                 <DialogHeader>
-                  <DialogTitle className={isDarkMode ? 'text-slate-50' : ''}>
+                  <DialogTitle>
                     {editingProject ? 'Edit Project' : 'New Project'}
                   </DialogTitle>
                 </DialogHeader>
@@ -936,9 +926,9 @@ export const TeamProjectCoordination = () => {
         setShowTaskModal(open);
         if (!open) setSelectedProject(null);
       }}>
-        <DialogContent className={`max-w-lg ${isDarkMode ? 'bg-slate-900 border-slate-800' : ''}`}>
+        <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className={isDarkMode ? 'text-slate-50' : ''}>
+            <DialogTitle>
               Add Task {selectedProject ? `to ${selectedProject.name}` : ''}
             </DialogTitle>
           </DialogHeader>
@@ -951,7 +941,6 @@ export const TeamProjectCoordination = () => {
               }}
               projectId={selectedProject.id}
               teamMembers={teamMembers}
-              isDarkMode={isDarkMode}
             />
           )}
         </DialogContent>

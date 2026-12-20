@@ -7,6 +7,7 @@ import { SkeletonCard, SkeletonTable } from "../../components/ui/Skeleton";
 import { useToast } from "../../components/ui/Toast";
 import { useApi, useMutation } from "../../hooks/useApi";
 import { enterprise } from "../../services/api";
+import Modal from "../../components/ui/Modal";
 
 function AddMemberModal({ roles, onClose, onCreated }) {
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", employeeId: "", role: "employee" });
@@ -19,51 +20,45 @@ function AddMemberModal({ roles, onClose, onCreated }) {
   });
   const set = (k, v) => setForm((p) => ({ ...p, [k]: v }));
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-700">
-          <h2 className="font-semibold text-slate-900 dark:text-white">{done ? "Employee provisioned" : "Add employee"}</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl leading-none">×</button>
+  if (done) {
+    return (
+      <Modal title="Employee provisioned" onClose={onClose}
+        footer={<button onClick={onClose} className="text-sm px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition">Done</button>}>
+        <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 text-sm"><CheckCircle2 size={16} /> {done.fullName} can now complete signup.</div>
+        <div className="rounded-lg border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="flex items-center justify-between px-4 py-2.5">
+            <div><div className="text-[11px] uppercase tracking-wide text-slate-400">Employee ID</div><div className="font-mono font-semibold text-slate-900 dark:text-white">{done.employeeId}</div></div>
+            <button onClick={() => { navigator.clipboard?.writeText(done.employeeId); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">{copied ? <Check size={12} /> : <Copy size={12} />}{copied ? "Copied" : "Copy"}</button>
+          </div>
+          <div className="px-4 py-2.5"><div className="text-[11px] uppercase tracking-wide text-slate-400">Email</div><div className="text-slate-700 dark:text-slate-200">{done.email}</div></div>
         </div>
+        <p className="text-xs text-slate-500">Share the Employee ID + your enterprise code with them. They'll set their own password at sign-up.</p>
+      </Modal>
+    );
+  }
 
-        {done ? (
-          <div className="px-6 py-5 space-y-4">
-            <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 text-sm"><CheckCircle2 size={16} /> {done.fullName} can now complete signup.</div>
-            <div className="rounded-lg border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-800">
-              <div className="flex items-center justify-between px-4 py-2.5">
-                <div><div className="text-[11px] uppercase tracking-wide text-slate-400">Employee ID</div><div className="font-mono font-semibold text-slate-900 dark:text-white">{done.employeeId}</div></div>
-                <button onClick={() => { navigator.clipboard?.writeText(done.employeeId); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">{copied ? <Check size={12} /> : <Copy size={12} />}{copied ? "Copied" : "Copy"}</button>
-              </div>
-              <div className="px-4 py-2.5"><div className="text-[11px] uppercase tracking-wide text-slate-400">Email</div><div className="text-slate-700 dark:text-slate-200">{done.email}</div></div>
-            </div>
-            <p className="text-xs text-slate-500">Share the Employee ID + your enterprise code with them. They'll set their own password at sign-up.</p>
-            <div className="flex justify-end"><button onClick={onClose} className="text-sm px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition">Done</button></div>
-          </div>
-        ) : (
-          <div className="px-6 py-5 space-y-4">
-            {err && <p className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">{err}</p>}
-            <div className="grid grid-cols-2 gap-3">
-              <div><label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">First name *</label><input value={form.firstName} onChange={(e) => set("firstName", e.target.value)} className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
-              <div><label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Last name *</label><input value={form.lastName} onChange={(e) => set("lastName", e.target.value)} className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
-            </div>
-            <div><label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Work email *</label><input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="name@company.com" className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Employee ID</label><input value={form.employeeId} onChange={(e) => set("employeeId", e.target.value)} placeholder="Auto-generated" className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
-              <div><label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Role</label>
-                <select value={form.role} onChange={(e) => set("role", e.target.value)} className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                  {(roles ?? [{ name: "employee" }]).map((r) => <option key={r.id ?? r.name} value={r.name}>{r.name.replace("_", " ")}</option>)}
-                </select>
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-1">
-              <button onClick={onClose} className="text-sm px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Cancel</button>
-              <button onClick={() => { if (!form.firstName.trim() || !form.lastName.trim() || !form.email.trim()) return setErr("Name and email are required"); mutate(form); }} disabled={loading} className="text-sm px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white transition">{loading ? "Adding…" : "Add employee"}</button>
-            </div>
-          </div>
-        )}
+  return (
+    <Modal title="Add employee" onClose={onClose} footer={
+      <>
+        <button onClick={onClose} className="text-sm px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Cancel</button>
+        <button onClick={() => { if (!form.firstName.trim() || !form.lastName.trim() || !form.email.trim()) return setErr("Name and email are required"); mutate(form); }} disabled={loading} className="text-sm px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white transition">{loading ? "Adding…" : "Add employee"}</button>
+      </>
+    }>
+      {err && <p className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">{err}</p>}
+      <div className="grid grid-cols-2 gap-3">
+        <div><label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">First name *</label><input value={form.firstName} onChange={(e) => set("firstName", e.target.value)} className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
+        <div><label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Last name *</label><input value={form.lastName} onChange={(e) => set("lastName", e.target.value)} className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
       </div>
-    </div>
+      <div><label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Work email *</label><input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="name@company.com" className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
+      <div className="grid grid-cols-2 gap-3">
+        <div><label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Employee ID</label><input value={form.employeeId} onChange={(e) => set("employeeId", e.target.value)} placeholder="Auto-generated" className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" /></div>
+        <div><label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Role</label>
+          <select value={form.role} onChange={(e) => set("role", e.target.value)} className="w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            {(roles ?? [{ name: "employee" }]).map((r) => <option key={r.id ?? r.name} value={r.name}>{r.name.replace("_", " ")}</option>)}
+          </select>
+        </div>
+      </div>
+    </Modal>
   );
 }
 
