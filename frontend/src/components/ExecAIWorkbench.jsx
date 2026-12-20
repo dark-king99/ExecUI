@@ -592,7 +592,7 @@ export default function ExecAIWorkbench() {
     <>
       {open && !minimized && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/30 p-2 backdrop-blur-[1px] sm:p-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-scrim p-2 sm:p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) close();
           }}

@@ -73,22 +73,21 @@ const GoalForm = ({ onSubmit, onClose, initialData, isDarkMode }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-h-[70vh] overflow-y-auto pr-2">
+    <form onSubmit={handleSubmit} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
       <div>
-        <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Goal Title</Label>
+        <Label>Goal Title</Label>
         <Input
           data-testid="goal-title-input"
           value={formData.title}
           onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-          className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           required
         />
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Category</Label>
+          <Label>Category</Label>
           <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v })}>
-            <SelectTrigger data-testid="goal-category-select" className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}>
+            <SelectTrigger data-testid="goal-category-select">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -99,9 +98,9 @@ const GoalForm = ({ onSubmit, onClose, initialData, isDarkMode }) => {
           </Select>
         </div>
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Priority</Label>
+          <Label>Priority</Label>
           <Select value={formData.priority} onValueChange={(v) => setFormData({ ...formData, priority: v })}>
-            <SelectTrigger data-testid="goal-priority-select" className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}>
+            <SelectTrigger data-testid="goal-priority-select">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -114,30 +113,28 @@ const GoalForm = ({ onSubmit, onClose, initialData, isDarkMode }) => {
         </div>
       </div>
       <div>
-        <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Description</Label>
+        <Label>Description</Label>
         <Textarea
           data-testid="goal-description-input"
           value={formData.description}
           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           rows={3}
           required
         />
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Target Date</Label>
+          <Label>Target Date</Label>
           <Input
             data-testid="goal-target-date-input"
             type="date"
             value={formData.target_date}
             onChange={(e) => setFormData({ ...formData, target_date: e.target.value })}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
             required
           />
         </div>
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Progress (%)</Label>
+          <Label>Progress (%)</Label>
           <Input
             data-testid="goal-progress-input"
             type="number"
@@ -145,27 +142,26 @@ const GoalForm = ({ onSubmit, onClose, initialData, isDarkMode }) => {
             max="100"
             value={formData.progress}
             onChange={(e) => setFormData({ ...formData, progress: parseInt(e.target.value) || 0 })}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           />
         </div>
       </div>
       
       {/* Milestones */}
       <div>
-        <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Milestones</Label>
+        <Label>Milestones</Label>
         <div className={`p-3 rounded-lg mt-1 ${isDarkMode ? 'bg-slate-800' : 'bg-slate-50'}`}>
           <div className="flex gap-2 mb-3">
             <Input
               value={newMilestone.title}
               onChange={(e) => setNewMilestone({ ...newMilestone, title: e.target.value })}
-              className={`flex-1 ${isDarkMode ? 'bg-slate-700 border-slate-600' : ''}`}
+              className="flex-1"
               placeholder="Milestone title"
             />
             <Input
               type="date"
               value={newMilestone.target_date}
               onChange={(e) => setNewMilestone({ ...newMilestone, target_date: e.target.value })}
-              className={isDarkMode ? 'bg-slate-700 border-slate-600' : ''}
+              className="w-40 shrink-0"
             />
             <Button type="button" onClick={addMilestone} size="sm" variant="outline">
               <Plus className="w-4 h-4" />
@@ -196,7 +192,7 @@ const GoalForm = ({ onSubmit, onClose, initialData, isDarkMode }) => {
 
       <div className="flex gap-2 justify-end pt-2">
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-        <Button type="submit" data-testid="save-goal-btn" className="bg-purple-600 hover:bg-purple-700">
+        <Button type="submit" data-testid="save-goal-btn">
           Save Goal
         </Button>
       </div>
@@ -204,7 +200,7 @@ const GoalForm = ({ onSubmit, onClose, initialData, isDarkMode }) => {
   );
 };
 
-const MarketAnalysisForm = ({ onSubmit, onClose, isDarkMode }) => {
+const MarketAnalysisForm = ({ onSubmit, onClose }) => {
   const [formData, setFormData] = useState({
     title: '',
     market: '',
@@ -243,7 +239,7 @@ const MarketAnalysisForm = ({ onSubmit, onClose, isDarkMode }) => {
   const renderListSection = (field, label, placeholder) => (
     <div>
       <div className="flex items-center justify-between mb-2">
-        <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>{label}</Label>
+        <Label className="mb-0">{label}</Label>
         <Button type="button" variant="outline" size="sm" onClick={() => addListItem(field)} className="gap-1 h-6">
           <Plus className="w-3 h-3" />
         </Button>
@@ -254,7 +250,7 @@ const MarketAnalysisForm = ({ onSubmit, onClose, isDarkMode }) => {
             <Input
               value={item}
               onChange={(e) => updateListItem(field, index, e.target.value)}
-              className={`flex-1 ${isDarkMode ? 'bg-slate-800 border-slate-700' : ''}`}
+              className="flex-1"
               placeholder={placeholder}
             />
             {formData[field].length > 1 && (
@@ -269,35 +265,32 @@ const MarketAnalysisForm = ({ onSubmit, onClose, isDarkMode }) => {
   );
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-h-[70vh] overflow-y-auto pr-2">
+    <form onSubmit={handleSubmit} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
       <div>
-        <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Analysis Title</Label>
+        <Label>Analysis Title</Label>
         <Input
           data-testid="analysis-title-input"
           value={formData.title}
           onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-          className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           required
         />
       </div>
       <div>
-        <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Market Segment</Label>
+        <Label>Market Segment</Label>
         <Input
           data-testid="analysis-segment-input"
           value={formData.market}
           onChange={(e) => setFormData({ ...formData, market: e.target.value })}
-          className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           placeholder="e.g., B2B SaaS, Logistics, E-commerce"
           required
         />
       </div>
       <div>
-        <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Key Findings</Label>
+        <Label>Key Findings</Label>
         <Textarea
           data-testid="analysis-findings-input"
           value={formData.summary}
           onChange={(e) => setFormData({ ...formData, summary: e.target.value })}
-          className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           rows={3}
           required
         />
@@ -307,7 +300,7 @@ const MarketAnalysisForm = ({ onSubmit, onClose, isDarkMode }) => {
       {renderListSection('recommendations', 'Recommendations', 'Add recommendation')}
       <div className="flex gap-2 justify-end pt-2">
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-        <Button type="submit" data-testid="save-analysis-btn" className="bg-purple-600 hover:bg-purple-700">
+        <Button type="submit" data-testid="save-analysis-btn">
           Save Analysis
         </Button>
       </div>
@@ -362,7 +355,6 @@ const AIStrategyAdvisor = ({ goals, isDarkMode, onClose }) => {
             placeholder="Ask about growth strategies, market opportunities, digital transformation approaches..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
             rows={2}
           />
         </div>
@@ -620,9 +612,9 @@ export const StrategicPlanning = () => {
                   <Plus className="w-4 h-4" /> Add Goal
                 </Button>
               </DialogTrigger>
-              <DialogContent className={`max-w-2xl ${isDarkMode ? 'bg-slate-900 border-slate-800' : ''}`}>
+              <DialogContent className="max-w-2xl">
                 <DialogHeader>
-                  <DialogTitle className={isDarkMode ? 'text-slate-50' : ''}>
+                  <DialogTitle>
                     {editingGoal ? 'Edit Goal' : 'New Strategic Goal'}
                   </DialogTitle>
                 </DialogHeader>
@@ -746,14 +738,13 @@ export const StrategicPlanning = () => {
                   <Plus className="w-4 h-4" /> Add Analysis
                 </Button>
               </DialogTrigger>
-              <DialogContent className={`max-w-2xl ${isDarkMode ? 'bg-slate-900 border-slate-800' : ''}`}>
+              <DialogContent className="max-w-2xl">
                 <DialogHeader>
-                  <DialogTitle className={isDarkMode ? 'text-slate-50' : ''}>New Market Analysis</DialogTitle>
+                  <DialogTitle>New Market Analysis</DialogTitle>
                 </DialogHeader>
                 <MarketAnalysisForm 
                   onSubmit={handleCreateAnalysis} 
                   onClose={() => setShowAnalysisModal(false)}
-                  isDarkMode={isDarkMode}
                 />
               </DialogContent>
             </Dialog>

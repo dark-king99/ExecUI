@@ -63,22 +63,21 @@ const SOPForm = ({ onSubmit, onClose, initialData, isDarkMode }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-h-[70vh] overflow-y-auto pr-2">
+    <form onSubmit={handleSubmit} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
       <div>
-        <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Title</Label>
+        <Label>Title</Label>
         <Input
           data-testid="sop-title-input"
           value={formData.title}
           onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-          className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           required
         />
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Department</Label>
+          <Label>Department</Label>
           <Select value={formData.department} onValueChange={(v) => setFormData({ ...formData, department: v })}>
-            <SelectTrigger data-testid="sop-department-select" className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}>
+            <SelectTrigger data-testid="sop-department-select">
               <SelectValue placeholder="Select department" />
             </SelectTrigger>
             <SelectContent>
@@ -89,29 +88,27 @@ const SOPForm = ({ onSubmit, onClose, initialData, isDarkMode }) => {
           </Select>
         </div>
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Version</Label>
+          <Label>Version</Label>
           <Input
             data-testid="sop-version-input"
             value={formData.version}
             onChange={(e) => setFormData({ ...formData, version: e.target.value })}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           />
         </div>
       </div>
       <div>
-        <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Description</Label>
+        <Label>Description</Label>
         <Textarea
           data-testid="sop-description-input"
           value={formData.description}
           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           rows={2}
           required
         />
       </div>
       <div>
         <div className="flex items-center justify-between mb-2">
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Steps</Label>
+          <Label className="mb-0">Steps</Label>
           <Button type="button" variant="outline" size="sm" onClick={addStep} className="gap-1">
             <Plus className="w-3 h-3" /> Add Step
           </Button>
@@ -126,7 +123,7 @@ const SOPForm = ({ onSubmit, onClose, initialData, isDarkMode }) => {
                 data-testid={`sop-step-${index}`}
                 value={step}
                 onChange={(e) => updateStep(index, e.target.value)}
-                className={`flex-1 ${isDarkMode ? 'bg-slate-800 border-slate-700' : ''}`}
+                className="flex-1"
                 placeholder={`Step ${index + 1}`}
               />
               {formData.steps.length > 1 && (
@@ -140,7 +137,7 @@ const SOPForm = ({ onSubmit, onClose, initialData, isDarkMode }) => {
       </div>
       <div className="flex gap-2 justify-end pt-2">
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-        <Button type="submit" data-testid="save-sop-btn" className="bg-blue-600 hover:bg-blue-700">
+        <Button type="submit" data-testid="save-sop-btn">
           Save SOP
         </Button>
       </div>
@@ -191,19 +188,18 @@ const AISOPGenerator = ({ onGenerate, isDarkMode, onClose }) => {
       </CardHeader>
       <CardContent className="space-y-4">
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>SOP Title</Label>
+          <Label>SOP Title</Label>
           <Input
             data-testid="ai-sop-title-input"
             value={formData.title}
             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
             placeholder="e.g., Employee Onboarding Process"
           />
         </div>
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Department</Label>
+          <Label>Department</Label>
           <Select value={formData.department} onValueChange={(v) => setFormData({ ...formData, department: v })}>
-            <SelectTrigger data-testid="ai-sop-department-select" className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}>
+            <SelectTrigger data-testid="ai-sop-department-select">
               <SelectValue placeholder="Select department" />
             </SelectTrigger>
             <SelectContent>
@@ -214,12 +210,11 @@ const AISOPGenerator = ({ onGenerate, isDarkMode, onClose }) => {
           </Select>
         </div>
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Description</Label>
+          <Label>Description</Label>
           <Textarea
             data-testid="ai-sop-description-input"
             value={formData.description}
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
             placeholder="Describe the process you want to create an SOP for..."
             rows={3}
           />
@@ -415,9 +410,9 @@ export const OperationsSystems = () => {
                   <Plus className="w-4 h-4" /> Add SOP
                 </Button>
               </DialogTrigger>
-              <DialogContent className={`max-w-2xl ${isDarkMode ? 'bg-slate-900 border-slate-800' : ''}`}>
+              <DialogContent className="max-w-2xl">
                 <DialogHeader>
-                  <DialogTitle className={isDarkMode ? 'text-slate-50' : ''}>
+                  <DialogTitle>
                     {editingSOP ? 'Edit SOP' : 'New SOP'}
                   </DialogTitle>
                 </DialogHeader>

@@ -204,6 +204,31 @@
   --color-fuchsia-900: #572a27;
   --color-fuchsia-950: #2f1412;
 
+  /* Names used by the shared components in components/ui. A name missing here
+     makes its class do nothing: panels turn see-through and borders black.
+     Dark values are in the .dark block below. */
+  --color-scrim: rgb(15 23 42 / 0.1);  /* behind popups: the page stays readable */
+  --color-background: #ffffff;
+  --color-foreground: #0f172a;
+  --color-card: #ffffff;
+  --color-card-foreground: #0f172a;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #0f172a;
+  --color-field: #ffffff;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #64748b;
+  --color-accent: #f1f5f9;
+  --color-accent-foreground: #0f172a;
+  --color-secondary: #f1f5f9;
+  --color-secondary-foreground: #0f172a;
+  --color-primary: #0b5875;
+  --color-primary-foreground: #ffffff;
+  --color-destructive: #98423a;
+  --color-destructive-foreground: #ffffff;
+  --color-border: #e2e8f0;
+  --color-input: #cbd5e1;
+  --color-ring: #0e688a;
+
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -224,6 +249,24 @@
   --color-slate-800: #1c1c1c;
   --color-slate-900: #0d0d0d;
   --color-slate-950: #000000;
+
+  --color-scrim: rgb(0 0 0 / 0.35);
+  --color-background: #0d0d0d;
+  --color-foreground: #f5f5f5;
+  --color-card: #0d0d0d;
+  --color-card-foreground: #f5f5f5;
+  --color-popover: #141414;
+  --color-popover-foreground: #f5f5f5;
+  --color-field: #1c1c1c;
+  --color-muted: #1c1c1c;
+  --color-muted-foreground: #a3a3a3;
+  --color-accent: #242424;
+  --color-accent-foreground: #f5f5f5;
+  --color-secondary: #1c1c1c;
+  --color-secondary-foreground: #f5f5f5;
+  --color-border: #2e2e2e;
+  --color-input: #3a3a3a;
+  --color-ring: #52a0bd;
   color-scheme: dark;
 }
 .dark body { background-color: #000; }
@@ -265,6 +308,7 @@ html {
   from { opacity: 0; transform: scale(0.97); }
   to   { opacity: 1; transform: scale(1); }
 }
+@keyframes overlay-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   20%, 60% { transform: translateX(-4px); }
@@ -274,6 +318,7 @@ html {
 .animate-fade-in      { animation: fade-in     200ms var(--ease-out) both; }
 .animate-slide-up     { animation: slide-up    250ms var(--ease-out) both; }
 .animate-scale-in     { animation: scale-in    180ms var(--ease-out) both; }
+.animate-overlay-in   { animation: overlay-in  150ms ease both; }
 .animate-shake        { animation: shake 0.35s ease-in-out; }
 
 .delay-75  { animation-delay: 40ms; }

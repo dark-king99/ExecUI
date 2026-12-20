@@ -139,7 +139,7 @@ export default function CommandPalette() {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-start justify-center pt-[15vh] bg-slate-950/40 dark:bg-black/60-[2px]"
+      className="fixed inset-0 z-[100] flex items-start justify-center pt-[15vh] bg-scrim"
       onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
     >
       <div className="w-full max-w-xl mx-4 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 shadow-xl shadow-slate-950/25">

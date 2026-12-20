@@ -32,7 +32,7 @@ const transactionCategories = [
   'Payroll', 'Operations', 'Marketing', 'Equipment', 'Office', 'Taxes', 'Other'
 ];
 
-const TransactionForm = ({ onSubmit, onClose, initialData, isDarkMode }) => {
+const TransactionForm = ({ onSubmit, onClose, initialData }) => {
   const [formData, setFormData] = useState(initialData || {
     type: 'income',
     category: '',
@@ -48,12 +48,12 @@ const TransactionForm = ({ onSubmit, onClose, initialData, isDarkMode }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Type</Label>
+          <Label>Type</Label>
           <Select value={formData.type} onValueChange={(v) => setFormData({ ...formData, type: v })}>
-            <SelectTrigger data-testid="transaction-type-select" className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}>
+            <SelectTrigger data-testid="transaction-type-select">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -63,9 +63,9 @@ const TransactionForm = ({ onSubmit, onClose, initialData, isDarkMode }) => {
           </Select>
         </div>
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Category</Label>
+          <Label>Category</Label>
           <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v })}>
-            <SelectTrigger data-testid="transaction-category-select" className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}>
+            <SelectTrigger data-testid="transaction-category-select">
               <SelectValue placeholder="Select category" />
             </SelectTrigger>
             <SelectContent>
@@ -78,42 +78,39 @@ const TransactionForm = ({ onSubmit, onClose, initialData, isDarkMode }) => {
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Amount ($)</Label>
+          <Label>Amount ($)</Label>
           <Input
             data-testid="transaction-amount-input"
             type="number"
             step="0.01"
             value={formData.amount}
             onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
             required
           />
         </div>
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Date</Label>
+          <Label>Date</Label>
           <Input
             data-testid="transaction-date-input"
             type="date"
             value={formData.date}
             onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
             required
           />
         </div>
       </div>
       <div>
-        <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Description</Label>
+        <Label>Description</Label>
         <Textarea
           data-testid="transaction-description-input"
           value={formData.description}
           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           rows={2}
         />
       </div>
       <div className="flex gap-2 justify-end">
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-        <Button type="submit" data-testid="save-transaction-btn" className="bg-emerald-600 hover:bg-emerald-700">
+        <Button type="submit" data-testid="save-transaction-btn">
           Save Transaction
         </Button>
       </div>
@@ -121,7 +118,7 @@ const TransactionForm = ({ onSubmit, onClose, initialData, isDarkMode }) => {
   );
 };
 
-const TaxPlanForm = ({ onSubmit, onClose, isDarkMode }) => {
+const TaxPlanForm = ({ onSubmit, onClose }) => {
   const [formData, setFormData] = useState({
     year: new Date().getFullYear(),
     strategy: '',
@@ -136,56 +133,52 @@ const TaxPlanForm = ({ onSubmit, onClose, isDarkMode }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Year</Label>
+          <Label>Year</Label>
           <Input
             data-testid="tax-year-input"
             type="number"
             value={formData.year}
             onChange={(e) => setFormData({ ...formData, year: parseInt(e.target.value) })}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
             required
           />
         </div>
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Estimated Savings ($)</Label>
+          <Label>Estimated Savings ($)</Label>
           <Input
             data-testid="tax-savings-input"
             type="number"
             step="0.01"
             value={formData.estimated_savings}
             onChange={(e) => setFormData({ ...formData, estimated_savings: e.target.value })}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
             required
           />
         </div>
       </div>
       <div>
-        <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Strategy</Label>
+        <Label>Strategy</Label>
         <Textarea
           data-testid="tax-strategy-input"
           value={formData.strategy}
           onChange={(e) => setFormData({ ...formData, strategy: e.target.value })}
-          className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           rows={3}
           required
         />
       </div>
       <div>
-        <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Notes</Label>
+        <Label>Notes</Label>
         <Textarea
           data-testid="tax-notes-input"
           value={formData.notes}
           onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-          className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           rows={2}
         />
       </div>
       <div className="flex gap-2 justify-end">
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-        <Button type="submit" data-testid="save-tax-plan-btn" className="bg-emerald-600 hover:bg-emerald-700">
+        <Button type="submit" data-testid="save-tax-plan-btn">
           Save Tax Plan
         </Button>
       </div>
@@ -193,7 +186,7 @@ const TaxPlanForm = ({ onSubmit, onClose, isDarkMode }) => {
   );
 };
 
-const InvestmentForm = ({ onSubmit, onClose, isDarkMode }) => {
+const InvestmentForm = ({ onSubmit, onClose }) => {
   const [formData, setFormData] = useState({
     name: '',
     type: 'stocks',
@@ -218,22 +211,21 @@ const InvestmentForm = ({ onSubmit, onClose, isDarkMode }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
       <div>
-        <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Investment Name</Label>
+        <Label>Investment Name</Label>
         <Input
           data-testid="investment-name-input"
           value={formData.name}
           onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-          className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
           required
         />
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Type</Label>
+          <Label>Type</Label>
           <Select value={formData.type} onValueChange={(v) => setFormData({ ...formData, type: v })}>
-            <SelectTrigger data-testid="investment-type-select" className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}>
+            <SelectTrigger data-testid="investment-type-select">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -247,9 +239,9 @@ const InvestmentForm = ({ onSubmit, onClose, isDarkMode }) => {
           </Select>
         </div>
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Risk Level</Label>
+          <Label>Risk Level</Label>
           <Select value={formData.risk_level} onValueChange={(v) => setFormData({ ...formData, risk_level: v })}>
-            <SelectTrigger data-testid="investment-risk-select" className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}>
+            <SelectTrigger data-testid="investment-risk-select">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -262,33 +254,31 @@ const InvestmentForm = ({ onSubmit, onClose, isDarkMode }) => {
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Initial Value ($)</Label>
+          <Label>Initial Value ($)</Label>
           <Input
             data-testid="investment-initial-input"
             type="number"
             step="0.01"
             value={formData.initial_value}
             onChange={(e) => setFormData({ ...formData, initial_value: e.target.value })}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
             required
           />
         </div>
         <div>
-          <Label className={isDarkMode ? 'text-slate-300' : 'text-slate-700'}>Current Value ($)</Label>
+          <Label>Current Value ($)</Label>
           <Input
             data-testid="investment-current-input"
             type="number"
             step="0.01"
             value={formData.current_value}
             onChange={(e) => setFormData({ ...formData, current_value: e.target.value })}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
             required
           />
         </div>
       </div>
       <div className="flex gap-2 justify-end">
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-        <Button type="submit" data-testid="save-investment-btn" className="bg-emerald-600 hover:bg-emerald-700">
+        <Button type="submit" data-testid="save-investment-btn">
           Save Investment
         </Button>
       </div>
@@ -338,7 +328,6 @@ const AIInsightPanel = ({ context, module, isDarkMode, onClose }) => {
             placeholder="Ask about your financial data, tax strategies, or investment recommendations..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
             rows={2}
           />
         </div>
@@ -623,14 +612,13 @@ export const FinancialManagement = () => {
                   <Plus className="w-4 h-4" /> Add Transaction
                 </Button>
               </DialogTrigger>
-              <DialogContent className={isDarkMode ? 'bg-slate-900 border-slate-800' : ''}>
+              <DialogContent>
                 <DialogHeader>
-                  <DialogTitle className={isDarkMode ? 'text-slate-50' : ''}>New Transaction</DialogTitle>
+                  <DialogTitle>New Transaction</DialogTitle>
                 </DialogHeader>
                 <TransactionForm 
                   onSubmit={handleCreateTransaction} 
                   onClose={() => setShowTransactionModal(false)}
-                  isDarkMode={isDarkMode}
                 />
               </DialogContent>
             </Dialog>
@@ -696,14 +684,13 @@ export const FinancialManagement = () => {
                   <Plus className="w-4 h-4" /> Add Tax Plan
                 </Button>
               </DialogTrigger>
-              <DialogContent className={isDarkMode ? 'bg-slate-900 border-slate-800' : ''}>
+              <DialogContent>
                 <DialogHeader>
-                  <DialogTitle className={isDarkMode ? 'text-slate-50' : ''}>New Tax Plan</DialogTitle>
+                  <DialogTitle>New Tax Plan</DialogTitle>
                 </DialogHeader>
                 <TaxPlanForm 
                   onSubmit={handleCreateTaxPlan} 
                   onClose={() => setShowTaxModal(false)}
-                  isDarkMode={isDarkMode}
                 />
               </DialogContent>
             </Dialog>
@@ -772,14 +759,13 @@ export const FinancialManagement = () => {
                   <Plus className="w-4 h-4" /> Add Investment
                 </Button>
               </DialogTrigger>
-              <DialogContent className={isDarkMode ? 'bg-slate-900 border-slate-800' : ''}>
+              <DialogContent>
                 <DialogHeader>
-                  <DialogTitle className={isDarkMode ? 'text-slate-50' : ''}>New Investment</DialogTitle>
+                  <DialogTitle>New Investment</DialogTitle>
                 </DialogHeader>
                 <InvestmentForm 
                   onSubmit={handleCreateInvestment} 
                   onClose={() => setShowInvestmentModal(false)}
-                  isDarkMode={isDarkMode}
                 />
               </DialogContent>
             </Dialog>
