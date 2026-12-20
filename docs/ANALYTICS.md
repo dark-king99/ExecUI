@@ -81,7 +81,9 @@ the same day.
   need to know more.
 - `$exception` for background jobs, at most one per job every ten minutes.
 - `platform_totals`, daily: `active_people_7d`, `active_companies_7d`,
-  `people_total`, `companies_total`. Counted from our own database and sent as
+  `people_total`, `companies_total`, `companies_subscribed` and one per plan
+  (`subscribed_starter`, `subscribed_standard`, …). Subscribed means an open
+  subscription, free trial included. Counted from our own database and sent as
   bare numbers. It can be sent more than once a day, so chart the **maximum**.
 - Product events: `enterprise_created`, `plan_activated`, `member_invited`,
   `execai_run_finished`, `execai_action_finished` (action, outcome, risk), plus the
@@ -98,9 +100,9 @@ Set up in the PostHog project, not in this repository. All are limited to
 
 | Dashboard | Shows |
 |---|---|
-| [Sign-up and growth](https://us.posthog.com/project/651119/dashboard/2515805) | Sign-up funnel, companies that start a plan, visitors and where they come from |
+| [Sign-up and growth](https://us.posthog.com/project/651119/dashboard/2515805) | Sign-up funnel, share of companies subscribed, subscribed companies by plan, visitors and where they come from |
 | [Errors and speed](https://us.posthog.com/project/651119/dashboard/2515806) | Errors per hour, top errors, failing routes and jobs, page speed |
-| [Product usage and ExecAI](https://us.posthog.com/project/651119/dashboard/2515807) | Active people and companies, most opened pages, ExecAI outcomes, failed AI calls |
+| [Product usage and ExecAI](https://us.posthog.com/project/651119/dashboard/2515807) | Active people and companies (from `platform_totals`), most opened pages, ExecAI outcomes, failed AI calls |
 
 Two alerts are checked hourly and go to the project owner by email:
 
