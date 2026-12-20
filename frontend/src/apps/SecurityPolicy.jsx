@@ -1,12 +1,13 @@
 import { Link } from "react-router-dom";
 import LegalPage, { LegalSection } from "./LegalPage";
 
-const EFFECTIVE_DATE = "November 9, 2026";
+const EFFECTIVE_DATE = "December 20, 2026";
 const SECURITY_CONTACT = "privacy@executiveui.com";
 
 const SECTIONS = [
   { id: "overview", label: "Overview and scope" },
   { id: "safeguards", label: "Security safeguards" },
+  { id: "zero-trust", label: "Zero-trust access" },
   { id: "customer-responsibilities", label: "Customer responsibilities" },
   { id: "incident-response", label: "Security incidents" },
   { id: "reporting", label: "Report a vulnerability" },
@@ -33,7 +34,7 @@ export default function SecurityPolicy() {
       <LegalSection id="safeguards" title="2. Security safeguards">
         <ul className="list-disc space-y-1.5 pl-5">
           <li><strong>Access control:</strong> authentication, role-based permissions, tenant-aware authorization, and administrative controls are used to limit access to accounts and workspace data.</li>
-          <li><strong>Credentials and secrets:</strong> account passwords are stored as password hashes rather than plaintext. Sensitive integration credentials are encrypted at rest. Multi-factor authentication is available for supported account configurations.</li>
+          <li><strong>Credentials and secrets:</strong> account passwords are stored as password hashes rather than plaintext. Two-factor secrets, integration credentials, and tax, national ID and bank account numbers are encrypted at rest with AES-256. Two-factor authentication is available to every account that signs in with a password.</li>
           <li><strong>Transport security:</strong> public service traffic is served over HTTPS/TLS. Users should access ExecUI through the official HTTPS site and avoid sharing credentials over insecure channels.</li>
           <li><strong>Application protections:</strong> the service uses input validation, rate limits, request timeouts, and overload controls to help reduce abuse and disruption.</li>
           <li><strong>Auditability:</strong> security-relevant and administrative activity may be logged for service operations, security investigations, and compliance with customer instructions or legal obligations.</li>
@@ -41,7 +42,27 @@ export default function SecurityPolicy() {
         </ul>
       </LegalSection>
 
-      <LegalSection id="customer-responsibilities" title="3. Customer responsibilities">
+      <LegalSection id="zero-trust" title="3. Zero-trust access">
+        <p>
+          ExecUI follows zero-trust principles: being signed in, or being on a
+          particular network, is not enough to be trusted. These controls are
+          active for every organization:
+        </p>
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li><strong>Checked on every request:</strong> each signed-in request is checked against the account and session as they are at that moment. Suspending a person, ending a session or changing a role applies to their next request.</li>
+          <li><strong>Least privilege:</strong> people reach only the areas their role and department allow, and database queries are limited to their own organization.</li>
+          <li><strong>Permission and approval are separate:</strong> high-risk ExecAI actions need a second authorized person to approve them, even when the person asking is allowed to make the change.</li>
+          <li><strong>Strong sign-in:</strong> single sign-on and two-factor authentication are available, and an organization can require single sign-on for its members (administrators keep a password sign-in as a backup). Turning off two-factor authentication needs a current code.</li>
+          <li><strong>Short sessions:</strong> sign-ins expire, people can see and end their own sessions, and changing a password ends that person's other sessions.</li>
+          <li><strong>Recorded:</strong> sign-ins and changes to access are written to the organization's audit log.</li>
+        </ul>
+        <p>
+          Two-factor authentication is optional. We recommend that every
+          administrator turns it on under Account → Security.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="customer-responsibilities" title="4. Customer responsibilities">
         <p>
           Organization administrators are responsible for choosing appropriate
           users and roles, protecting credentials, removing access when no
@@ -63,7 +84,7 @@ export default function SecurityPolicy() {
         </p>
       </LegalSection>
 
-      <LegalSection id="incident-response" title="4. Security incidents">
+      <LegalSection id="incident-response" title="5. Security incidents">
         <p>
           We assess suspected security incidents, take reasonable steps to
           contain and investigate them, and notify affected organizations or
@@ -74,7 +95,7 @@ export default function SecurityPolicy() {
         </p>
       </LegalSection>
 
-      <LegalSection id="reporting" title="5. Report a vulnerability">
+      <LegalSection id="reporting" title="6. Report a vulnerability">
         <p>
           Report a suspected vulnerability to{" "}
           <a href={`mailto:${SECURITY_CONTACT}`} className="font-medium text-teal-700 underline-offset-2 hover:underline dark:text-teal-400">
@@ -92,7 +113,7 @@ export default function SecurityPolicy() {
         </p>
       </LegalSection>
 
-      <LegalSection id="assurance" title="6. Assurance and limitations">
+      <LegalSection id="assurance" title="7. Assurance and limitations">
         <p>
           ExecUI does not claim a SOC 2, ISO 27001, or other independent
           security certification unless separately stated in a current written

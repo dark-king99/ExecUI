@@ -287,7 +287,7 @@ const MarketAnalysisForm = ({ onSubmit, onClose, isDarkMode }) => {
           value={formData.market}
           onChange={(e) => setFormData({ ...formData, market: e.target.value })}
           className={isDarkMode ? 'bg-slate-800 border-slate-700' : ''}
-          placeholder="e.g., B2B SaaS, Healthcare, E-commerce"
+          placeholder="e.g., B2B SaaS, Logistics, E-commerce"
           required
         />
       </div>

@@ -18,7 +18,11 @@ const features = [
   { icon: Network,   label: "Network Operations",       desc: "Monitor and protect critical infrastructure." },
   { icon: BarChart3, label: "Analytics", desc: "Dashboards across sales, marketing and operations." },
 ];
-const badges = ["SOC 2 Ready", "Multi-tenant", "SSO + MFA", "Zero-trust"];
+// Claims here must be true today: each is described in the Security Policy.
+const badges = ["Zero-trust access", "Isolated workspaces", "SSO + MFA", "Encrypted secrets"];
+
+const legalLink = "font-medium text-indigo-600 underline underline-offset-2 dark:text-indigo-400";
+const TERMS_NEEDED = "Please accept the Terms of Service and Privacy Policy to continue.";
 
 const MODES = [
   { id: "signin",     label: "Sign In" },
@@ -113,6 +117,8 @@ export default function Login({ onLogin, initialMode = "signin" }) {
   const [lastName, setLastName] = useState("");
   const [enterpriseCode, setEnterpriseCode] = useState("");
 
+  const [acceptTerms, setAcceptTerms] = useState(false);
+
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState(null);
   const [mfaStep, setMfaStep] = useState(false); // password OK, awaiting TOTP code
@@ -127,7 +133,7 @@ export default function Login({ onLogin, initialMode = "signin" }) {
 
   const finish = (response) => {
     setToken(response.token);
-    track("logged_in", { role: response.user?.role, method: mode });
+    track("logged_in", { method: mode });
     onLogin({ ...response.user, token: response.token });
   };
 
@@ -151,8 +157,9 @@ export default function Login({ onLogin, initialMode = "signin" }) {
           return setApiError("Company name, email and password are required.");
         }
         if (!verify) {
+          if (!acceptTerms) return setApiError(TERMS_NEEDED);
           setSubmitting(true);
-          const pending = await auth.signup({ company, email, password, firstName, lastName });
+          const pending = await auth.signup({ company, email, password, firstName, lastName, acceptTerms });
           setVerify(pending); setVerifyCode(""); setVerifyNote(null);
           return;
         }
@@ -180,8 +187,9 @@ export default function Login({ onLogin, initialMode = "signin" }) {
         if (!enterpriseCode.trim() || !employeeId.trim() || !email.trim() || !password.trim()) {
           return setApiError("Enterprise code, employee ID, email and password are required.");
         }
+        if (!acceptTerms) return setApiError(TERMS_NEEDED);
         setSubmitting(true);
-        finish(await auth.employeeSignup({ enterpriseCode, employeeId, email, password }));
+        finish(await auth.employeeSignup({ enterpriseCode, employeeId, email, password, acceptTerms }));
       }
     } catch (err) {
       setApiError(err?.message ?? "Authentication failed. Please try again.");
@@ -207,7 +215,7 @@ export default function Login({ onLogin, initialMode = "signin" }) {
     if (m === "employee") q.set("mode", "employee"); else q.delete("mode");
     const qs = q.toString();
     navigate(`${m === "enterprise" ? "/signup" : "/login"}${qs ? `?${qs}` : ""}`, { replace: true });
-    setMode(m); setApiError(null); setMfaStep(false); setMfaCode(""); setVerify(null); setVerifyCode(""); setVerifyNote(null);
+    setMode(m); setAcceptTerms(false); setApiError(null); setMfaStep(false); setMfaCode(""); setVerify(null); setVerifyCode(""); setVerifyNote(null);
   };
   const resendSignup = async () => {
     setApiError(null); setVerifyNote(null);
@@ -398,6 +406,18 @@ export default function Login({ onLogin, initialMode = "signin" }) {
               )}
 
               <InputField label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={handleKeyDown} placeholder="••••••••" autoComplete={mode === "signin" ? "current-password" : "new-password"} />
+
+              {(mode === "enterprise" || mode === "employee") && (
+                <label className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-teal-600" />
+                  <span>
+                    I agree to the <a href={siteUrl("/terms")} target="_blank" rel="noopener noreferrer" className={legalLink}>Terms of Service</a>, including{" "}
+                    <a href={siteUrl("/terms#arbitration")} target="_blank" rel="noopener noreferrer" className={legalLink}>arbitration and the class action waiver</a>, and have read the{" "}
+                    <a href={siteUrl("/privacy")} target="_blank" rel="noopener noreferrer" className={legalLink}>Privacy Policy</a>
+                    {mode === "enterprise" ? ". I'm authorized to accept for my organization." : "."}
+                  </span>
+                </label>
+              )}
 
               {mode === "signin" && mfaStep && (
                 <InputField

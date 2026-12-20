@@ -11,7 +11,7 @@
  */
 import { createHash } from "crypto";
 import prisma from "../../config/database.js";
-import { captureFor } from "../../lib/analytics.js";
+import { capture } from "../../lib/analytics.js";
 import { httpError } from "../../lib/errors.js";
 import { log } from "../../lib/logger.js";
 import { runWithTenant } from "../../lib/tenantContext.js";
@@ -183,7 +183,7 @@ async function execute(ctx, action, actionId, input, { key, phase = () => {}, ap
     return replay(await prisma.execAiExecution.findFirst({ where: { tenantId: ctx.tenantId, idempotencyKey: key } }));
   }
   const finish = (data) => {
-    captureFor(ctx, "execai_action_finished", {
+    capture("execai_action_finished", {
       action: actionId, status: data.status, risk: RISK_LABEL[base.riskLevel], approved_by_person: !!approvalId,
     });
     return row ? prisma.execAiExecution.update({ where: { id: row.id }, data: { ...data, completedAt: new Date() } }).catch(() => {}) : null;

@@ -34,7 +34,7 @@ const handle = (fn, status = 200) => async (req, res) => {
 
 const captureAction = (event, fn, status = 200, properties = () => ({})) => handle(async (req) => {
   const result = await fn(req);
-  await capture(undefined, event, { area: "documents", ...properties(req) });
+  await capture(event, { area: "documents", ...properties(req) });
   return result;
 }, status);
 

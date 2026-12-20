@@ -68,14 +68,6 @@ export const INDUSTRIES = {
       owner:         list("owner", "Owners / Landlords"),
     },
   },
-  healthcare: {
-    name: "Healthcare & Clinics",
-    objects: {
-      patient:     list("patient", "Patients"),
-      appointment: pipe("appointment", "Appointments", ["requested", "scheduled", "completed", "no_show"]),
-      claim:       pipe("claim", "Insurance Claims", ["draft", "submitted", "approved", "paid", "denied"]),
-    },
-  },
   education: {
     name: "Education & Training",
     objects: {
@@ -147,7 +139,6 @@ export const MARKETING_OBJECTS = {
     listing_campaign: pipe("listing_campaign", "Listing Campaigns", ["draft", "live", "closed"]),
     open_house:       list("open_house", "Open Houses"),
   },
-  healthcare: { health_campaign: list("health_campaign", "Health Campaigns") },
   education: {
     enrollment_campaign: pipe("enrollment_campaign", "Enrollment Campaigns", ["draft", "live", "ended"]),
     open_day:            list("open_day", "Open Days"),

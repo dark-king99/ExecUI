@@ -7,9 +7,10 @@
  *     backend 5xx shows up next to the user's session/replay — telling you which
  *     ROUTE (not just which screen) needs improvement.
  *
- * Privacy: identifies by user id only and never sends request bodies or PII —
- * just route, status, and ids. Analytics must never throw into a request path,
- * so every call is wrapped and best-effort.
+ * Privacy: these are general numbers for SUL TECH. No event says which person or
+ * which organization it came from: no user id, no tenant id, no role, no request
+ * bodies. Every event is sent as "server". Analytics must never throw into a
+ * request path, so every call is wrapped and best-effort.
  *
  * Swapping providers later means changing only this file.
  */
@@ -75,50 +76,29 @@ export function startAnalytics() {
   return !!getClient();
 }
 
-/** Run work inside the authenticated request's analytics identity. */
-export function withAnalyticsContext({ userId, sessionId, tenantId, role }, fn) {
-  let c;
+/**
+ * Run a request inside the browser session that sent it. Only SUL TECH staff
+ * browsers send a session id (frontend/src/lib/analytics.js), so an error they
+ * hit can be opened next to their recording. Nobody else's requests are linked.
+ */
+export function withAnalyticsContext({ sessionId }, fn) {
+  let c = null;
   try {
-    c = getClient();
-  } catch {
-    return fn();
-  }
-  if (!c || !userId) return fn();
-  return c.withContext({
-    distinctId: String(userId),
-    ...(sessionId ? { sessionId: String(sessionId) } : {}),
-    properties: {
-      $groups: tenantId ? { company: String(tenantId) } : undefined,
-      role,
-    },
-  }, fn);
+    c = sessionId ? getClient() : null;
+  } catch { /* analytics never blocks a request */ }
+  return c ? c.withContext({ sessionId: String(sessionId) }, fn) : fn();
 }
 
-/** Fire a named server event, inheriting the authenticated request context. */
-export async function capture(distinctId, event, properties = {}) {
+const SERVER = "server"; // every event's sender: never a person or an organization
+const NO_PROFILE = { $process_person_profile: false };
+
+/** Fire a named event. Never pass a name, an id or anything a customer typed. */
+export async function capture(event, properties = {}) {
   try {
-    const c = getClient();
-    if (!c) return;
-    c.capture({
-      ...(distinctId ? { distinctId: String(distinctId) } : {}),
-      event,
-      properties,
-    });
+    getClient()?.capture({ distinctId: SERVER, event, properties: { ...properties, ...NO_PROFILE } });
   } catch {
     /* never break the caller */
   }
-}
-
-/**
- * Fire an event for a known member and organization, from places with no request
- * around them (webhooks, workers, sign-up). Ids only.
- */
-export function captureFor({ userId, tenantId }, event, properties = {}) {
-  return capture(userId || `company:${tenantId}`, event, {
-    ...properties,
-    ...(userId ? {} : { $process_person_profile: false }),
-    ...(tenantId ? { $groups: { company: String(tenantId) } } : {}),
-  });
 }
 
 /**
@@ -134,16 +114,10 @@ export function routeOf(req) {
   return `${req.method} ${clean}`;
 }
 
-/** Report a server error with route/status/request context (no PII, no body). */
-export async function captureError(error, { userId, tenantId, ...ctx } = {}) {
+/** Report a server error with its route, status and request number. */
+export async function captureError(error, ctx = {}) {
   try {
-    const c = getClient();
-    if (!c) return;
-    c.captureException(error, userId ? String(userId) : "server", {
-      ...ctx,
-      ...(userId ? {} : { $process_person_profile: false }),
-      ...(tenantId ? { $groups: { company: String(tenantId) } } : {}),
-    });
+    getClient()?.captureException(error, SERVER, { ...ctx, ...NO_PROFILE });
   } catch {
     /* never break the caller */
   }
@@ -151,10 +125,7 @@ export async function captureError(error, { userId, tenantId, ...ctx } = {}) {
 
 /** Report a failed request. Shared by the error middleware and routes that answer for themselves. */
 export function captureRequestError(error, req, status) {
-  return captureError(error, {
-    route: routeOf(req), status, requestId: req?.id,
-    userId: req?.user?.userId, tenantId: req?.user?.tenantId,
-  });
+  return captureError(error, { route: routeOf(req), status, requestId: req?.id });
 }
 
 const lastReport = new Map();

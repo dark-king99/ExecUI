@@ -262,7 +262,7 @@ async function captureGeneration({ traceId, model, messages, outputLimit, starte
     properties.$ai_error = response ? `HTTP ${response.status}` : (error.name || "AI request failed");
   }
 
-  await capture(undefined, "$ai_generation", properties);
+  await capture("$ai_generation", properties);
 }
 
 function logPrompt(traceId, model, route, messages) {

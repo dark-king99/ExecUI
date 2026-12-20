@@ -17,6 +17,7 @@ import { startConnectionScheduler, stopConnectionScheduler } from "./modules/con
 import { startNetworkScheduler, stopNetworkScheduler } from "./modules/network/network.scheduler.js";
 import { startEmailWorker, stopEmailWorker } from "./modules/marketing/email/worker.js";
 import { startJourneyWorker, stopJourneyWorker } from "./modules/marketing/journeys/engine.js";
+import { startPlatformScheduler, stopPlatformScheduler } from "./modules/platform/platform.scheduler.js";
 import { startExecAiWorker, stopExecAiWorker } from "./modules/execai/worker.js";
 const PORT = process.env.PORT || 5555;
 
@@ -113,6 +114,9 @@ startJourneyWorker();
 // ExecAI: expire stale approvals, run approved operations a restart interrupted.
 startExecAiWorker();
 
+// SUL TECH's own daily jobs: general totals, newsletter sync, old secrets.
+startPlatformScheduler();
+
 // Flush buffered analytics on graceful shutdown so nothing is lost.
 for (const sig of ["SIGTERM", "SIGINT"]) {
   process.on(sig, async () => {
@@ -127,6 +131,7 @@ for (const sig of ["SIGTERM", "SIGINT"]) {
     stopEmailWorker();
     stopJourneyWorker();
     stopExecAiWorker();
+    stopPlatformScheduler();
     stopTenantScheduler();
     await closeCache();
     await shutdownAnalytics();

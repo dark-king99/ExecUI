@@ -1,13 +1,14 @@
 /**
  * Chat channels — send ExecUI events to Slack and Microsoft Teams (admins).
  *
- * Slack: connect the workspace once, then pick a channel per category.
+ * Slack: connected under Connected accounts; here you pick a channel per category.
  * Teams: paste a Workflows webhook URL per channel (created in Teams); it's
  * stored encrypted and never shown again. Each route has Test, on/off and
  * remove, and shows its last error so a broken channel is visible.
  */
 import { useState } from "react";
-import { MessageSquare, Plus, Trash2, Send, Loader2, Link2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { MessageSquare, Plus, Trash2, Send, Loader2 } from "lucide-react";
 import { Card, CardHeader, CardBody } from "../../components/ui/Card";
 import StatusBadge from "../../components/ui/StatusBadge";
 import { useToast } from "../../components/ui/Toast";
@@ -30,10 +31,6 @@ export default function ChatChannels() {
     finally { setBusy(null); }
   };
 
-  const connectSlack = async () => {
-    const r = await run("slack", () => connections.startWith("slack", "workspace", []));
-    if (r?.url) window.location.href = r.url;
-  };
   const loadChannels = () => run("channels", async () => setChannels(await connections.chat.slackChannels()));
   const add = () => run("add", async () => {
     const ch = channels?.find((c) => c.id === form.channel);
@@ -55,10 +52,9 @@ export default function ChatChannels() {
           {slack?.connected
             ? <StatusBadge label={`Connected · ${slack.workspace}`} variant="success" dot />
             : <StatusBadge label={slack?.configured ? "Not connected" : "Not set up on this server"} variant="neutral" />}
-          <button type="button" disabled={!slack?.configured || busy === "slack"} onClick={connectSlack}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
-            {busy === "slack" ? <Loader2 size={12} className="animate-spin" /> : <Link2 size={12} />} {slack?.connected ? "Reconnect Slack" : "Add to Slack"}
-          </button>
+          <Link to="/account/connections" className="ml-auto text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+            {slack?.connected ? "Manage in Connected accounts" : "Connect in Connected accounts"}
+          </Link>
         </div>
         <p className="text-xs text-slate-500">
           Only titles, a short summary and a link back to ExecUI are posted — never ticket bodies or customer messages. For Teams, create a

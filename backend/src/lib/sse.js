@@ -45,7 +45,10 @@ export function sseHandler(req, res) {
   addClient(userId, res);
 
   // Heartbeat keeps intermediaries from closing the idle connection.
-  const beat = setInterval(() => {
+  // It also closes the stream once the person is suspended or signed out.
+  const beat = setInterval(async () => {
+    const ok = req.stillSignedIn ? await req.stillSignedIn().catch(() => true) : true;
+    if (!ok) { res.end(); return; }
     try { res.write(`: ping\n\n`); } catch { /* handled by close */ }
   }, 25_000);
 

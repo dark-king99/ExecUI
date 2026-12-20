@@ -6,7 +6,7 @@ can answer the three questions that matter for improving the product:
 | Question | What answers it | Where it comes from |
 |---|---|---|
 | **Where did the user stop?** | Pageview **funnels** & drop-off | SPA pageviews on every route change |
-| **What didn't they understand?** | **Session replay**, heatmaps, rage/dead clicks | Autocapture + session recording |
+| **What didn't they understand?** | Heatmaps, rage/dead clicks | Autocapture |
 | **Which part (UI or backend) needs work?** | UI **error** events + backend **5xx** events | Error boundary / global handlers + server error middleware |
 
 The default provider is **PostHog** (one tool covering all three), wired through
@@ -23,11 +23,12 @@ editing one file on each side.
 
 1. Create a project at [PostHog](https://posthog.com) (cloud or self-hosted) and
    copy the **Project API Key**.
+   Then switch on **Cookieless tracking** (Settings → Web analytics). Without it
+   PostHog silently drops every event from the website and the workspace.
 2. **Frontend** — set in `frontend/.env`:
    ```
    VITE_POSTHOG_KEY=phc_xxx
    VITE_POSTHOG_HOST=https://us.i.posthog.com   # or eu / your self-host
-   VITE_ANALYTICS_CAPTURE_PII=false             # names/emails off by default
    ```
 3. **Backend** — set in `backend/.env` (captures server 5xx errors):
    ```
@@ -46,36 +47,49 @@ Events carry `environment` (`development` / `production`) and `app`
 (`exec-ui-web` / `exec-ui-api`), so filter insights to `environment = production`.
 Automated tests send nothing, and PostHog ignores automated browsers.
 
+## Who is tracked, and how
+
+| | Everyone | SUL TECH staff |
+|---|---|---|
+| Pages, clicks, speed, errors | Yes, anonymous | Yes |
+| Linked to a person, role or organization | No | To the staff account |
+| Session recorded | **No** | Yes, with text, inputs and images masked |
+| Stored on the device | Nothing | An id in browser storage |
+| Counted in the dashboards | Yes | No (`$internal_or_test_user`) |
+
+Staff are accounts with the `system_admin` role or an email listed in
+`STAFF_EMAILS` (backend, comma-separated). The server marks them at sign-in, so a
+change applies the next time they sign in. Being staff gives no extra access.
+
+PostHog counts anonymous visitors with a code it works out from the date, IP
+address, browser and website. The code changes daily, so one person visiting on
+three days counts as three visitors, and a funnel only joins up steps taken on
+the same day.
+
 ## What gets captured
 
 **Frontend** (`frontend/src/lib/analytics.js`)
-- `$pageview` on every route change → build funnels to see the exact step users
-  abandon (e.g. signup → plan → first feature).
-- `$pageleave` → time on page and bounce rate.
-- **Autocapture** of clicks and **session replay**, with all text, inputs and
-  images masked → watch where people hesitate or rage-click. Give an element a
-  `data-testid` or `id` to recognise it in autocapture.
-- `identify` on login (user id; role + plan as properties; company as a group),
-  `reset` on logout.
-- `$exception` for UI crashes (via the Error Boundary) and uncaught
-  errors/rejections → which screen/component breaks.
-- A `logged_in` funnel anchor event. Add more with
+- `$pageview` on every route change, `$pageleave`, and clicks with all text masked.
+  Give an element a `data-testid` or `id` to recognise it.
+- `$exception` for UI crashes and uncaught errors, with email addresses removed.
+- `logged_in`, `enterprise_signup_verified`, `sso_login_started`. Add more with
   `import { track } from "lib/analytics"; track("event_name", { ...props })`.
 
-**Backend** (`backend/src/lib/analytics.js`)
-- `$exception` for every **5xx**, from the error middleware and from routes that
-  answer through `sendError`, tagged with the `route` pattern
-  (`GET /api/crm/deals/:id`), `status`, `requestId`, and the user/company ids, so
-  a failing API route lands next to the user's replay. No request bodies or PII.
-- `$exception` for background jobs, tagged `job`, at most one per job every ten
-  minutes.
+**Backend** (`backend/src/lib/analytics.js`), always sent as `server`
+- `$exception` for every **5xx**, with the route pattern (`GET /api/crm/deals/:id`),
+  status and `requestId`. Look the request number up in the server logs when you
+  need to know more.
+- `$exception` for background jobs, at most one per job every ten minutes.
+- `platform_totals`, daily: `active_people_7d`, `active_companies_7d`,
+  `people_total`, `companies_total`. Counted from our own database and sent as
+  bare numbers. It can be sent more than once a day, so chart the **maximum**.
 - Product events: `enterprise_created`, `plan_activated`, `member_invited`,
   `execai_run_finished`, `execai_action_finished` (action, outcome, risk), plus the
-  CRM, document, workflow, approval and integration events. ExecAI events never
-  include the question or the answer.
+  CRM, document, workflow, approval and integration events.
 - `$ai_generation` for each AI call: model, tokens, latency, status. No prompts.
-- `capture(distinctId, event, props)` is available for server-side product
-  events.
+- Add more with `capture(event, props)`.
+
+Never put a name, an id or anything a customer typed in an event.
 
 ## Dashboards and alerts
 
@@ -96,22 +110,16 @@ Two alerts are checked hourly and go to the project owner by email:
 Renaming an event or property in the code breaks the chart that uses it. The
 sign-up funnel also depends on the `/signup` and `/welcome` addresses.
 
-## Privacy & compliance
+## Privacy
 
-- **Opt-in by keys** — off unless configured.
-- **Respects Do-Not-Track** and an explicit opt-out
-  (`localStorage.analytics_opt_out = "1"`).
-- **No PII by default** — only ids, role, and plan leave the app. Names/emails
-  require `VITE_ANALYTICS_CAPTURE_PII=true`.
-- **Replay masks all text, inputs and images**; add `data-private` to block an
-  element entirely.
-- **Addresses are cleaned** before sending: query strings are dropped except
-  campaign parameters, so sign-in codes, magic links and search text never leave
-  the browser (`frontend/src/lib/analyticsPrivacy.js`).
-- **Off on customer-facing and credential pages:** `/portal/*`, `/sign/*`,
-  `/sso/callback`, `/auth/handoff`.
-- Deleting a user/tenant purges their in-app data (see `PRODUCTION_READINESS.md`
-  §8); configure matching retention in your PostHog project.
+The Privacy Policy and privacy label describe all of this publicly. Change them in
+the same commit as the code.
+
+- Off when the browser sends Do Not Track, and on `/portal/*`, `/sign/*`,
+  `/sso/callback` and `/auth/handoff`.
+- Addresses are cleaned first: query strings are dropped except campaign
+  parameters, and record ids become `:id` (`frontend/src/lib/analyticsPrivacy.js`).
+- Ids left on devices by earlier versions are deleted on the next visit.
 
 ## Swapping providers
 

@@ -5,6 +5,7 @@ import { runWithTenant } from "../../lib/tenantContext.js";
 import { tenantHasTrialAccess } from "../../middleware/access.middleware.js";
 import * as svc from "./notifications.service.js";
 import { sseHandler } from "../../lib/sse.js";
+import { liveSession } from "../../lib/liveSession.js";
 
 // EventSource cannot set an Authorization header, so the live stream
 // authenticates with the same JWT passed as a query parameter.
@@ -18,15 +19,18 @@ async function authenticateFromQuery(req, res, next) {
   }
 
   try {
+    const user = await liveSession(decoded);
+    if (!user) return res.status(401).json({ message: "Unauthorized" });
     if (!(await tenantHasTrialAccess(decoded.tenantId))) {
       return res.status(403).json({
         message: "Your free trial has ended. Choose a plan in Billing to restore workspace access.",
         code: "TRIAL_EXPIRED",
       });
     }
-    req.user = decoded;
+    req.user = user;
+    req.stillSignedIn = async () => !!(await liveSession(decoded));
     return runWithTenant(
-      { tenantId: decoded.tenantId, userId: decoded.userId, role: decoded.role },
+      { tenantId: decoded.tenantId, userId: user.userId, role: user.role },
       () => next(),
     );
   } catch (error) {

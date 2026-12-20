@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+// Ticked by the person signing up; which version they saw is recorded (lib/legal.js).
+const acceptTerms = z.literal(true, { errorMap: () => ({ message: "Accept the Terms of Service to continue" }) });
+
 // Shapes match the real auth endpoints (email + password + employee ID model).
 
 export const loginSchema = z.object({
@@ -15,6 +18,7 @@ export const enterpriseSignupSchema = z.object({
   password: z.string().min(8).max(200),
   firstName: z.string().max(60).optional(),
   lastName: z.string().max(60).optional(),
+  acceptTerms,
 });
 
 export const signupVerifySchema = z.object({
@@ -31,6 +35,7 @@ export const employeeSignupSchema = z.object({
   employeeId: z.string().min(1).max(50),
   email: z.string().email(),
   password: z.string().min(8).max(200),
+  acceptTerms,
 });
 
 export const changePasswordSchema = z.object({

@@ -65,7 +65,7 @@ export const listRoles = handle(async (req) => {
 // same checks (role belongs to this tenant, email unique, employee ID format).
 export const inviteUser = handle(async (req) => {
   const member = userShape(await inviteMember(tid(req), req.user.userId, req.body));
-  capture(undefined, "member_invited");
+  capture("member_invited");
   return member;
 });
 

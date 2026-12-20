@@ -23,6 +23,7 @@ import { SAML } from "@node-saml/node-saml";
 import prisma from "../../config/database.js";
 import { runUnscoped } from "../../lib/tenantContext.js";
 import { encryptSecret, decryptSecret, last4 } from "../../lib/secrets.js";
+import { isStaff } from "../../lib/staff.js";
 import { entitlementsFor, DEFAULT_PLAN } from "../billing/plans.config.js";
 import {
   resolveEndpoints, createPkce, buildAuthorizationUrl, exchangeCode,
@@ -540,7 +541,7 @@ export async function exchangeHandoff({ code, req }) {
     });
     const token = jwt.sign(
       {
-        userId: user.id, tenantId: user.tenantId, role: user.role.name,
+        userId: user.id, tenantId: user.tenantId, role: user.role.name, staff: isStaff(user),
         department: user.department ?? null, sessionId: session.id, amr: ["sso"],
       },
       process.env.JWT_SECRET,

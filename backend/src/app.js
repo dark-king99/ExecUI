@@ -15,6 +15,7 @@ import {
 import routes from "./routes/index.js";
 import scimRoutes from "./modules/scim/scim.routes.js";
 import collectorRoutes from "./modules/network/collector.routes.js";
+import newsletterRoutes from "./modules/newsletter/newsletter.routes.js";
 import marketingPublicRoutes from "./modules/marketing/email/public.routes.js";
 import portalRoutes from "./modules/helpdesk/portal.routes.js";
 import { STORAGE_ROOT } from "./lib/storage.js";
@@ -99,6 +100,8 @@ app.use("/api/collector", collectorRoutes);
 // Email provider webhooks (verified against the raw body, so before the JSON
 // parser) and the unsubscribe page/one-click POST (form-encoded, no session).
 app.use("/api/public/marketing", marketingPublicRoutes);
+// "Stay in the loop" on the website: SUL TECH's own updates, not a tenant's list.
+app.use("/api/public/newsletter", newsletterRoutes);
 
 // ── Body parsing + universal input hygiene ───────────────────────────────────
 // The SAML HTTP-POST binding delivers the assertion as

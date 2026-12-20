@@ -5,6 +5,7 @@ import * as billing from "./billing.service.js";
 import * as refunds from "./refunds.service.js";
 import * as storage from "../../lib/storage.js";
 import { generateSecret, verifyTotp, otpauthUri } from "../../lib/totp.js";
+import { openText, sealText } from "../../lib/secrets.js";
 import { sendError } from "../../lib/errors.js";
 
 const tid = (req) => req.user.tenantId;
@@ -155,6 +156,11 @@ export const changePassword = async (req, res) => {
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
     await prisma.user.update({ where: { id: uid(req) }, data: { passwordHash, passwordChangedAt: new Date() } });
+    // Anyone else signed in with the old password is signed out.
+    await prisma.userSession.updateMany({
+      where: { userId: uid(req), isActive: true, ...(req.user.sessionId ? { id: { not: req.user.sessionId } } : {}) },
+      data: { isActive: false, endedAt: new Date() },
+    });
     await audit(req, "password_change", "Password changed");
     res.json({ success: true });
   } catch (err) {
@@ -169,7 +175,7 @@ export const enableMfa = async (req, res) => {
     const user = await prisma.user.findUnique({ where: { id: uid(req) }, select: { email: true, mfaEnabled: true } });
     if (user?.mfaEnabled) return res.status(400).json({ message: "Two-factor auth is already enabled" });
     const secret = generateSecret();
-    await prisma.user.update({ where: { id: uid(req) }, data: { mfaSecret: secret, mfaEnabled: false } });
+    await prisma.user.update({ where: { id: uid(req) }, data: { mfaSecret: sealText(secret), mfaEnabled: false } });
     res.json({ pending: true, secret, otpauthUri: otpauthUri(secret, { label: user?.email }) });
   } catch (err) {
     sendError(res, err);
@@ -181,7 +187,7 @@ export const verifyMfa = async (req, res) => {
     const { code } = req.body ?? {};
     const user = await prisma.user.findUnique({ where: { id: uid(req) }, select: { mfaSecret: true } });
     if (!user?.mfaSecret) return res.status(400).json({ message: "Start 2FA enrollment first" });
-    if (!verifyTotp(user.mfaSecret, code)) {
+    if (!verifyTotp(openText(user.mfaSecret), code)) {
       return res.status(400).json({ message: "Invalid code — check your authenticator app" });
     }
     await prisma.user.update({ where: { id: uid(req) }, data: { mfaEnabled: true } });
@@ -192,8 +198,13 @@ export const verifyMfa = async (req, res) => {
   }
 };
 
+// Needs a current code, so an unlocked computer isn't enough to remove it.
 export const disableMfa = async (req, res) => {
   try {
+    const user = await prisma.user.findUnique({ where: { id: uid(req) }, select: { mfaEnabled: true, mfaSecret: true } });
+    if (user?.mfaEnabled && !verifyTotp(openText(user.mfaSecret), req.body?.code)) {
+      return res.status(400).json({ message: "Enter the current code from your authenticator app to turn this off" });
+    }
     await prisma.user.update({ where: { id: uid(req) }, data: { mfaEnabled: false, mfaSecret: null } });
     await audit(req, "mfa_disabled", "Two-factor authentication disabled");
     res.json({ disabled: true });

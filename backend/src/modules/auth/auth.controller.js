@@ -1,16 +1,25 @@
-import { captureFor } from "../../lib/analytics.js";
+import { capture } from "../../lib/analytics.js";
 import prisma from "../../config/database.js";
 import bcrypt from "bcrypt";
 import { startSignup, resendCode, verifySignup } from "./signup.service.js";
+import { TERMS_VERSION } from "../../lib/legal.js";
 import jwt from "jsonwebtoken";
 import { sendError } from "../../lib/errors.js";
 
-const signToken = (user, roleName) =>
-  jwt.sign(
-    { userId: user.id, tenantId: user.tenantId, role: roleName, department: user.department ?? null },
+// Every token names a session, so it can be listed and ended like any other.
+async function signToken(user, roleName, req) {
+  const session = await prisma.userSession.create({
+    data: {
+      userId: user.id, tenantId: user.tenantId, isActive: true,
+      ipAddress: req.ip ?? null, userAgent: req.headers?.["user-agent"] ?? null,
+    },
+  });
+  return jwt.sign(
+    { userId: user.id, tenantId: user.tenantId, role: roleName, department: user.department ?? null, sessionId: session.id },
     process.env.JWT_SECRET,
     { expiresIn: process.env.JWT_EXPIRES || "1d" }
   );
+}
 
 // ── Register a new enterprise (first account = the organization) ───────────────
 // Two steps: POST /auth/signup emails a code (nothing is created yet), then
@@ -34,8 +43,8 @@ export const resendSignupCode = async (req, res) => {
 export const verifyEnterpriseSignup = async (req, res) => {
   try {
     const result = await verifySignup(req.body ?? {});
-    const token = signToken(result.adminUser, "enterprise_admin");
-    captureFor({ userId: result.adminUser.id, tenantId: result.tenant.id }, "enterprise_created", { plan: result.tenant.plan });
+    const token = await signToken(result.adminUser, "enterprise_admin", req);
+    capture("enterprise_created", { plan: result.tenant.plan });
     res.status(201).json({
       token,
       enterpriseCode: result.tenant.code,
@@ -104,7 +113,7 @@ export const employeeSignup = async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
     const updated = await prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash, status: "active", isActive: true },
+      data: { passwordHash, status: "active", isActive: true, termsVersion: TERMS_VERSION, termsAcceptedAt: new Date() },
       include: { role: true },
     });
 
@@ -119,7 +128,7 @@ export const employeeSignup = async (req, res) => {
     }).catch(() => {});
 
     const roleName = updated.role?.name ?? "employee";
-    const token = signToken(updated, roleName);
+    const token = await signToken(updated, roleName, req);
 
     res.status(201).json({
       token,

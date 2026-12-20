@@ -1,15 +1,15 @@
 /**
- * Connected accounts — your own Gmail/Outlook and calendar, and (for admins)
- * the organization's support inbox.
+ * Connected accounts — your own Gmail/Outlook, calendar and Zoom, and (for
+ * admins) the organization's Slack workspace and support inbox.
  *
- * The page never sees a token: connecting sends the browser to Google or
- * Microsoft, which returns to the server, which returns here with only
+ * The page never sees a token: connecting sends the browser to the provider,
+ * which returns to the server, which returns here with only
  * `?connected=` or `?error=`. A provider the server has no credentials for is
  * shown as not set up — never as connectable, never as connected.
  */
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { Link2, Mail, CalendarDays, RefreshCw, Unplug, LifeBuoy, AlertTriangle, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Link2, Mail, CalendarDays, RefreshCw, Unplug, LifeBuoy, AlertTriangle, CheckCircle2, Loader2, ShieldCheck, MessageSquare } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
 import { Card, CardHeader, CardBody } from "../../components/ui/Card";
 import StatusBadge from "../../components/ui/StatusBadge";
@@ -50,7 +50,7 @@ function ConnectionCard({ connection, busy, onSync, onDisconnect, onToggle }) {
           : <StatusBadge label="Connected" variant="success" dot />}
       </div>
       <p className="mt-2 text-xs text-slate-500">
-        Last synced {when(connection.lastSyncAt)}
+        {onSync ? `Last synced ${when(connection.lastSyncAt)}` : `Connected ${when(connection.connectedAt)}`}
         {connection.lastError && <span className="block text-amber-600 dark:text-amber-400">{connection.lastError}</span>}
       </p>
       {connection.purpose === "support_inbox" && (
@@ -128,6 +128,7 @@ export default function ConnectedAccounts() {
   const list = data?.connections ?? [];
   const personal = list.filter((c) => c.purpose === "personal" && MAILBOX.includes(c.provider));
   const zoomConn = list.find((c) => c.purpose === "personal" && c.provider === "zoom") ?? null;
+  const slackConn = list.find((c) => c.purpose === "workspace" && c.provider === "slack") ?? null;
   const supportInbox = list.find((c) => c.purpose === "support_inbox") ?? null;
   const anyConfigured = providers.some((p) => p.configured);
 
@@ -157,14 +158,15 @@ export default function ConnectedAccounts() {
     return result;
   }, "Synced");
   const disconnect = (c) => {
-    if (!window.confirm(`Disconnect ${c.accountEmail}? ExecUI stops syncing it and deletes its access tokens.`)) return;
+    const effect = c.purpose === "workspace" ? "stops posting to its channels" : MAILBOX.includes(c.provider) ? "stops syncing it" : "stops using it";
+    if (!window.confirm(`Disconnect ${c.accountEmail}? ExecUI ${effect} and deletes its access tokens.`)) return;
     run(c.id, () => api.remove(c.id), "Disconnected");
   };
   const toggle = (c, field) => run(c.id, () => api.update(c.id, { [field]: !c[field] }));
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <PageHeader title="Connected accounts" subtitle="Connect your email and calendar so ExecUI and ExecAI can work with them" />
+      <PageHeader title="Connected accounts" subtitle="Connect your email, calendar and other tools so ExecUI and ExecAI can work with them" />
 
       {!loading && !anyConfigured && (
         <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
@@ -214,6 +216,25 @@ export default function ConnectedAccounts() {
             connectedProviders={zoomConn ? ["zoom"] : []} only={["zoom"]} />
         </CardBody>
       </Card>
+
+      {isAdmin && (
+        <Card>
+          <CardHeader title="Slack" subtitle="Admins only · one workspace per organization" icon={MessageSquare} />
+          <CardBody className="space-y-3">
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              Post network alerts, new tickets, approvals and automation messages to your company's Slack. ExecUI can post and list channels; it can't read messages.
+            </p>
+            {slackConn && <ConnectionCard connection={slackConn} busy={busy === slackConn.id} onDisconnect={() => disconnect(slackConn)} />}
+            <ConnectButtons providers={providers} purpose="workspace" onConnect={connect} busyKey={busy}
+              connectedProviders={slackConn ? ["slack"] : []} only={["slack"]} />
+            {slackConn && (
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                Next, <Link to="/account/integrations" className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">choose which events go to which channel</Link>.
+              </p>
+            )}
+          </CardBody>
+        </Card>
+      )}
 
       {isAdmin && (
         <Card>

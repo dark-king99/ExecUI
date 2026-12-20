@@ -2,6 +2,8 @@ import prisma from "../../config/database.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { verifyTotp } from "../../lib/totp.js";
+import { openText } from "../../lib/secrets.js";
+import { isStaff } from "../../lib/staff.js";
 import { isSsoEnforced } from "../sso/sso.service.js";
 
 export async function loginUser({ email, password, employeeId, mfaCode }, meta = {}) {
@@ -43,7 +45,7 @@ export async function loginUser({ email, password, employeeId, mfaCode }, meta =
   // Two-factor: after the password checks out, require a TOTP code.
   if (user.mfaEnabled) {
     if (!mfaCode) return { mfaRequired: true };
-    if (!verifyTotp(user.mfaSecret, mfaCode)) {
+    if (!verifyTotp(openText(user.mfaSecret), mfaCode)) {
       throw new Error("Invalid two-factor code");
     }
   }
@@ -98,6 +100,7 @@ export async function loginUser({ email, password, employeeId, mfaCode }, meta =
       enterprise: user.tenant?.name ?? null,
       enterpriseCode: user.tenant?.code ?? null,
       role: user.role.name,
+      staff: isStaff(user),
       department: user.department ?? null,
       avatarUrl: user.avatarUrl ?? null,
       plan: user.tenant?.plan ?? "executive",

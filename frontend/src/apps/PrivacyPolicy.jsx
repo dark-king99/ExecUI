@@ -1,11 +1,12 @@
 import AnimatedLogo from "../components/AnimatedLogo";
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowUpRight, ShieldCheck, Building2, Users, Lock, Database, Eye } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { ArrowLeft, ArrowUpRight, ShieldCheck, Building2, Users, Lock, Database, Eye, ScrollText } from "lucide-react";
 import Footer from "../components/Footer";
+import PrivacyLabel from "../components/PrivacyLabel";
 
 // Effective date — bump when the policy materially changes.
-const EFFECTIVE_DATE = "December 17, 2026";
+const EFFECTIVE_DATE = "December 20, 2026";
 const CONTACT_EMAIL = "privacy@executiveui.com";
 
 function Section({ id, title, icon: Icon, children }) {
@@ -28,8 +29,10 @@ function Section({ id, title, icon: Icon, children }) {
 
 const TOC = [
   { id: "roles", label: "Who this covers & our roles" },
+  { id: "label", label: "Privacy label" },
   { id: "collect", label: "Information we collect" },
   { id: "use", label: "How we use information" },
+  { id: "ai", label: "How we use AI" },
   { id: "google", label: "Google account data" },
   { id: "isolation", label: "Multi-tenant data isolation" },
   { id: "sharing", label: "Sharing & subprocessors" },
@@ -44,17 +47,18 @@ const TOC = [
 
 export default function PrivacyPolicy() {
   const navigate = useNavigate();
+  const { hash: anchor } = useLocation();
 
   // Honor #hash anchors when arriving from the footer links.
   useEffect(() => {
-    const hash = window.location.hash?.slice(1);
+    const hash = anchor.slice(1);
     if (hash) {
       const el = document.getElementById(hash);
       if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
     } else {
       window.scrollTo(0, 0);
     }
-  }, []);
+  }, [anchor]);
 
   return (
     <div className="relative min-h-screen w-full overflow-x-hidden bg-white text-slate-900 dark:bg-[#0a0a0c] dark:text-slate-100">
@@ -154,24 +158,41 @@ export default function PrivacyPolicy() {
             </p>
           </Section>
 
-          <Section id="collect" title="2. Information we collect" icon={Database}>
+          <Section id="label" title="2. Privacy label" icon={ScrollText}>
+            <p>
+              A summary of the types of data ExecUI handles and the tools that
+              analyze it. The sections below explain the details.
+            </p>
+            <PrivacyLabel />
+          </Section>
+
+          <Section id="collect" title="3. Information we collect" icon={Database}>
             <p>We collect the following categories of information:</p>
             <ul className="list-disc space-y-1.5 pl-5">
               <li><strong>Account &amp; identity</strong> — name, work email, employee ID, job title, department, role, and the organization you belong to.</li>
               <li><strong>Authentication &amp; security</strong> — hashed passwords (we never store them in plain text), multi-factor (TOTP) settings, active sessions, and login/audit events.</li>
               <li><strong>Content you create</strong> — records you enter into CRM, marketing, network, analytics and services modules; messages you send in the in-app directory and department channels; files you attach to entities.</li>
-              <li><strong>Configuration &amp; integrations</strong> — connection settings and outbound API secrets you configure (secrets are encrypted at rest; see §7).</li>
+              <li><strong>Configuration &amp; integrations</strong> — connection settings and outbound API secrets you configure (secrets are encrypted at rest; see §9).</li>
               <li><strong>Billing</strong> — plan selection, billing status, transaction identifiers, and payment-provider responses. Payment-card details are collected and handled by the provider’s checkout, not stored by ExecUI.</li>
               <li><strong>Usage &amp; technical data</strong> — IP address, device/browser information, request logs, and product interactions used to operate, secure, and improve the service.</li>
             </ul>
             <p>
-              We do <strong>not</strong> ask for or intentionally collect special
-              categories of personal data (such as health or biometric data), and
-              ExecUI is not intended for that purpose.
+              <strong>Sensitive information.</strong> Organizations that use the
+              HR and payroll features can store dates of birth, pay, tax and
+              national ID numbers, bank account numbers, and leave records. Sick
+              leave, or a reason given for leave, may reveal health information.
+              Tax, national ID and bank account numbers are encrypted at rest.
+              Your employer decides whether to collect this information and is
+              responsible for having a legal basis for it. Industry templates
+              can also hold records about people such as students, guests or
+              policyholders. ExecUI does not collect biometric data and is not
+              designed to meet health-privacy laws such as HIPAA, so medical
+              information must not be stored unless SUL TECH has agreed in
+              writing.
             </p>
           </Section>
 
-          <Section id="use" title="3. How we use information" icon={Eye}>
+          <Section id="use" title="4. How we use information" icon={Eye}>
             <ul className="list-disc space-y-1.5 pl-5">
               <li>To provide the platform and its modules to your organization.</li>
               <li>To authenticate users, enforce role and department permissions, and keep accounts secure.</li>
@@ -187,29 +208,98 @@ export default function PrivacyPolicy() {
               personal data.
             </p>
             <p>
-              When a live AI provider is configured, prompts and limited
-              conversation or feature context may be sent to the AI service
-              configured by SUL TECH so it can generate a response. The
-              provider and its processing terms depend on the deployment
-              configuration. Do not submit confidential or sensitive personal
-              information to AI features unless your organization has
-              authorization and an appropriate agreement. If no live AI
-              provider is configured, AI features use a deterministic fallback
-              instead of sending a prompt to an AI service.
+              Some features use artificial intelligence. Section 5 explains
+              which ones, what they receive, and their limits.
             </p>
             <p>
-              When product analytics is enabled, analytics providers may
-              receive page paths, interaction and performance events, technical
-              diagnostics, and account identifiers and roles. Name and email
-              collection may be enabled by configuration. Session recordings
-              mask all text, form inputs and images. Analytics does not run on
-              customer portal or document-signing pages. Server-side AI telemetry is limited to operational
-              metadata such as model, token counts, latency, and request status;
-              it does not include prompts or generated responses.
+              <strong>Product analytics.</strong> SUL TECH uses PostHog to see
+              general numbers: which pages are opened, what is clicked, how
+              fast pages load, and what breaks. These events do not contain
+              your name, email, account, role or organization, and record
+              numbers are removed from page addresses. PostHog counts visitors
+              with a code made from the date, IP address, browser and website.
+              The code changes every day, so it cannot follow you from one day
+              to the next. It also works out an approximate location from the
+              IP address. Analytics does not run on customer portal or
+              document-signing pages.
+            </p>
+            <p>
+              <strong>Session recording.</strong> We do not record customers or
+              website visitors. Only SUL TECH's own staff accounts are
+              recorded, with text, form inputs and images masked.
+            </p>
+            <p>
+              Server-side AI telemetry is limited to operational metadata such
+              as model, token counts, latency, and request status; it does not
+              include prompts or generated responses.
+            </p>
+            <p>
+              <strong>Product updates.</strong> If you enter your email address
+              under "Stay in the loop" on our website, we send a link to confirm
+              it and, once you do, occasional updates about ExecUI. Every update
+              has an unsubscribe link. Addresses that are never confirmed are
+              deleted after about 30 days.
             </p>
           </Section>
 
-          <Section id="google" title="4. Google account data" icon={Lock}>
+          <Section id="ai" title="5. How we use AI" icon={Eye}>
+            <p>
+              <strong>ExecAI is an artificial intelligence system, not a
+              person.</strong> It uses large language models, a type of machine
+              learning, and it can act as an AI agent: it can look things up and
+              make changes in ExecUI when a user asks it to.
+            </p>
+            <p><strong>Where we use AI</strong></p>
+            <ul className="list-disc space-y-1.5 pl-5">
+              <li><strong>ExecAI assistant:</strong> answers questions, summarizes workspace data, and creates or updates records.</li>
+              <li><strong>CRM assistant:</strong> answers questions about your pipeline.</li>
+              <li><strong>Social replies:</strong> suggests draft replies to comments.</li>
+            </ul>
+            <p>
+              Forecasts, scores and alerts elsewhere in ExecUI come from fixed
+              formulas and rules, not machine learning. When no AI service is
+              available, AI features may show a prewritten or rule-based answer.
+            </p>
+            <p><strong>What is sent, and to whom</strong></p>
+            <p>
+              Your request, recent messages in the conversation, and the
+              workspace details needed to answer are sent to Groq, the company
+              that runs the models for us. Before sending, we automatically
+              remove text that looks like an email address, phone number, card
+              number or US Social Security number. This is pattern matching, so
+              it can miss some personal information, including names.
+              ExecAI is not connected to HR or payroll records. Do not type
+              confidential or sensitive information into AI features unless your
+              organization allows it.
+            </p>
+            <p>
+              ExecAI requests and answers are kept in your workspace history, and
+              requests are kept in our server logs for security and
+              troubleshooting, after the same automatic removal.
+            </p>
+            <p><strong>Training</strong></p>
+            <p>
+              SUL TECH does not use your workspace data to train AI models.
+              Groq handles the data it receives under its own terms with us.
+            </p>
+            <p><strong>What ExecAI may do on its own</strong></p>
+            <ul className="list-disc space-y-1.5 pl-5">
+              <li>It can only do what the person asking is already allowed to do.</li>
+              <li>Lower-risk changes can run right away. High-risk actions wait for another authorized person to approve them.</li>
+              <li>Its actions are recorded, and administrators can pause it or limit what it may do.</li>
+            </ul>
+            <p><strong>Limits</strong></p>
+            <p>
+              AI can be wrong, incomplete or out of date. Check important
+              answers before relying on them. ExecAI does not give legal, tax,
+              medical or financial advice. Do not use it as the only basis for
+              decisions about hiring, pay, discipline, dismissal, credit,
+              housing, insurance or other decisions with legal or similarly
+              serious effects on a person.
+            </p>
+          </Section>
+
+          <Section id="google" title="6. Google account data" icon={Lock}>
             <p>
               You can choose to connect your Google account under{" "}
               <strong>Account → Connected accounts</strong>. Nobody else can
@@ -228,7 +318,7 @@ export default function PrivacyPolicy() {
             <ul className="list-disc space-y-1.5 pl-5">
               <li><strong>Email:</strong> each new message is checked against your organization's CRM contacts. For messages with a known contact, we save the subject and a snippet of up to 200 characters as CRM activity. We do not store message bodies. Other messages are not stored.</li>
               <li><strong>Calendar:</strong> events that include a CRM contact are saved as CRM meetings with the event title, time and contact.</li>
-              <li><strong>ExecAI:</strong> when you ask, ExecAI can search your own email, calendar and file names. It never reads a colleague's account, and it cannot send, delete, reply to or accept anything. The results it finds are sent to the AI service described in §3 only to answer your question.</li>
+              <li><strong>ExecAI:</strong> when you ask, ExecAI can search your own email, calendar and file names. It never reads a colleague's account, and it cannot send, delete, reply to or accept anything. The results it finds are sent to the AI service described in §5 only to answer your question.</li>
               <li><strong>Support inbox:</strong> new messages to the connected address, including their text, become help desk tickets, and replies are sent from that address.</li>
             </ul>
             <p>
@@ -272,13 +362,13 @@ export default function PrivacyPolicy() {
                 myaccount.google.com/permissions
               </a>
               . CRM activity, meetings and tickets already created stay in your
-              organization's workspace and follow its retention (§9). Your
+              organization's workspace and follow its retention (§11). Your
               administrator can delete them, or you can ask us at the address
-              in §13.
+              in §15.
             </p>
           </Section>
 
-          <Section id="isolation" title="5. Multi-tenant data isolation" icon={Lock}>
+          <Section id="isolation" title="7. Multi-tenant data isolation" icon={Lock}>
             <p>
               ExecUI is multi-tenant: many organizations use the same platform,
               with workspace data <strong>logically separated through tenant and permission controls</strong>.
@@ -298,7 +388,7 @@ export default function PrivacyPolicy() {
             </p>
           </Section>
 
-          <Section id="sharing" title="6. Sharing & subprocessors" icon={Users}>
+          <Section id="sharing" title="8. Sharing & subprocessors" icon={Users}>
             <p>
               We do not sell personal data. We share information only in these
               cases:
@@ -310,7 +400,7 @@ export default function PrivacyPolicy() {
                   <li>Cloud hosting and database infrastructure.</li>
                   <li>The payment provider identified at checkout (which may be Paddle, Dodo Payments, PayPro Global, or another provider). Depending on the transaction, that provider may act as a payment processor, merchant of record, or seller, and may process information under its own privacy notice and terms.</li>
                   <li>Transactional email and other integrations when enabled for the service or selected by your organization.</li>
-                  <li>Product analytics and diagnostic services when configured.</li>
+                  <li>Product analytics and diagnostics (PostHog), which receives general usage numbers without account or organization details.</li>
                 </ul>
               </li>
               <li><strong>Legal &amp; safety</strong> — when required by law, to enforce our terms, or to protect the rights and safety of users and the public.</li>
@@ -318,12 +408,13 @@ export default function PrivacyPolicy() {
             </ul>
           </Section>
 
-          <Section id="security" title="7. How we protect data" icon={ShieldCheck}>
+          <Section id="security" title="9. How we protect data" icon={ShieldCheck}>
             <p>We apply layered technical and organizational safeguards, including:</p>
             <ul className="list-disc space-y-1.5 pl-5">
-              <li><strong>Tenant isolation</strong> enforced on every database query (see §5).</li>
+              <li><strong>Tenant isolation</strong> enforced on every database query (see §7).</li>
               <li><strong>Encryption in transit</strong> (HTTPS/TLS) and <strong>encryption at rest</strong> for sensitive secrets such as stored integration API keys.</li>
               <li><strong>Password hashing</strong> and optional <strong>multi-factor authentication (TOTP)</strong>.</li>
+              <li><strong>Zero-trust access checks</strong>: the account, session and current role are checked on each signed-in request, as described in our Security Policy.</li>
               <li><strong>Role- and department-based access control</strong> across the application.</li>
               <li><strong>Input validation and abuse protection</strong> — request validation, rate limiting, overload shedding, and request timeouts to keep the service available and resistant to attack.</li>
               <li><strong>Audit logging</strong> of security-relevant and administrative actions.</li>
@@ -335,7 +426,7 @@ export default function PrivacyPolicy() {
             </p>
           </Section>
 
-          <Section id="employees" title="8. Employee privacy & workplace monitoring" icon={Users}>
+          <Section id="employees" title="10. Employee privacy & workplace monitoring" icon={Users}>
             <p>
               ExecUI includes features that record activity for security,
               accountability, and operations — for example <strong>audit logs</strong>{" "}
@@ -357,7 +448,7 @@ export default function PrivacyPolicy() {
             </p>
           </Section>
 
-          <Section id="retention" title="9. Data retention">
+          <Section id="retention" title="11. Data retention">
             <p>
               We retain personal data for as long as your organization maintains
               its account and as needed to provide the service, then delete or
@@ -369,7 +460,7 @@ export default function PrivacyPolicy() {
             </p>
           </Section>
 
-          <Section id="rights" title="10. Your rights & choices">
+          <Section id="rights" title="12. Your rights & choices">
             <p>
               Depending on where you live, you may have rights to access, correct,
               delete, port, or restrict the processing of your personal data, and
@@ -382,7 +473,7 @@ export default function PrivacyPolicy() {
             <p>You can also manage your profile, security settings, sessions, and notification preferences directly in your account.</p>
           </Section>
 
-          <Section id="transfers" title="11. International transfers">
+          <Section id="transfers" title="13. International transfers">
             <p>
               ExecUI and its subprocessors may process data in countries other
               than where you are located. Where we transfer personal data across
@@ -393,16 +484,19 @@ export default function PrivacyPolicy() {
             </p>
           </Section>
 
-          <Section id="cookies" title="12. Cookies & local storage">
+          <Section id="cookies" title="14. Cookies & local storage">
             <p>
               ExecUI uses essential browser storage (such as your authentication
               token and interface preferences) to keep you signed in and to make
-              the app work. These are necessary for the service to function. We do
+              the app work. These are necessary for the service to function.
+              Our analytics does not set cookies or store anything on your
+              device, except for SUL TECH's own staff accounts. It stays off if
+              your browser sends a "Do Not Track" signal. We do
               not use the platform for third-party advertising tracking.
             </p>
           </Section>
 
-          <Section id="changes" title="13. Changes & contact">
+          <Section id="changes" title="15. Changes & contact">
             <p>
               We may update this policy from time to time. When we make material
               changes, we will update the effective date above and, where

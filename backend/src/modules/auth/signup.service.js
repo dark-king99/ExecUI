@@ -19,6 +19,7 @@ import bcrypt from "bcrypt";
 import prisma from "../../config/database.js";
 import { sendEmail, emailConfigured } from "../../lib/email.js";
 import { log } from "../../lib/logger.js";
+import { TERMS_VERSION } from "../../lib/legal.js";
 import { bootstrapEnterprise } from "./bootstrap.service.js";
 
 const err = (message, status = 400, extra = {}) => Object.assign(new Error(message), { status, ...extra });
@@ -55,7 +56,7 @@ export async function checkAddress(email) {
   if (!/^[^\s@<>"]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(e)) throw err("Enter a valid email address");
   const domain = e.split("@")[1];
   const parent = domain.split(".").slice(-2).join(".");
-  if (DISPOSABLE.has(domain) || DISPOSABLE.has(parent)) throw err("Use your work or personal email — temporary inboxes can't create an enterprise");
+  if (DISPOSABLE.has(domain) || DISPOSABLE.has(parent)) throw err("Use your work or personal email — temporary inboxes aren't accepted");
   const mx = await resolver.mx(domain).catch(() => []);
   if (mx.some((r) => r.exchange === "" || r.exchange === ".") && mx.length === 1) throw err(`${domain} doesn't accept email`); // RFC 7505 null MX
   if (!mx.length) {
@@ -82,7 +83,7 @@ async function deliver(email, code, name) {
 }
 
 /** Step 1: validate, store pending, email the code. */
-export async function startSignup({ company, companyName, email, password, firstName, lastName }, { ip } = {}) {
+export async function startSignup({ company, companyName, email, password, firstName, lastName, acceptTerms }, { ip } = {}) {
   const name = String(companyName || company || "").trim();
   if (name.length < 2) throw err("Company name is required");
   if (!password || String(password).length < 8) throw err("Password must be at least 8 characters");
@@ -98,6 +99,7 @@ export async function startSignup({ company, companyName, email, password, first
     firstName: String(firstName || addr.split("@")[0]).trim().slice(0, 60), lastName: String(lastName || "User").trim().slice(0, 60),
     passwordHash: await bcrypt.hash(String(password), 10), codeHash: hmac(id, code), attempts: 0, sends: 1,
     lastSentAt: new Date(), expiresAt: new Date(Date.now() + CODE_TTL_MS), ip: ip ? String(ip).slice(0, 64) : null,
+    ...(acceptTerms === true ? { termsVersion: TERMS_VERSION, termsAcceptedAt: new Date() } : {}),
   };
   const prior = await prisma.signupVerification.findUnique({ where: { email: addr } });
   if (prior && prior.expiresAt > new Date() && Date.now() - prior.lastSentAt.getTime() < RESEND_COOLDOWN_MS) {
@@ -155,6 +157,7 @@ export async function verifySignup({ email, code }) {
   const result = await bootstrapEnterprise({
     companyName: p.companyName, companySlug: slug, email: p.email, passwordHash: p.passwordHash,
     firstName: p.firstName, lastName: p.lastName, emailVerifiedAt: new Date(),
+    termsVersion: p.termsVersion, termsAcceptedAt: p.termsAcceptedAt,
   });
   await prisma.auditLog.create({ data: { tenantId: result.tenant.id, userId: result.adminUser.id, action: "enterprise_signup", resource: "auth", detail: `Enterprise created after ${p.email} was verified` } }).catch(() => {});
   return result;

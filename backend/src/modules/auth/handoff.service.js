@@ -13,6 +13,7 @@ import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import prisma from "../../config/database.js";
 import { runUnscoped } from "../../lib/tenantContext.js";
+import { isStaff } from "../../lib/staff.js";
 
 const err = (message, status = 400) => Object.assign(new Error(message), { status });
 export const HANDOFF_TTL_MS = 60_000;
@@ -73,7 +74,7 @@ export async function redeemHandoff(code, meta = {}) {
       id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName,
       employeeId: user.employeeId, tenantId: user.tenantId,
       enterprise: user.tenant?.name ?? null, enterpriseCode: user.tenant?.code ?? null,
-      role: user.role.name, department: user.department ?? null, avatarUrl: user.avatarUrl ?? null,
+      role: user.role.name, staff: isStaff(user), department: user.department ?? null, avatarUrl: user.avatarUrl ?? null,
       plan: user.tenant?.plan ?? "executive", planSolutions: user.tenant?.planSolutions ?? [],
       trialEndsAt: user.tenant?.trialEndsAt ?? null,
     },

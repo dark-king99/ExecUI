@@ -24,8 +24,8 @@ router.delete("/profile/avatar",    auth, c.removeAvatar);
 router.get("/security",                     auth, c.getSecurity);
 router.post("/security/password",           auth, rateLimit({ windowMs: 60_000, max: 5 }), validate(changePasswordSchema), c.changePassword);
 router.post("/security/mfa/enable",         auth, c.enableMfa);
-router.post("/security/mfa/disable",        auth, c.disableMfa);
-router.post("/security/mfa/verify",         auth, c.verifyMfa);
+router.post("/security/mfa/disable",        auth, rateLimit({ windowMs: 60_000, max: 5 }), c.disableMfa);
+router.post("/security/mfa/verify",         auth, rateLimit({ windowMs: 60_000, max: 5 }), c.verifyMfa);
 router.get("/security/sessions",            auth, c.listSessions);
 router.delete("/security/sessions/:id",     auth, c.revokeSession);
 

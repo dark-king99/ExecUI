@@ -58,9 +58,9 @@ test("a 5xx answered by a route's own catch block is reported, without ids or qu
   sendError(r, new Error("boom"));
   assert.equal(r.code, 500);
   assert.equal(reports.length, 1);
-  assert.equal(reports[0].id, "u1");
+  assert.equal(reports[0].id, "server");
   assert.equal(reports[0].props.route, "GET /api/crm/deals/:id");
-  assert.deepEqual(reports[0].props.$groups, { company: "t1" });
+  assert.doesNotMatch(JSON.stringify([reports[0].id, reports[0].props]), /"(u1|t1)"/, "nobody's person or company id is sent");
   sendError(res(req()), new NotFoundError());
   assert.equal(reports.length, 1, "4xx is the caller's mistake, not an issue to fix");
 });
@@ -72,6 +72,21 @@ test("the error middleware reports 5xx only, and reduces unmatched urls", () => 
   assert.equal(reports.length, 1);
   assert.equal(reports[0].props.route, "GET /api/sign/:id");
   assert.equal(reports[0].id, "server");
+});
+
+test("a product event never says who or which organization it came from", async () => {
+  const sent = [];
+  PostHog.prototype.capture = function (e) { sent.push(e); };
+  await analytics.capture("plan_activated", { to: "pro" });
+  assert.deepEqual(sent, [{ distinctId: "server", event: "plan_activated", properties: { to: "pro", $process_person_profile: false } }]);
+});
+
+test("record ids are taken out of page addresses, and emails out of browser errors", () => {
+  assert.equal(scrubUrl("/crm/contacts/3f1c2d4e-1111-4222-8333-abcdefabcdef"), "/crm/contacts/:id");
+  assert.equal(scrubUrl("https://app.test/hr/people/48213/leave"), "https://app.test/hr/people/:id/leave");
+  assert.equal(scrubUrl("http://127.0.0.1:5173/crm"), "http://127.0.0.1:5173/crm");
+  const e = scrubEvent({ event: "$exception", properties: { $exception_list: [{ type: "Error", value: "no user jane@acme.com" }] } });
+  assert.doesNotMatch(JSON.stringify(e), /jane@acme/);
 });
 
 test("a failing background job is reported once per window, not every tick", () => {

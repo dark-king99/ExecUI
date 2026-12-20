@@ -23,7 +23,7 @@ const handle = (fn, status = 200) => async (req, res) => {
 
 const captureAction = (event, fn, status = 200) => handle(async (req) => {
   const result = await fn(req);
-  await capture(undefined, event, { area: "workflows" });
+  await capture(event, { area: "workflows" });
   return result;
 }, status);
 

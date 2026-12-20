@@ -72,7 +72,7 @@ messages. Each channel has **Test**, on/off, and shows its last error.
    `channels:read`, `groups:read`; redirect URL
    `<OAUTH_REDIRECT_BASE>/api/connections/oauth/slack/callback`.
 2. Set `SLACK_CLIENT_ID` / `SLACK_CLIENT_SECRET`. An admin then clicks
-   **Add to Slack**. The app can post and list channels; it can't read messages.
+   **Connect Slack** under **Account → Connected accounts**. The app can post and list channels; it can't read messages.
    To post into a private channel, invite the app to it first.
 3. Offering it to other companies' workspaces means distributing the app,
    which Slack reviews — a separate step from installing it in your own.

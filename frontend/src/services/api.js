@@ -257,6 +257,11 @@ async function downloadFile(path, fallbackName) {
 }
 
 // ── Auth ──────────────────────────────────────────────────────────────────
+/** "Stay in the loop" on the website. */
+export const newsletter = {
+  subscribe: (email) => post('/public/newsletter', { email }),
+};
+
 export const auth = {
   login:          (credentials) => post('/auth/login', credentials),
   // Enterprise sign-up is two steps: signup() emails a code (nothing is created
@@ -1278,7 +1283,7 @@ export const account = {
     changePassword: (data) => post('/account/security/password', data),
     mfa:            {
       enable:  ()     => post('/account/security/mfa/enable'),
-      disable: ()     => post('/account/security/mfa/disable'),
+      disable: (code) => post('/account/security/mfa/disable', { code }),
       verify:  (data) => post('/account/security/mfa/verify', data),
     },
     sessions: {

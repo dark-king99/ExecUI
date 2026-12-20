@@ -512,7 +512,7 @@ async function finishRun(runId, result, onEvent) {
   };
   await prisma.assistantRun.update({ where: { id: runId }, data: finalized });
   // Outcome only: never the question or the answer.
-  capture(undefined, "execai_run_finished", { status: result.task.status, steps: steps.length, model_route: result.task.modelRoute });
+  capture("execai_run_finished", { status: result.task.status, steps: steps.length, model_route: result.task.modelRoute });
   if (onEvent) await onEvent({ type: "completed", runId, result });
   return result;
 }

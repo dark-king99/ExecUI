@@ -20,7 +20,7 @@ const handle = (fn) => async (req, res) => {
 
 const captureAction = (event, fn) => handle(async (req) => {
   const result = await fn(req);
-  await capture(undefined, event, { area: "integrations" });
+  await capture(event, { area: "integrations" });
   return result;
 });
 
