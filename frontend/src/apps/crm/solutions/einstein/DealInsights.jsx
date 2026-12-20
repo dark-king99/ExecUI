@@ -18,7 +18,7 @@ export default function DealInsights() {
     { label: "Win Rate", value: s.winRate ?? "—", icon: Trophy, color: "emerald" },
     { label: "Avg Sales Cycle", value: s.avgSalesCycle ?? "—", icon: Clock, color: "sky" },
     { label: "Avg Deal Size", value: s.avgDealSizeFmt ?? "—", icon: DollarSign, color: "violet" },
-    { label: "Pipeline Velocity", value: s.pipelineVelocity ?? "—", icon: TrendingUp, color: "amber" },
+    { label: "Open Pipeline", value: s.pipelineVelocity ?? "—", icon: TrendingUp, color: "amber" },
   ];
 
   return (
@@ -52,9 +52,9 @@ export default function DealInsights() {
         </Section>
 
         <Section title="Loss Reasons" subtitle="Why deals are lost" icon={ThumbsDown}>
-          {!winLoss ? <Loading rows={3} /> : (
-            <BarList items={(wl.reasons ?? []).map((r) => ({ label: r.reason, value: r.pct }))} color="rose" format={(v) => `${v}%`} />
-          )}
+          {!winLoss ? <Loading rows={3} /> : (wl.reasons?.length
+            ? <BarList items={wl.reasons.map((r) => ({ label: r.reason, value: r.count }))} color="rose" format={(v) => `${v} deal${v === 1 ? "" : "s"}`} />
+            : <p className="py-6 text-center text-sm text-slate-400">No reasons recorded yet. You are asked for one when a deal is marked as lost.</p>)}
         </Section>
       </div>
     </SolutionShell>

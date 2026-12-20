@@ -1,26 +1,27 @@
 import { useState } from "react";
-import { GitBranch, Search, Clock, ListChecks, History, Plus, Paperclip } from "lucide-react";
+import { GitBranch, Search, Clock, ListChecks, History, Plus, Paperclip, Pencil, Check } from "lucide-react";
 import StatusBadge from "../../../../components/ui/StatusBadge";
-import { useToast } from "../../../../components/ui/Toast";
-import { useApi, useMutation } from "../../../../hooks/useApi";
+import { useApi } from "../../../../hooks/useApi";
+import useAction from "../../../../hooks/useAction";
+import useRecordParam from "../../../../hooks/useRecordParam";
 import { crm } from "../../../../services/api";
-import { SolutionShell, Section, Loading, Pill, fmtDate } from "../../components/crm-ui";
+import { SolutionShell, Section, Loading, Pill, GhostBtn, fmtDate } from "../../components/crm-ui";
+import DealDialog from "../../components/DealDialog";
 import Attachments from "../../../../components/Attachments";
 
-const PRIORITY_VARIANT = { high: "danger", medium: "warning", low: "neutral" };
-
 export default function DealRoom() {
-  const toast = useToast();
-  const [selected, setSelected] = useState(null);
+  const { run, busy: adding } = useAction();
+  const [selected, setSelected] = useRecordParam("open");
+  const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState("timeline");
   const [taskTitle, setTaskTitle] = useState("");
+  const [taskDue, setTaskDue] = useState("");
   const { data: deals, loading } = useApi(() => crm.deals.list(), [], { pollingInterval: 60000 });
   const { data: timeline } = useApi(() => (selected ? crm.deals.timeline(selected) : Promise.resolve(null)), [selected]);
-  const { data: tasks, refetch: refetchTasks } = useApi(() => (selected ? crm.deals.tasks(selected) : Promise.resolve(null)), [selected]);
+  const { data: tasks } = useApi(() => (selected ? crm.deals.tasks(selected) : Promise.resolve(null)), [selected]);
   const { data: audit } = useApi(() => (selected ? crm.deals.auditTrail(selected) : Promise.resolve(null)), [selected]);
-  const { mutate: addTask, loading: adding } = useMutation((d) => crm.deals.createTask(selected, d), {
-    onSuccess: () => { toast({ message: "Task added", type: "success" }); setTaskTitle(""); refetchTasks(); },
-  });
+  const addTask = async () => { if (await run(() => crm.deals.createTask(selected, { title: taskTitle.trim(), dueDate: taskDue || null }), "Task added")) { setTaskTitle(""); setTaskDue(""); } };
+  const tick = (t) => run(() => crm.tasks.update(t.id, { status: t.status === "completed" ? "pending" : "completed" }), t.status === "completed" ? "Task reopened" : "Task done");
 
   const all = deals ?? [];
   const deal = all.find((d) => d.id === selected);
@@ -28,6 +29,7 @@ export default function DealRoom() {
 
   return (
     <SolutionShell solutionId="opportunities" title="Deal Room" subtitle="Everything about a single deal: timeline, tasks, and audit trail">
+      {editing && deal && <DealDialog deal={deal} onClose={() => setEditing(false)} onDeleted={() => setSelected(null)} />}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Section title="Deals" icon={Search} className="lg:col-span-1" pad={false}>
           {loading && all.length === 0 ? <div className="p-4"><Loading rows={3} /></div> : (
@@ -46,8 +48,9 @@ export default function DealRoom() {
           )}
         </Section>
 
-        <Section title={deal?.name ?? "Deal Detail"} subtitle={selected ? `${deal?.stage} · ${deal?.value} · ${deal?.probability}% probability` : "Select a deal to open the deal room"} icon={GitBranch} className="lg:col-span-2">
-          {!selected ? (
+        <Section title={deal?.name ?? "Deal Detail"} subtitle={deal ? [deal.stage, deal.value, deal.status === "active" && `${deal.probability}% chance`, deal.owner, deal.closeDate && `${deal.status === "active" ? "expected" : "closed"} ${deal.closeDate}`, deal.closeReason].filter(Boolean).join(" · ") : "Select a deal to open the deal room"}
+          actions={deal && <GhostBtn onClick={() => setEditing(true)}><Pencil size={14} /> Edit deal</GhostBtn>} icon={GitBranch} className="lg:col-span-2">
+          {!deal ? (
             <div className="py-12 text-center text-sm text-slate-400">Choose a deal on the left.</div>
           ) : (
             <>
@@ -69,7 +72,7 @@ export default function DealRoom() {
                   {(timeline ?? []).map((t, i) => (
                     <div key={i} className="flex items-start gap-2 text-sm">
                       <span className="h-2 w-2 rounded-full bg-violet-500 mt-1.5 shrink-0" />
-                      <div><p className="text-slate-700 dark:text-slate-200">{t.description}</p><p className="text-[11px] text-slate-400">{fmtDate(t.timestamp)}</p></div>
+                      <div><p className="text-slate-700 dark:text-slate-200">{t.description}</p><p className="text-[11px] text-slate-400">{[fmtDate(t.timestamp), t.author].filter(Boolean).join(" · ")}</p></div>
                     </div>
                   ))}
                   {(!timeline || timeline.length === 0) && <div className="py-6 text-center text-sm text-slate-400">No timeline events.</div>}
@@ -80,13 +83,18 @@ export default function DealRoom() {
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
                     <input value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Add a task…" className="flex-1 text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
-                    <button onClick={() => taskTitle.trim() && addTask({ title: taskTitle })} disabled={adding || !taskTitle.trim()} className="flex items-center gap-1.5 text-sm px-3 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white transition"><Plus size={14} /> Add</button>
+                    <input type="date" aria-label="Due date" value={taskDue} onChange={(e) => setTaskDue(e.target.value)} className="text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white" />
+                    <button onClick={addTask} disabled={adding || !taskTitle.trim()} className="flex items-center gap-1.5 text-sm px-3 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white transition"><Plus size={14} /> Add</button>
                   </div>
                   <div className="divide-y divide-slate-100 dark:divide-slate-800">
                     {(tasks ?? []).map((t) => (
                       <div key={t.id} className="py-2.5 flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="text-sm text-slate-800 dark:text-slate-200 truncate">{t.title}</div>
+                        <button type="button" onClick={() => tick(t)} aria-label={t.status === "completed" ? `Reopen ${t.title}` : `Mark ${t.title} done`}
+                          className={`h-5 w-5 rounded-full border-2 flex items-center justify-center shrink-0 ${t.status === "completed" ? "bg-emerald-500 border-emerald-500" : "border-slate-300 dark:border-slate-600 hover:border-teal-500"}`}>
+                          {t.status === "completed" && <Check size={12} className="text-white" />}
+                        </button>
+                        <div className="min-w-0 flex-1">
+                          <div className={`text-sm truncate ${t.status === "completed" ? "line-through text-slate-400" : "text-slate-800 dark:text-slate-200"}`}>{t.title}</div>
                           <div className="text-xs text-slate-400">{t.assignee ?? "Unassigned"}{t.dueDate && ` · due ${fmtDate(t.dueDate)}`}</div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">

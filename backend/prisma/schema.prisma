@@ -164,6 +164,8 @@ model Tenant {
   marketingAssets          MarketingAsset[]
   marketingAssetVersions   MarketingAssetVersion[]
   sessionHandoffs          SessionHandoff[]
+  passwordResets           PasswordReset[]
+  crmSalesTargets          CrmSalesTarget[]
 
   @@index([deletionScheduledFor])
 }
@@ -367,6 +369,7 @@ model User {
   lastLoginAt       DateTime?
   mfaEnabled        Boolean   @default(false)
   mfaSecret         String? // TOTP secret (base32); set during enrollment
+  mfaRecoveryCodes  String[]  @default([]) // hashes of unused one-time recovery codes
   passwordChangedAt DateTime?
   emailVerifiedAt   DateTime? // set when the address was proven by a code sent to it
   introPending      Boolean   @default(false) // enterprise creator who hasn't entered the workspace yet
@@ -390,6 +393,8 @@ model User {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
+
+  passwordResets PasswordReset[]
 
   // Dashboard back-relations
   crmTasks                CrmTask[]
@@ -501,10 +506,16 @@ model Permission {
 }
 
 model Contact {
-  id    String @id @default(uuid())
-  name  String
-  key   String @unique
-  email String
+  id          String  @id @default(uuid())
+  name        String
+  key         String  @unique
+  email       String
+  phone       String?
+  company     String?
+  jobTitle    String?
+  // Set when this contact is a partner: Reseller | Referral | Technology | Implementation.
+  partnerType String?
+  partnerTier String? // Gold | Silver | Bronze
 
   tenantId String
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -620,25 +631,33 @@ model CrmFollowUp {
 }
 
 model CrmOpportunity {
-  id          String   @id @default(uuid())
-  name        String
-  source      String? // Inbound | Outbound | Referral | Website | Event
-  value       Float    @default(0)
-  stage       String   @default("prospecting") // prospecting | qualification | proposal | negotiation | closed_won | closed_lost
-  probability Int      @default(0)
-  status      String   @default("active") // active | won | lost
-  ownerId     String
+  id                String    @id @default(uuid())
+  name              String
+  source            String? // Inbound | Outbound | Referral | Website | Event
+  value             Float     @default(0)
+  stage             String    @default("prospecting") // prospecting | qualification | proposal | negotiation | closed_won | closed_lost
+  probability       Int       @default(0)
+  status            String    @default("active") // active | won | lost
+  ownerId           String
+  // The finer label a lead shows while it is still being worked:
+  // New | Contacted | Qualified | Demo Booked. Null once it's past that.
+  leadStatus        String?
+  expectedCloseDate DateTime? @db.Date
+  closedAt          DateTime? // when it was won or lost
+  closeReason       String?
+  renewalDate       DateTime? @db.Date // won deals; null = one year after closedAt
   // The CRM contact (account) this deal is with. Accounts list only deals
   // linked here — they used to match deal names against the contact's name.
-  contactId   String?
-  tenantId    String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  contactId         String?
+  tenantId          String
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  owner   User      @relation(fields: [ownerId], references: [id])
-  contact Contact?  @relation(fields: [contactId], references: [id], onDelete: SetNull)
-  tenant  Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  tasks   CrmTask[]
+  owner       User                    @relation(fields: [ownerId], references: [id])
+  contact     Contact?                @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  tenant      Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tasks       CrmTask[]
+  enrollments CrmSequenceEnrollment[]
 
   @@index([tenantId, contactId])
 }
@@ -1247,11 +1266,44 @@ model CrmSequence {
   description String?
   steps       Int      @default(1)
   enrolled    Int      @default(0)
+  stepList    Json     @default("[]") // [{ title, type, day }] — each becomes a task
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  enrollments CrmSequenceEnrollment[]
+
   @@index([tenantId])
+}
+
+// A deal or lead put through a cadence. One row per pair, so nobody is put
+// through the same cadence twice by accident.
+model CrmSequenceEnrollment {
+  id            String   @id @default(uuid())
+  tenantId      String
+  sequenceId    String
+  opportunityId String
+  enrolledById  String?
+  createdAt     DateTime @default(now())
+
+  sequence    CrmSequence    @relation(fields: [sequenceId], references: [id], onDelete: Cascade)
+  opportunity CrmOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([sequenceId, opportunityId])
+  @@index([tenantId])
+}
+
+// Sales targets per calendar quarter. scope is "team" or a user id.
+model CrmSalesTarget {
+  id        String   @id @default(uuid())
+  tenantId  String
+  scope     String
+  amount    Float
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, scope])
 }
 
 model CrmPlaybook {
@@ -1261,6 +1313,7 @@ model CrmPlaybook {
   description String?
   category    String    @default("general")
   steps       Int       @default(1)
+  stepList    Json      @default("[]") // [{ title, type, day }] — each becomes a task
   active      Boolean   @default(true)
   runs        Int       @default(0)
   lastRunAt   DateTime?
@@ -1270,14 +1323,16 @@ model CrmPlaybook {
 }
 
 model CrmResolution {
-  id          String   @id @default(uuid())
-  tenantId    String
-  title       String
-  description String?
-  category    String   @default("Governance")
-  status      String   @default("under_review") // under_review | approved | rejected
-  votes       Int      @default(0)
-  createdAt   DateTime @default(now())
+  id           String   @id @default(uuid())
+  tenantId     String
+  title        String
+  description  String?
+  category     String   @default("Governance")
+  status       String   @default("under_review") // under_review | approved | rejected
+  votes        Int      @default(0) // votes in favour
+  votesAgainst Int      @default(0)
+  createdById  String?
+  createdAt    DateTime @default(now())
 
   ballots CrmResolutionVote[]
 
@@ -1288,6 +1343,7 @@ model CrmResolution {
 model CrmResolutionVote {
   resolutionId String
   userId       String
+  choice       String   @default("for") // for | against
   createdAt    DateTime @default(now())
 
   resolution CrmResolution @relation(fields: [resolutionId], references: [id], onDelete: Cascade)
@@ -1303,6 +1359,9 @@ model NotificationPref {
   sms       Boolean  @default(false)
   inApp     Boolean  @default(true)
   digest    String   @default("daily") // realtime | daily | weekly | off
+  // { [category]: { inApp, email } } — see notifications.prefs.js, the only
+  // reader. The four columns above predate it and are no longer used.
+  choices   Json     @default("{}")
   updatedAt DateTime @updatedAt
 }
 
@@ -3183,6 +3242,25 @@ model SignupVerification {
   termsAcceptedAt DateTime?
   createdAt       DateTime  @default(now())
 
+  @@index([expiresAt])
+}
+
+// A "forgot password" request. Only a hash of the emailed token is stored; it
+// lives 30 minutes and works once. Asking again cancels the earlier ones.
+model PasswordReset {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  userId    String
+  tenantId  String
+  expiresAt DateTime
+  usedAt    DateTime?
+  ip        String?
+  createdAt DateTime  @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
   @@index([expiresAt])
 }
 

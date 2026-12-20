@@ -3,9 +3,36 @@ import PageHeader from "../../components/ui/PageHeader";
 import { Card, CardBody, CardHeader } from "../../components/ui/Card";
 import StatusBadge from "../../components/ui/StatusBadge";
 import { useToast } from "../../components/ui/Toast";
-import { ShieldCheck, Smartphone, Globe, LogOut, Loader2, AlertCircle } from "lucide-react";
+import { ShieldCheck, Smartphone, Globe, LogOut, Loader2, AlertCircle, Copy, Download } from "lucide-react";
 import { useApi, useMutation } from "../../hooks/useApi";
 import { account } from "../../services/api";
+
+/** Shown once, right after they're made. */
+function RecoveryCodes({ codes, onDone }) {
+  const toast = useToast();
+  const text = codes.join("\n");
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([`ExecUI recovery codes\nEach works once, in place of your authenticator code.\n\n${text}\n`], { type: "text/plain" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: "execui-recovery-codes.txt" });
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  const small = "inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800";
+  return (
+    <div className="mt-4 space-y-3 rounded-xl border border-amber-300 p-4 dark:border-amber-700/60">
+      <div>
+        <p className="text-sm font-medium text-slate-900 dark:text-white">Save your recovery codes now</p>
+        <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">If you lose your phone, one of these signs you in instead. Each works once. They won&apos;t be shown again.</p>
+      </div>
+      <ul className="grid grid-cols-2 gap-x-6 gap-y-1 font-mono text-sm text-slate-900 dark:text-slate-100">{codes.map((c) => <li key={c}>{c}</li>)}</ul>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={small} onClick={() => navigator.clipboard.writeText(text).then(() => toast({ message: "Copied", type: "success" }), () => toast({ message: "Couldn't copy. Download them instead.", type: "error" }))}><Copy size={13} /> Copy</button>
+        <button type="button" className={small} onClick={download}><Download size={13} /> Download</button>
+        <button type="button" onClick={onDone} className="ml-auto rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-teal-700">I&apos;ve saved them</button>
+      </div>
+    </div>
+  );
+}
 
 export default function Security() {
   const toast = useToast();
@@ -35,6 +62,8 @@ export default function Security() {
   // from their authenticator app → 2FA becomes active.
   const [enrollment, setEnrollment] = useState(null); // { secret, otpauthUri }
   const [mfaCode, setMfaCode] = useState("");
+  const [codes, setCodes] = useState(null);       // new recovery codes, shown once
+  const [renewing, setRenewing] = useState(false); // asking for a code before making new ones
 
   const { mutate: startEnroll, loading: startingEnroll } = useMutation(
     () => account.security.mfa.enable(),
@@ -47,8 +76,9 @@ export default function Security() {
   const { mutate: verifyEnroll, loading: verifying } = useMutation(
     () => account.security.mfa.verify({ code: mfaCode }),
     {
-      onSuccess: () => {
+      onSuccess: (r) => {
         toast({ message: "Two-factor authentication enabled", type: "success" });
+        setCodes(r?.recoveryCodes ?? null);
         setEnrollment(null); setMfaCode(""); refetchSec();
       },
       onError: (err) => toast({ message: err?.message ?? "Invalid code", type: "error" }),
@@ -63,10 +93,18 @@ export default function Security() {
     }
   );
 
+  const { mutate: renewCodes, loading: renewingCodes } = useMutation(
+    () => account.security.mfa.recoveryCodes(mfaCode),
+    {
+      onSuccess: (r) => { setCodes(r.recoveryCodes); setRenewing(false); setMfaCode(""); refetchSec(); },
+      onError: (err) => toast({ message: err?.message ?? "Couldn't make new codes", type: "error" }),
+    }
+  );
+
   // Turning it off needs a current code too.
   const [turningOff, setTurningOff] = useState(false);
   const togglingMfa = startingEnroll || disablingMfa;
-  const toggleMfa = () => { setMfaCode(""); if (mfaEnabled) setTurningOff((v) => !v); else startEnroll(); };
+  const toggleMfa = () => { setMfaCode(""); setRenewing(false); if (mfaEnabled) setTurningOff((v) => !v); else startEnroll(); };
 
   const { mutate: revokeSession } = useMutation(
     (id) => account.security.sessions.revoke(id),
@@ -143,22 +181,46 @@ export default function Security() {
             </div>
           </div>
 
+          {codes && <RecoveryCodes codes={codes} onDone={() => setCodes(null)} />}
+
+          {mfaEnabled && !codes && !turningOff && (
+            <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium text-slate-900 dark:text-white">Recovery codes</p>
+                  <p className={`mt-0.5 text-xs ${(security?.mfa?.recoveryCodesLeft ?? 0) < 3 ? "text-amber-700 dark:text-amber-400" : "text-slate-500"}`}>
+                    {security?.mfa?.recoveryCodesLeft ? `${security.mfa.recoveryCodesLeft} left. Each signs you in once without your phone.` : "You have none. Without them, losing your phone means asking an administrator to let you in."}
+                  </p>
+                </div>
+                {!renewing && <button type="button" onClick={() => { setMfaCode(""); setRenewing(true); }} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">Make new codes</button>}
+              </div>
+              {renewing && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <input aria-label="Current authenticator code" value={mfaCode} onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6-digit code" inputMode="numeric" autoComplete="one-time-code"
+                    className="w-36 px-3 py-2 text-sm font-mono tracking-widest border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <button type="button" onClick={() => renewCodes().catch(() => {})} disabled={renewingCodes || mfaCode.length !== 6} className="rounded-lg bg-teal-600 px-4 py-2 text-sm text-white hover:bg-teal-700 disabled:opacity-60">Replace my codes</button>
+                  <button type="button" onClick={() => setRenewing(false)} className="text-sm text-slate-500 hover:underline">Cancel</button>
+                  <p className="w-full text-xs text-slate-500">Your old codes stop working.</p>
+                </div>
+              )}
+            </div>
+          )}
+
           {turningOff && mfaEnabled && (
             <div className="mt-4 space-y-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
-              <label htmlFor="mfa-off-code" className="block text-sm font-medium text-slate-900 dark:text-white">Enter the current code from your authenticator app to turn this off</label>
+              <label htmlFor="mfa-off-code" className="block text-sm font-medium text-slate-900 dark:text-white">Enter the code from your authenticator app, or a recovery code, to turn this off</label>
               <div className="flex items-center gap-2">
                 <input
                   id="mfa-off-code"
                   value={mfaCode}
-                  onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  placeholder="6-digit code"
-                  inputMode="numeric"
+                  onChange={(e) => setMfaCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 14))}
+                  placeholder="Code"
                   autoComplete="one-time-code"
                   className="w-36 px-3 py-2 text-sm font-mono tracking-widest border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
                 <button
                   onClick={() => disableMfa()}
-                  disabled={disablingMfa || mfaCode.length !== 6}
+                  disabled={disablingMfa || ![6, 12].includes(mfaCode.replace(/-/g, "").length)}
                   className="rounded-lg bg-red-600 px-4 py-2 text-sm text-white transition hover:bg-red-700 disabled:opacity-60"
                 >
                   Turn off
@@ -207,11 +269,9 @@ export default function Security() {
             <div className="flex items-center justify-between mt-4 pt-4 border-t border-slate-200 dark:border-slate-800">
               <div>
                 <p className="text-sm font-medium text-slate-900 dark:text-white">SSO / SAML</p>
-                <p className="text-xs text-slate-500 mt-0.5">Enterprise single sign-on</p>
+                <p className="text-xs text-slate-500 mt-0.5">Set by your administrator for the whole organization</p>
               </div>
-              <div className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${security.sso?.enabled ? "bg-indigo-600" : "bg-slate-300 dark:bg-slate-600"}`}>
-                <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${security.sso?.enabled ? "translate-x-6" : "translate-x-1"}`} />
-              </div>
+              <StatusBadge label={security.ssoRequired ? "Required" : security.sso?.enabled ? "Available" : "Not set up"} variant={security.sso?.enabled ? "success" : "neutral"} dot />
             </div>
           )}
         </CardBody>

@@ -1,4 +1,6 @@
 import * as svc from "./crm.service.js";
+import * as plays from "./crm.plays.service.js";
+import * as targets from "./crm.targets.service.js";
 import * as dash from "./crm.dashboard.service.js";
 import { capture } from "../../lib/analytics.js";
 import { sendError } from "../../lib/errors.js";
@@ -61,6 +63,7 @@ export const listDeals       = handle((req) => svc.listDeals(tid(req), req.query
 export const getDeal         = handle((req) => svc.getDeal(tid(req), req.params.id));
 export const createDeal      = captureAction("deal_created", (req) => svc.createDeal(tid(req), { ...req.body, ownerId: req.body.ownerId ?? req.user.userId }, uid(req)));
 export const updateDeal      = handle((req) => svc.updateDeal(tid(req), req.params.id, req.body, uid(req)));
+export const deleteDeal      = handle((req) => svc.deleteDeal(tid(req), req.params.id, uid(req)));
 export const getDealTimeline = handle((req) => svc.getDealTimeline(tid(req), req.params.id));
 export const getDealTasks    = handle((req) => svc.getDealTasks(tid(req), req.params.id));
 export const createDealTask  = handle((req) => svc.createDealTask(tid(req), req.params.id, req.body, uid(req)));
@@ -72,23 +75,31 @@ export const listLeads       = handle((req) => svc.listLeads(tid(req), req.query
 export const getLead         = handle((req) => svc.getLead(tid(req), req.params.id));
 export const createLead      = handle((req) => svc.createLead(tid(req), { ...req.body, ownerId: req.body.ownerId ?? req.user.userId }));
 export const convertLead     = captureAction("lead_converted", (req) => svc.convertLead(tid(req), req.params.id, uid(req)));
-export const updateLead      = handle((req) => svc.updateLead(tid(req), req.params.id, req.body));
+export const updateLead      = handle((req) => svc.updateLead(tid(req), req.params.id, req.body, uid(req)));
+export const getScoringRules = handle(() => svc.getScoringRules());
 export const getLeadActivity = handle((req) => svc.getLeadActivity(tid(req), req.query));
 
 // Tasks
 export const listTasks       = handle((req) => svc.listTasks(tid(req), req.query));
 export const createTask      = handle((req) => svc.createTask(tid(req), req.body, uid(req)));
-export const updateTask      = handle((req) => svc.updateTask(tid(req), req.params.id, req.body));
+export const updateTask      = handle((req) => svc.updateTask(tid(req), req.params.id, req.body, uid(req)));
+export const deleteTask      = handle((req) => svc.deleteTask(tid(req), req.params.id));
 export const completeTask    = captureAction("task_completed", (req) => svc.completeTask(tid(req), req.params.id));
 
 // Sequences
-export const listSequences   = handle((req) => svc.listSequences(tid(req)));
-export const createSequence  = handle((req) => svc.createSequence(tid(req), req.body));
+export const listSequences   = handle((req) => plays.listSequences(tid(req)));
+export const createSequence  = handle((req) => plays.createSequence(tid(req), req.body));
+export const updateSequence  = handle((req) => plays.updateSequence(tid(req), req.params.id, req.body));
+export const deleteSequence  = handle((req) => plays.deleteSequence(tid(req), req.params.id));
+export const enrollSequence  = captureAction("cadence_enrolled", (req) => plays.enroll(tid(req), uid(req), req.params.id, req.body?.opportunityId));
 
 // Forecast
 export const getForecastSummary    = handle((req) => shared("crm.getForecastSummary", tid(req), null, () => svc.getForecastSummary(tid(req))));
 export const getForecastByRep      = handle((req) => shared("crm.getForecastByRep", tid(req), null, () => svc.getForecastByRep(tid(req))));
 export const getForecastCategories = handle((req) => shared("crm.getForecastCategories", tid(req), null, () => svc.getForecastCategories(tid(req))));
+
+export const getSalesTargets = handle((req) => targets.targets(tid(req)));
+export const setSalesTargets = handle((req) => targets.setTargets(tid(req), uid(req), req.body));
 
 // Pipeline
 export const getPipelineSummary = handle((req) => svc.getPipelineSummary(tid(req), req.query));
@@ -107,8 +118,10 @@ export const getAccountTimeline = handle((req) => svc.getAccountTimeline(tid(req
 export const addAccountNote     = handle((req) => svc.addAccountNote(tid(req), req.params.id, req.body, uid(req)));
 
 // Resolutions
-export const listResolutions = handle((req) => svc.listResolutions(tid(req)));
-export const voteResolution  = handle((req) => svc.voteResolution(tid(req), req.params.id, uid(req)));
+export const listResolutions = handle((req) => svc.listResolutions(tid(req), uid(req)));
+export const voteResolution  = handle((req) => svc.voteResolution(tid(req), req.params.id, uid(req), req.body?.vote));
+export const createResolution = handle((req) => svc.createResolution(tid(req), req.body, uid(req)));
+export const deleteResolution = handle((req) => svc.deleteResolution(tid(req), req.params.id, req.user));
 
 // CRM Analytics
 export const getCrmAnalyticsSummary  = handle((req) => shared("crm.getCrmAnalyticsSummary", tid(req), null, () => svc.getCrmAnalyticsSummary(tid(req))));
@@ -138,10 +151,12 @@ export const lockCase    = handle((req) => svc.lockCase(tid(req), req.params.id,
 export const unlockCase  = handle((req) => svc.unlockCase(tid(req), req.params.id, actor(req)));
 
 // Playbooks
-export const listPlaybooks   = handle((req) => svc.listPlaybooks(tid(req)));
-export const getPlaybook     = handle((req) => svc.getPlaybook(tid(req), req.params.id));
-export const runPlaybook     = handle((req) => svc.runPlaybook(tid(req), req.params.id));
-export const createPlaybook  = handle((req) => svc.createPlaybook(tid(req), req.body));
+export const listPlaybooks   = handle((req) => plays.listPlaybooks(tid(req)));
+export const getPlaybook     = handle((req) => plays.getPlaybook(tid(req), req.params.id));
+export const runPlaybook     = handle((req) => plays.runPlaybook(tid(req), uid(req), req.params.id, req.body?.opportunityId));
+export const createPlaybook  = handle((req) => plays.createPlaybook(tid(req), req.body));
+export const updatePlaybook  = handle((req) => plays.updatePlaybook(tid(req), req.params.id, req.body));
+export const deletePlaybook  = handle((req) => plays.deletePlaybook(tid(req), req.params.id));
 
 // Partners
 export const listPartners = handle((req) => svc.listPartners(tid(req)));
@@ -150,6 +165,7 @@ export const getPartner   = handle((req) => svc.getPartner(tid(req), req.params.
 // Meetings
 export const listMeetings  = handle((req) => svc.listMeetings(tid(req), req.query));
 export const createMeeting = handle((req) => svc.createMeeting(tid(req), req.body, uid(req)));
+export const updateMeeting = handle((req) => svc.updateMeeting(tid(req), req.params.id, req.body));
 
 // Reps
 export const listReps       = handle((req) => svc.listReps(tid(req), req.query));
@@ -169,4 +185,3 @@ export const getDatabaseAudit   = handle((req) => svc.getDatabaseAudit(tid(req),
 
 // Teams
 export const listTeams  = handle((req) => svc.listTeams(tid(req)));
-export const createTeam = handle((req) => svc.createTeam(tid(req), req.body));

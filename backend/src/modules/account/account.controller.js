@@ -7,6 +7,10 @@ import * as storage from "../../lib/storage.js";
 import { generateSecret, verifyTotp, otpauthUri } from "../../lib/totp.js";
 import { openText, sealText } from "../../lib/secrets.js";
 import { sendError } from "../../lib/errors.js";
+import { issueRecoveryCodes, checkSecondFactor } from "../auth/recovery.service.js";
+import { isSsoEnforced } from "../sso/sso.service.js";
+import * as notifyPrefs from "../notifications/notifications.prefs.js";
+import { toCsv } from "../../lib/csv.js";
 
 const tid = (req) => req.user.tenantId;
 const uid = (req) => req.user.userId;
@@ -127,11 +131,12 @@ const audit = (req, action, detail) =>
 export const getSecurity = async (req, res) => {
   try {
     const [user, activeSessions] = await Promise.all([
-      prisma.user.findUnique({ where: { id: uid(req) }, select: { mfaEnabled: true, passwordChangedAt: true } }),
+      prisma.user.findUnique({ where: { id: uid(req) }, select: { mfaEnabled: true, mfaRecoveryCodes: true, passwordChangedAt: true } }),
       prisma.userSession.count({ where: { userId: uid(req), isActive: true } }),
     ]);
     res.json({
-      mfa: { enabled: user?.mfaEnabled ?? false },
+      mfa: { enabled: user?.mfaEnabled ?? false, recoveryCodesLeft: user?.mfaRecoveryCodes?.length ?? 0 },
+      ssoRequired: await isSsoEnforced(tid(req)),
       mfaEnabled: user?.mfaEnabled ?? false,
       lastPasswordChange: user?.passwordChangedAt ?? null,
       activeSessions,
@@ -191,8 +196,25 @@ export const verifyMfa = async (req, res) => {
       return res.status(400).json({ message: "Invalid code — check your authenticator app" });
     }
     await prisma.user.update({ where: { id: uid(req) }, data: { mfaEnabled: true } });
+    const recoveryCodes = await issueRecoveryCodes(uid(req));
     await audit(req, "mfa_enabled", "Two-factor authentication enabled");
-    res.json({ verified: true, enabled: true });
+    res.json({ verified: true, enabled: true, recoveryCodes });
+  } catch (err) {
+    sendError(res, err);
+  }
+};
+
+// New recovery codes replace the old ones. Needs a current authenticator code.
+export const newRecoveryCodes = async (req, res) => {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: uid(req) }, select: { mfaEnabled: true, mfaSecret: true } });
+    if (!user?.mfaEnabled) return res.status(400).json({ message: "Turn on two-factor authentication first" });
+    if (!verifyTotp(openText(user.mfaSecret), req.body?.code)) {
+      return res.status(400).json({ message: "Enter the current code from your authenticator app" });
+    }
+    const recoveryCodes = await issueRecoveryCodes(uid(req));
+    await audit(req, "mfa_recovery_codes_issued", "New recovery codes issued; earlier ones stopped working");
+    res.json({ recoveryCodes });
   } catch (err) {
     sendError(res, err);
   }
@@ -201,11 +223,11 @@ export const verifyMfa = async (req, res) => {
 // Needs a current code, so an unlocked computer isn't enough to remove it.
 export const disableMfa = async (req, res) => {
   try {
-    const user = await prisma.user.findUnique({ where: { id: uid(req) }, select: { mfaEnabled: true, mfaSecret: true } });
-    if (user?.mfaEnabled && !verifyTotp(openText(user.mfaSecret), req.body?.code)) {
-      return res.status(400).json({ message: "Enter the current code from your authenticator app to turn this off" });
+    const user = await prisma.user.findUnique({ where: { id: uid(req) }, select: { id: true, tenantId: true, mfaEnabled: true, mfaSecret: true, mfaRecoveryCodes: true } });
+    if (user?.mfaEnabled && !(await checkSecondFactor(user, req.body?.code)).ok) {
+      return res.status(400).json({ message: "Enter the current code from your authenticator app, or a recovery code, to turn this off" });
     }
-    await prisma.user.update({ where: { id: uid(req) }, data: { mfaEnabled: false, mfaSecret: null } });
+    await prisma.user.update({ where: { id: uid(req) }, data: { mfaEnabled: false, mfaSecret: null, mfaRecoveryCodes: [] } });
     await audit(req, "mfa_disabled", "Two-factor authentication disabled");
     res.json({ disabled: true });
   } catch (err) {
@@ -258,41 +280,15 @@ export const revokeSession = async (req, res) => {
 };
 
 // ── Notifications ─────────────────────────────────────────────────────────
-// Preferences are persisted per user (defaults apply until first save).
-export const getNotificationPreferences = async (req, res) => {
-  try {
-    const pref = await prisma.notificationPref.findUnique({ where: { userId: uid(req) } });
-    res.json(pref ?? { email: true, sms: false, inApp: true, digest: "daily" });
-  } catch (err) {
-    sendError(res, err);
-  }
-};
-
-export const updateNotificationPreferences = async (req, res) => {
-  try {
-    const { email, sms, inApp, digest } = req.body ?? {};
-    const data = {
-      ...(typeof email === "boolean" ? { email } : {}),
-      ...(typeof sms === "boolean" ? { sms } : {}),
-      ...(typeof inApp === "boolean" ? { inApp } : {}),
-      ...(["realtime", "daily", "weekly", "off"].includes(digest) ? { digest } : {}),
-    };
-    const pref = await prisma.notificationPref.upsert({
-      where: { userId: uid(req) },
-      create: { userId: uid(req), tenantId: tid(req), ...data },
-      update: data,
-    });
-    res.json({ ...pref, updated: true });
-  } catch (err) {
-    sendError(res, err);
-  }
-};
+// Per category: in the app, and by email (notifications.prefs.js).
+export const getNotificationPreferences = handle((req) => notifyPrefs.getPrefs(tid(req), uid(req)));
+export const updateNotificationPreferences = handle((req) => notifyPrefs.savePrefs(tid(req), uid(req), req.body));
 
 // ── Team ──────────────────────────────────────────────────────────────────
 export const listTeamMembers = async (req, res) => {
   try {
     const users = await prisma.user.findMany({
-      where: { tenantId: tid(req) },
+      where: { tenantId: tid(req), status: { not: "removed" } },
       include: { role: true },
     });
     res.json(
@@ -359,18 +355,18 @@ export const billingWebhook = async (req, res) => {
 };
 
 // ── Audit logs ────────────────────────────────────────────────────────────
-export const listAuditLogs = handle(async (req) => {
-  const { limit = 200, userId: filterUserId, action: filterAction } = req.query;
+async function auditRows(req, max) {
+  const { limit, userId: filterUserId, action: filterAction } = req.query;
   const where = {
     tenantId: tid(req),
-    ...(filterUserId ? { userId: filterUserId } : {}),
-    ...(filterAction ? { action: filterAction } : {}),
+    ...(filterUserId ? { userId: String(filterUserId) } : {}),
+    ...(filterAction ? { action: String(filterAction) } : {}),
   };
   const logs = await prisma.auditLog.findMany({
     where,
     include: { user: { select: { firstName: true, lastName: true, email: true } } },
     orderBy: { createdAt: "desc" },
-    take: Number(limit),
+    take: Math.min(Math.max(Number(limit) || 200, 1), max),
   });
   return logs.map((l) => ({
     id: l.id,
@@ -384,4 +380,18 @@ export const listAuditLogs = handle(async (req) => {
     ip: l.ipAddress ?? "—",
     result: l.action?.startsWith("fail") || l.action?.includes("error") ? "failed" : "success",
   }));
-});
+}
+export const listAuditLogs = handle((req) => auditRows(req, 1000));
+
+// The same log as a spreadsheet, up to the latest 10,000 entries.
+export const exportAuditLogs = async (req, res) => {
+  try {
+    const rows = await auditRows({ ...req, user: req.user, query: { ...req.query, limit: 10_000 } }, 10_000);
+    const csv = toCsv(["Time (UTC)", "User", "Email", "Action", "Resource", "Detail", "IP address", "Result"],
+      rows.map((r) => [new Date(r.time).toISOString(), r.user, r.userEmail, r.action, r.resource, r.detail, r.ip, r.result]));
+    await audit(req, "audit_log_exported", `${rows.length} entries`);
+    res.set({ "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="audit-log-${new Date().toISOString().slice(0, 10)}.csv"` }).send(csv);
+  } catch (err) {
+    sendError(res, err);
+  }
+};

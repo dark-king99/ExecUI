@@ -1,7 +1,8 @@
 import { capture } from "../../lib/analytics.js";
 import { ValidationError, NotFoundError, sendError } from "../../lib/errors.js";
 import prisma from "../../config/database.js";
-import { inviteMember } from "./users.service.js";
+import { inviteMember, removeMember } from "./users.service.js";
+import { adminResetMfa, adminSendAccess } from "../auth/recovery.service.js";
 
 const handle = (fn) => async (req, res) => {
   try { res.json(await fn(req)); }
@@ -23,6 +24,7 @@ const userShape = (u) => ({
   jobTitle:    u.jobTitle,
   phone:       u.phone,
   isActive:    u.isActive,
+  mfaEnabled:  u.mfaEnabled,
   lastLoginAt: u.lastLoginAt,
   createdAt:   u.createdAt,
   updatedAt:   u.updatedAt,
@@ -33,7 +35,7 @@ const userShape = (u) => ({
 // ── List users ────────────────────────────────────────────────────────────────
 export const listUsers = handle(async (req) => {
   const users = await prisma.user.findMany({
-    where: { tenantId: tid(req) },
+    where: { tenantId: tid(req), status: { not: "removed" } },
     include: { role: true },
     orderBy: { createdAt: "desc" },
   });
@@ -112,16 +114,11 @@ export const toggleUserStatus = handle(async (req) => {
 });
 
 // ── Delete user ───────────────────────────────────────────────────────────────
-export const deleteUser = handle(async (req) => {
-  if (req.params.id === req.user.userId) throw new ValidationError("Cannot delete your own account");
-  const user = await prisma.user.findFirst({ where: { id: req.params.id, tenantId: tid(req) } });
-  if (!user) throw new NotFoundError("User not found");
-  await prisma.user.delete({ where: { id: req.params.id } });
-  await prisma.auditLog.create({
-    data: { userId: req.user.userId, tenantId: tid(req), action: "delete_user", resource: "user", resourceId: req.params.id, detail: `Deleted user ${user.email}` },
-  });
-  return { success: true };
-});
+export const deleteUser = handle((req) => removeMember(tid(req), req.user.userId, req.params.id));
+
+// ── Help someone back in ──────────────────────────────────────────────────────
+export const resetUserMfa = handle((req) => adminResetMfa(tid(req), req.user.userId, req.params.id));
+export const sendUserAccess = handle((req) => adminSendAccess(tid(req), req.user.userId, req.params.id));
 
 // ── Sessions ──────────────────────────────────────────────────────────────────
 export const listSessions = handle(async (req) => {

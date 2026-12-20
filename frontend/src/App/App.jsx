@@ -1,5 +1,5 @@
 import { useState, useEffect, Suspense, lazy } from "react";
-import { setToken, clearToken } from "../services/api";
+import { auth, setToken, clearToken } from "../services/api";
 import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { UserProvider } from "../context/UserContext";
 import Login from "../auth/Login";
@@ -17,6 +17,7 @@ import CommandPalette from "../components/CommandPalette";
 import Breadcrumbs from "../components/Breadcrumbs";
 import Dashboard from "../apps/services/Dashboard";
 import { isAdminRole } from "../lib/access";
+import { resetToken } from "../lib/resetToken";
 import { domainArea, SITE_PATHS, CHECKOUT_PATHS, appUrl, siteUrl, loginPathFor, afterLoginPath } from "../lib/domains";
 import HandoffLanding from "../auth/HandoffLanding";
 import { canSee } from "../lib/visibility";
@@ -169,7 +170,11 @@ function AppLayout({ user, setUser, roleToUse, effectiveRole, setEffectiveRole }
             roleToUse={roleToUse}
             effectiveRole={effectiveRole}
             setEffectiveRole={setEffectiveRole}
-            onLogout={() => setUser(null)}
+            onLogout={() => {
+              // End the session on the server too. Leave at once either way.
+              auth.logout().catch(() => {});
+              setUser(null);
+            }}
           />
         )}
 
@@ -287,8 +292,6 @@ function AppLayout({ user, setUser, roleToUse, effectiveRole, setEffectiveRole }
                 <Route path="/services/operation"  element={guard("services", <OperationsSystem />, "operation")} />
                 <Route path="/services/strategic"  element={guard("services", <StrategicPlanning />, "strategic")} />
                 <Route path="/services/team"       element={guard("services", <TeamProjectCoordination />, "team")} />
-
-                <Route path="/botwidget" element={<Navigate to="/botwidget/botmessage" replace />} />
 
                 {/* 404 */}
                 <Route path="*" element={<NotFound />} />
@@ -460,6 +463,9 @@ export default function App() {
       </PageSuspense>
     );
   }
+
+  // An emailed reset link works whoever is signed in on this browser.
+  if (here?.pathname === "/login" && resetToken()) return <Login onLogin={setUser} />;
 
   // Logged out: the Home page comes first. "Get started" leads to /signup
   // (create an enterprise); everything else asks the visitor to sign in.

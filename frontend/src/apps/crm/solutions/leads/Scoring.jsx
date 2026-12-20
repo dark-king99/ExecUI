@@ -7,17 +7,10 @@ import { SolutionShell, MetricGrid, Section, BarList, Loading, fmtNum } from "..
 const grade = (s) => (s >= 85 ? "A" : s >= 70 ? "B" : s >= 55 ? "C" : "D");
 const GRADE_COLOR = { A: "text-emerald-600 bg-emerald-50 dark:bg-emerald-900/30", B: "text-sky-600 bg-sky-50 dark:bg-sky-900/30", C: "text-amber-600 bg-amber-50 dark:bg-amber-900/30", D: "text-slate-500 bg-slate-100 dark:bg-slate-800" };
 
-const RULES = [
-  { rule: "Stage advanced to Qualified", points: "+25" },
-  { rule: "Demo booked", points: "+20" },
-  { rule: "Engaged 3+ times", points: "+15" },
-  { rule: "Enterprise company size", points: "+15" },
-  { rule: "Stale for 14+ days", points: "−10" },
-];
-
 export default function Scoring() {
   const { data: leads, loading } = useApi(() => crm.leads.list(), [], { pollingInterval: 60000 });
-  const all = leads ?? [];
+  const { data: rules } = useApi(() => crm.leads.scoring(), []);
+  const all = useMemo(() => leads ?? [], [leads]);
 
   const ranked = useMemo(() => [...all].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)), [all]);
   const dist = ["A", "B", "C", "D"].map((g) => ({ label: `Grade ${g}`, value: all.filter((l) => grade(l.score ?? 0) === g).length }));
@@ -28,11 +21,11 @@ export default function Scoring() {
     { label: "Scored Leads", value: fmtNum(all.length), icon: Target, color: "amber" },
     { label: "Sales-Ready (A)", value: fmtNum(hot), icon: Flame, color: "emerald" },
     { label: "Average Score", value: avg || "—", icon: TrendingUp, color: "violet" },
-    { label: "Scoring Rules", value: RULES.length, icon: Filter, color: "sky" },
+    { label: "Scoring Rules", value: rules?.length ?? "—", icon: Filter, color: "sky" },
   ];
 
   return (
-    <SolutionShell solutionId="leads" title="Lead Scoring" subtitle="Prioritize follow-up with behavioral and firmographic scoring">
+    <SolutionShell solutionId="leads" title="Lead Scoring" subtitle="Every lead is scored from what is recorded about it. Nothing is typed in.">
       <MetricGrid items={metrics} cols={4} loading={loading && all.length === 0} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -42,10 +35,10 @@ export default function Scoring() {
 
         <Section title="Scoring Rules" subtitle="How points are assigned" icon={Filter}>
           <div className="space-y-2">
-            {RULES.map((r) => (
-              <div key={r.rule} className="flex items-center justify-between text-sm py-1.5 border-b border-slate-50 dark:border-slate-800 last:border-0">
-                <span className="text-slate-600 dark:text-slate-300">{r.rule}</span>
-                <span className={`font-semibold ${r.points.startsWith("−") ? "text-red-500" : "text-emerald-600"}`}>{r.points}</span>
+            {!rules ? <Loading rows={3} /> : rules.map((r) => (
+              <div key={r.id} className="flex items-center justify-between gap-3 text-sm py-1.5 border-b border-slate-50 dark:border-slate-800 last:border-0">
+                <span className="text-slate-600 dark:text-slate-300">{r.label}</span>
+                <span className={`font-semibold tabular-nums ${r.points < 0 ? "text-red-500" : "text-emerald-600"}`}>{r.points < 0 ? "−" : "+"}{Math.abs(r.points)}</span>
               </div>
             ))}
           </div>
@@ -61,7 +54,7 @@ export default function Scoring() {
                     <span className={`h-7 w-7 rounded-lg flex items-center justify-center text-xs font-bold ${GRADE_COLOR[g]}`}>{g}</span>
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-medium text-slate-900 dark:text-white truncate">{l.name}</div>
-                      <div className="text-xs text-slate-400 truncate">{l.stage} · {l.value}</div>
+                      <div className="text-xs text-slate-400 truncate" title={l.scoreReasons?.join(", ")}>{l.scoreReasons?.join(", ") || `${l.stage} · ${l.value}`}</div>
                     </div>
                     <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">{l.score}</span>
                   </div>

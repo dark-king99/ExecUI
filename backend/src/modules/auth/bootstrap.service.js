@@ -13,7 +13,7 @@ const genEmployeeId = () => Array.from({ length: 7 }, () => EMP_ALPHABET[crypto.
 function randomSuffix(len = 4) {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no ambiguous 0/O/1/I
   let out = "";
-  for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  for (let i = 0; i < len; i++) out += chars[crypto.randomInt(chars.length)];
   return out;
 }
 

@@ -1,7 +1,7 @@
 import prisma from "../../config/database.js";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
-import { ValidationError, NotFoundError, ConflictError } from "../../lib/errors.js";
+import { ValidationError, NotFoundError, ConflictError, isForeignKeyError } from "../../lib/errors.js";
 import { runUnscoped } from "../../lib/tenantContext.js";
 import { sendEmail } from "../../lib/email.js";
 import { brandingFor, senderFor } from "../settings/settings.service.js";
@@ -146,4 +146,37 @@ export async function changeMemberRole(tenantId, actorId, userId, roleId) {
     data: { userId: actorId, tenantId, action: "update_user", resource: "user", resourceId: member.id, detail: `Role ${member.role?.name ?? "none"} → ${role.name}` },
   });
   return user;
+}
+
+// ── Remove a member ───────────────────────────────────────────────────────────
+/**
+ * Someone who never did anything is deleted outright. Everyone else appears in
+ * the audit log, on deals and in payroll, which the database won't let us orphan:
+ * their access, credentials and contact details go, and their name stays on the
+ * work they did. Either way the email address can be used again.
+ */
+export async function removeMember(tenantId, actorId, id) {
+  if (id === actorId) throw new ValidationError("Cannot delete your own account");
+  const user = await prisma.user.findFirst({ where: { id, tenantId, status: { not: "removed" } } });
+  if (!user) throw new NotFoundError("User not found");
+  let deleted = true;
+  try {
+    await prisma.user.delete({ where: { id } });
+  } catch (err) {
+    if (!isForeignKeyError(err)) throw err;
+    deleted = false;
+    await prisma.userSession.updateMany({ where: { userId: id, isActive: true }, data: { isActive: false, endedAt: new Date() } });
+    await prisma.user.update({
+      where: { id },
+      data: {
+        isActive: false, status: "removed", email: `removed-${id}@removed.invalid`, employeeId: null,
+        passwordHash: null, mfaEnabled: false, mfaSecret: null, mfaRecoveryCodes: [],
+        phone: null, avatarUrl: null, externalId: null, ssoSubject: null, updatedAt: new Date(),
+      },
+    });
+  }
+  await prisma.auditLog.create({
+    data: { userId: actorId, tenantId, action: "delete_user", resource: "user", resourceId: id, detail: `Removed ${user.email}${deleted ? "" : " (their past work keeps their name)"}` },
+  });
+  return { success: true, deleted };
 }

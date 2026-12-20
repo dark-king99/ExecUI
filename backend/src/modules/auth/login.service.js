@@ -1,16 +1,12 @@
 import prisma from "../../config/database.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { verifyTotp } from "../../lib/totp.js";
-import { openText } from "../../lib/secrets.js";
+import { checkSecondFactor, userByEmail } from "./recovery.service.js";
 import { isStaff } from "../../lib/staff.js";
 import { isSsoEnforced } from "../sso/sso.service.js";
 
 export async function loginUser({ email, password, employeeId, mfaCode }, meta = {}) {
-  const user = await prisma.user.findUnique({
-    where: { email },
-    include: { tenant: true, role: true },
-  });
+  const user = await userByEmail(email);
 
   // Generic message so we never reveal which credential was wrong.
   const invalid = () => new Error("Invalid credentials");
@@ -35,7 +31,7 @@ export async function loginUser({ email, password, employeeId, mfaCode }, meta =
   }
 
   // Every account signs in with email + password + employee ID code.
-  if (!employeeId || (user.employeeId ?? "").trim() !== String(employeeId).trim()) {
+  if (!employeeId || (user.employeeId ?? "").trim().toLowerCase() !== String(employeeId).trim().toLowerCase()) {
     throw invalid();
   }
 
@@ -45,9 +41,7 @@ export async function loginUser({ email, password, employeeId, mfaCode }, meta =
   // Two-factor: after the password checks out, require a TOTP code.
   if (user.mfaEnabled) {
     if (!mfaCode) return { mfaRequired: true };
-    if (!verifyTotp(openText(user.mfaSecret), mfaCode)) {
-      throw new Error("Invalid two-factor code");
-    }
+    if (!(await checkSecondFactor(user, mfaCode)).ok) throw new Error("Invalid two-factor code");
   }
 
   // Create the session first so its id can ride inside the JWT — this lets the

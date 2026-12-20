@@ -138,7 +138,7 @@ async function request(path, options = {}) {
     // Prefer the API's own message; otherwise a clean status-based message
     // (never surface a raw HTML body).
     const message = (isJson && (json?.message ?? json?.error)) || friendlyError(response.status);
-    throw new Error(message);
+    throw Object.assign(new Error(message), { status: response.status });
   }
 
   // 2xx but not JSON usually means the request didn't reach the API at all
@@ -277,6 +277,10 @@ export const auth = {
   claimIntro:     ()            => post('/auth/intro/claim', {}),
   employeeSignup: (data)        => post('/auth/employee-signup', data),   // employee joins existing enterprise
   logout:         ()            => post('/auth/logout'),
+  // Emails a reset link and the employee ID. The answer is the same whether or
+  // not the address has an account.
+  forgotPassword: (email)       => post('/auth/forgot-password', { email }),
+  resetPassword:  (token, password) => post('/auth/reset-password', { token, password }),
   me:             ()            => get('/auth/me'),
   refresh:        ()            => post('/auth/refresh'),
 };
@@ -330,6 +334,8 @@ export const enterprise = {
     update:       (id, data)   => put(`/users/admin/users/${id}`, data),
     delete:       (id)         => del(`/users/admin/users/${id}`),
     toggleStatus: (id)         => post(`/users/admin/users/${id}/toggle-status`),
+    resetMfa:     (id)         => post(`/users/admin/users/${id}/reset-mfa`),
+    sendAccess:   (id)         => post(`/users/admin/users/${id}/send-access`),
   },
   roles: {
     list: () => get('/users/admin/roles'),
@@ -350,6 +356,7 @@ export const crm = {
     get:            (id)     => get(`/crm/deals/${id}`),
     create:         (data)   => post('/crm/deals', data),
     update:         (id, d)  => put(`/crm/deals/${id}`, d),
+    delete:         (id)     => del(`/crm/deals/${id}`),
     timeline:       (id)     => get(`/crm/deals/${id}/timeline`),
     tasks:          (id)     => get(`/crm/deals/${id}/tasks`),
     createTask:     (id, d)  => post(`/crm/deals/${id}/tasks`, d),
@@ -363,21 +370,28 @@ export const crm = {
     update:   (id, d)  => put(`/crm/leads/${id}`, d),
     convert:  (id)     => post(`/crm/leads/${id}/convert`, {}),
     activity: (params) => get('/crm/leads/activity', params),
+    scoring:  ()       => get('/crm/leads/scoring'),
   },
   tasks: {
     list:   (params) => get('/crm/tasks', params),
     create: (data)   => post('/crm/tasks', data),
     update: (id, d)  => put(`/crm/tasks/${id}`, d),
     complete:(id)    => post(`/crm/tasks/${id}/complete`),
+    delete: (id)     => del(`/crm/tasks/${id}`),
   },
   sequences: {
     list:   ()     => get('/crm/sequences'),
     create: (data) => post('/crm/sequences', data),
+    update: (id, d) => put(`/crm/sequences/${id}`, d),
+    delete: (id)   => del(`/crm/sequences/${id}`),
+    enroll: (id, opportunityId) => post(`/crm/sequences/${id}/enroll`, { opportunityId }),
   },
   forecast: {
     summary:    () => get('/crm/forecast/summary'),
     byRep:      () => get('/crm/forecast/by-rep'),
     categories: () => get('/crm/forecast/categories'),
+    targets:    () => get('/crm/forecast/targets'),
+    setTargets: (data) => put('/crm/forecast/targets', data),
   },
   pipeline: {
     summary: (params) => get('/crm/pipeline/summary', params),
@@ -397,7 +411,9 @@ export const crm = {
   },
   resolutions: {
     list: ()           => get('/crm/resolutions'),
-    vote: (id, type)   => post(`/crm/resolutions/${id}/vote`, { type }),
+    vote: (id, vote)   => post(`/crm/resolutions/${id}/vote`, { vote }),
+    create: (data)     => post('/crm/resolutions', data),
+    delete: (id)       => del(`/crm/resolutions/${id}`),
   },
   analytics: {
     summary:  ()       => get('/crm/analytics/summary'),
@@ -426,8 +442,10 @@ export const crm = {
   playbooks: {
     list:   ()         => get('/crm/playbooks'),
     get:    (id)       => get(`/crm/playbooks/${id}`),
-    run:    (id)       => post(`/crm/playbooks/${id}/run`),
+    run:    (id, opportunityId) => post(`/crm/playbooks/${id}/run`, opportunityId ? { opportunityId } : {}),
     create: (data)     => post('/crm/playbooks', data),
+    update: (id, d)    => put(`/crm/playbooks/${id}`, d),
+    delete: (id)       => del(`/crm/playbooks/${id}`),
   },
   partners: {
     list:    ()        => get('/crm/partners'),
@@ -436,6 +454,7 @@ export const crm = {
   meetings: {
     list:    (params)  => get('/crm/meetings', params),
     create:  (data)    => post('/crm/meetings', data),
+    update:  (id, d)   => put(`/crm/meetings/${id}`, d),
   },
   reps: {
     list:    (params)  => get('/crm/reps', params),
@@ -455,7 +474,6 @@ export const crm = {
   },
   teams: {
     list:   ()         => get('/crm/teams'),
-    create: (data)     => post('/crm/teams', data),
   },
 
 
@@ -1285,6 +1303,7 @@ export const account = {
       enable:  ()     => post('/account/security/mfa/enable'),
       disable: (code) => post('/account/security/mfa/disable', { code }),
       verify:  (data) => post('/account/security/mfa/verify', data),
+      recoveryCodes: (code) => post('/account/security/mfa/recovery-codes', { code }),
     },
     sessions: {
       list:   ()   => get('/account/security/sessions'),
@@ -1331,6 +1350,7 @@ export const account = {
   },
   auditLogs: {
     list: (params) => get('/account/audit-logs', params),
+    exportCsv: () => downloadFile('/account/audit-logs/export', 'audit-log.csv'),
   },
 };
 
