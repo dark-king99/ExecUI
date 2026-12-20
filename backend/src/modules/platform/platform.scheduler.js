@@ -2,7 +2,7 @@
  * SUL TECH's own daily jobs, across the whole platform.
  *
  *   • General totals for product analytics: how many people and organizations
- *     used ExecUI. Counted here from our own records and sent as bare numbers,
+ *     used ExecUI, and how many organizations subscribe to each plan. Counted here from our own records and sent as bare numbers,
  *     so the charts never need to know who anyone is.
  *   • Newsletter upkeep.
  *   • Encrypting two-factor secrets saved before they were encrypted.
@@ -15,18 +15,31 @@ import prisma from "../../config/database.js";
 import { capture, jobFailed } from "../../lib/analytics.js";
 import { runUnscoped } from "../../lib/tenantContext.js";
 import { isSealed, sealText } from "../../lib/secrets.js";
+import { CUSTOM, PLANS } from "../billing/plans.config.js";
 import { newsletterUpkeep } from "../newsletter/newsletter.service.js";
 
 export async function platformTotals(now = new Date()) {
   const since = new Date(now.getTime() - 7 * 86_400_000);
   // A sign-in lasts a day by default, so anyone active this week has a session from it.
-  const [[active], people, companies] = await Promise.all([
+  const [[active], people, companies, subscribed] = await Promise.all([
     prisma.$queryRaw`SELECT COUNT(DISTINCT "userId")::int AS people, COUNT(DISTINCT "tenantId")::int AS companies
                      FROM "UserSession" WHERE "startedAt" >= ${since}`,
     prisma.user.count({ where: { isActive: true } }),
     prisma.tenant.count(),
+    // The subscription id is cleared when a subscription is cancelled. Companies
+    // in the free trial have one, so they count; early free accounts do not.
+    prisma.tenant.groupBy({ by: ["plan"], where: { providerSubscriptionId: { not: null } }, _count: { _all: true } }),
   ]);
-  return { active_people_7d: active.people, active_companies_7d: active.companies, people_total: people, companies_total: companies };
+  const onPlan = Object.fromEntries(subscribed.map((row) => [row.plan, row._count._all]));
+  return {
+    active_people_7d: active.people,
+    active_companies_7d: active.companies,
+    people_total: people,
+    companies_total: companies,
+    companies_subscribed: subscribed.reduce((sum, row) => sum + row._count._all, 0),
+    // Every plan is sent, including zeros, so its line on a chart can fall to 0.
+    ...Object.fromEntries([...PLANS, CUSTOM].map(({ id }) => [`subscribed_${id}`, onPlan[id] ?? 0])),
+  };
 }
 
 export async function encryptOldMfaSecrets() {
