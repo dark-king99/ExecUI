@@ -84,7 +84,7 @@ export const SOLUTIONS = [
     color: "emerald",
     pages: [
       { id: "monitor",  label: "Monitor",        icon: Gauge,     path: "/network/performance",          component: lazy(() => import("./solutions/performance/Monitor")) },
-      { id: "health",   label: "Service Health", icon: HeartPulse, path: "/network/performance/health",  component: lazy(() => import("./solutions/performance/ServiceHealth")), profile: "datacenter" },
+      { id: "health",   label: "Service Health", icon: HeartPulse, path: "/network/performance/health",  component: lazy(() => import("./solutions/performance/ServiceHealth")) },
       { id: "capacity", label: "Capacity",       icon: TrendingUp, path: "/network/performance/capacity", component: lazy(() => import("./solutions/performance/Capacity")), profile: "datacenter" },
     ],
   },
@@ -105,7 +105,7 @@ export const SOLUTIONS = [
     id: "security",
     name: "Security",
     tagline: "Firewall, policy & access",
-    description: "Lock down the network — manage firewall rules, run compliance policy checks, and enforce access restrictions.",
+    description: "Lock down the network — manage firewall rules, check good-practice policies, and enforce access restrictions.",
     icon: ShieldAlert,
     color: "red",
     pages: [
@@ -117,8 +117,8 @@ export const SOLUTIONS = [
   {
     id: "docs",
     name: "Documentation",
-    tagline: "Auto-generated network docs",
-    description: "Always-current documentation for your network — runbooks, guides, and references in one library.",
+    tagline: "Runbooks, contacts and inventory",
+    description: "Runbooks, contacts and guides your team writes, plus a page ExecUI keeps current from your inventory.",
     icon: Library,
     color: "teal",
     pages: [

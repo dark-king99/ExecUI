@@ -58,7 +58,7 @@ export function SolutionShell({ solutionId, title, subtitle, actions, children }
       </div>
 
       {(title || actions) && (
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4 sm:flex-nowrap">
           <div>
             {title && <h1 className="text-xl font-semibold text-slate-900 dark:text-white">{title}</h1>}
             {subtitle && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>}
@@ -172,13 +172,14 @@ export { default as Modal } from "../../../components/ui/Modal";
 const fieldCls = "w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40";
 export function Field({ label, children }) {
   return (
-    <div>
-      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{label}</label>
+    <label className="block">
+      <span className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{label}</span>
       {children}
-    </div>
+    </label>
   );
 }
 export function TextInput(props) { return <input {...props} className={fieldCls} />; }
+export function TextArea(props) { return <textarea rows={4} {...props} className={fieldCls} />; }
 export function SelectInput({ children, ...props }) { return <select {...props} className={fieldCls}>{children}</select>; }
 
 export function PrimaryBtn({ children, color = "emerald", ...props }) {

@@ -1,3 +1,4 @@
+import "./lib/resetToken"; // first: takes a reset token out of the address
 import React, { useEffect } from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, useLocation } from "react-router-dom";
@@ -5,9 +6,6 @@ import App from "./App/App";
 import "./styles/App.css";
 import { initAnalytics, logInfo, trackPageview } from "./lib/analytics";
 import { titleFor } from "./lib/pageMeta.js";
-
-
-// ...existing code...
 
 // Load the analytics provider once (safe no-op without a key).
 initAnalytics();

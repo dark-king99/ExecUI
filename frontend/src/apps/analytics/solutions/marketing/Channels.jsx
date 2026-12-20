@@ -17,13 +17,13 @@ export default function Channels() {
 
   const totalRevenue = all.reduce((s, c) => s + (c.revenue ?? 0), 0);
   const totalSpend = all.reduce((s, c) => s + (c.spend ?? 0), 0);
-  const best = [...all].sort((a, b) => (b.roas ?? 0) - (a.roas ?? 0))[0];
+  const best = all.filter((c) => c.roas != null).sort((a, b) => b.roas - a.roas)[0];
 
   const metrics = [
     { label: "Channels", value: fmtNum(all.length), icon: LineChart, color: "violet" },
     { label: "Revenue", value: fmtMoney(totalRevenue), icon: DollarSign, color: "emerald" },
-    { label: "Blended ROAS", value: totalSpend ? `${(totalRevenue / totalSpend).toFixed(1)}×` : "—", icon: TrendingUp, color: "amber" },
-    { label: "Top Channel", value: best?.channel ?? "—", icon: Crosshair, color: "sky" },
+    { label: "Return on spend", value: totalSpend ? `${(totalRevenue / totalSpend).toFixed(1)}×` : "—", icon: TrendingUp, color: "amber" },
+    { label: "Best return", value: best?.channel ?? "—", icon: Crosshair, color: "sky" },
   ];
 
   return (
@@ -34,12 +34,12 @@ export default function Channels() {
         <Section title="Revenue by Channel" icon={DollarSign}>
           {loading && all.length === 0 ? <Loading rows={3} /> : <BarList items={all.map((c) => ({ label: c.channel, value: c.revenue }))} color="violet" format={fmtMoney} />}
         </Section>
-        <Section title="ROAS by Channel" icon={TrendingUp}>
-          {loading && all.length === 0 ? <Loading rows={3} /> : <BarList items={all.map((c) => ({ label: c.channel, value: c.roas }))} color="emerald" format={(v) => `${v}×`} />}
+        <Section title="Return on spend by channel" icon={TrendingUp}>
+          {loading && all.length === 0 ? <Loading rows={3} /> : <BarList items={all.filter((c) => c.roas != null).map((c) => ({ label: c.channel, value: c.roas }))} color="emerald" format={(v) => `${v}×`} />}
         </Section>
       </div>
 
-      <Section title="Attribution Model" subtitle={model?.description} icon={Crosshair}
+      <Section title="How deals are credited" subtitle={model?.description} icon={Crosshair}
         actions={
           <div className="flex flex-wrap gap-1.5">
             {ms.map((m, i) => (
@@ -49,10 +49,10 @@ export default function Channels() {
         }>
         {!models ? <Loading rows={3} /> : model ? (
           <BarList items={Object.entries(model.channels).map(([label, value]) => ({ label, value }))} color="violet" format={(v) => `${v}%`} />
-        ) : <div className="py-6 text-center text-sm text-slate-400">No model data.</div>}
+        ) : <div className="py-6 text-center text-sm text-slate-400">No deals won yet.</div>}
         {lc.ltvCacRatio != null && (
           <div className="grid grid-cols-3 gap-3 mt-5 pt-5 border-t border-slate-100 dark:border-slate-800">
-            {[["Avg LTV", fmtMoney(lc.ltv)], ["CAC", fmtMoney(lc.cac)], ["LTV : CAC", `${lc.ltvCacRatio}:1`]].map(([l, v]) => (
+            {[["Revenue per customer", fmtMoney(lc.ltv)], ["Cost per customer", fmtMoney(lc.cac)], ["Revenue per $1 of cost", `$${lc.ltvCacRatio}`]].map(([l, v]) => (
               <div key={l} className="text-center"><div className="text-lg font-bold text-slate-900 dark:text-white">{v}</div><div className="text-[11px] text-slate-500">{l}</div></div>
             ))}
           </div>

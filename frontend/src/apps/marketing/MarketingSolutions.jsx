@@ -47,10 +47,10 @@ export default function MarketingSolutions() {
   const cs = campaignSummary ?? {};
   const an = analytics ?? {};
   const metrics = [
-    { label: "Active Campaigns", value: fmtNum(cs.active ?? 0), icon: Megaphone, color: "violet" },
-    { label: "Revenue Attributed", value: an.totalRevenueFmt ?? fmtMoney(an.totalRevenue), icon: DollarSign, color: "emerald" },
-    { label: "Live Contacts", value: fmtNum(cs.liveContacts ?? an.liveContacts ?? 0), icon: Users, color: "sky" },
-    { label: "Blended ROAS", value: an.roas != null ? `${an.roas}×` : "—", icon: TrendingUp, color: "amber" },
+    { label: "Active campaigns", value: fmtNum(cs.active ?? 0), icon: Megaphone, color: "violet" },
+    { label: "Revenue from marketing", value: an.totalRevenueFmt ?? fmtMoney(an.totalRevenue), icon: DollarSign, color: "emerald" },
+    { label: "People in journeys", value: fmtNum(cs.liveContacts ?? an.liveContacts ?? 0), icon: Users, color: "sky" },
+    { label: "Return on spend", value: an.roas != null ? `${an.roas}×` : "—", icon: TrendingUp, color: "amber" },
   ];
 
   return (

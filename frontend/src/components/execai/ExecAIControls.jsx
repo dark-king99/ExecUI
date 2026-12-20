@@ -15,8 +15,8 @@ import { execai } from "../../services/api";
 import {
   ShieldCheck, ShieldOff, Power, Loader2, RefreshCw, ExternalLink, Ban, CheckCircle2, Clock, AlertCircle,
 } from "lucide-react";
+import { cn as cls } from "@/lib/utils";
 
-const cls = (...a) => a.filter(Boolean).join(" ");
 const when = (d) => (d ? new Date(d).toLocaleString() : "—");
 const input = "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white";
 const card = "rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900";

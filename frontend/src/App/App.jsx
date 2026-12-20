@@ -1,12 +1,12 @@
 import { useState, useEffect, Suspense, lazy } from "react";
-import { setToken, clearToken } from "../services/api";
+import { auth, setToken, clearToken } from "../services/api";
 import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { UserProvider } from "../context/UserContext";
 import Login from "../auth/Login";
 import SsoCallback from "../auth/SsoCallback";
 import EnterpriseOnboarding from "../auth/EnterpriseOnboarding";
 import { SidebarProvider } from "../components/SidebarContext";
-import SidebarInset from "../components/SidebarInset";
+import SidebarInset, { MenuButton } from "../components/SidebarInset";
 import Navbar from "../components/Navbar";
 import { ToastProvider } from "../components/ui/Toast";
 import { Toaster } from "../components/ui/sonner";
@@ -17,6 +17,7 @@ import CommandPalette from "../components/CommandPalette";
 import Breadcrumbs from "../components/Breadcrumbs";
 import Dashboard from "../apps/services/Dashboard";
 import { isAdminRole } from "../lib/access";
+import { resetToken } from "../lib/resetToken";
 import { domainArea, SITE_PATHS, CHECKOUT_PATHS, appUrl, siteUrl, loginPathFor, afterLoginPath } from "../lib/domains";
 import HandoffLanding from "../auth/HandoffLanding";
 import { canSee } from "../lib/visibility";
@@ -169,11 +170,17 @@ function AppLayout({ user, setUser, roleToUse, effectiveRole, setEffectiveRole }
             roleToUse={roleToUse}
             effectiveRole={effectiveRole}
             setEffectiveRole={setEffectiveRole}
-            onLogout={() => setUser(null)}
+            onLogout={() => {
+              // End the session on the server too. Leave at once either way.
+              auth.logout().catch(() => {});
+              setUser(null);
+            }}
           />
         )}
 
-        <main className="flex-1 overflow-y-auto p-6">
+        {hideNavbar && <div className="flex h-12 shrink-0 items-center border-b border-slate-100 bg-white px-3 dark:border-slate-800/70 dark:bg-slate-950 md:hidden"><MenuButton /></div>}
+
+        <main className="flex-1 overflow-y-auto p-4 md:p-6">
           <Breadcrumbs />
           <ErrorBoundary>
             <PageSuspense>
@@ -274,6 +281,10 @@ function AppLayout({ user, setUser, roleToUse, effectiveRole, setEffectiveRole }
                 {MARKETING_ROUTES.map(({ path, Component, solution }) => (
                   <Route key={path} path={path} element={guard("marketing", <Component />, solution)} />
                 ))}
+                {/* Pages folded into others; old links keep working. */}
+                {[["account-engagement/studio", "engagement/journeys"], ["personalization/recipes", "personalization/campaigns"], ["personalization/decisions", "einstein/predictive"]].map(([from, to]) => (
+                  <Route key={from} path={`/marketing/${from}`} element={<Navigate to={`/marketing/${to}`} replace />} />
+                ))}
                 {/* Marketing industry modules — additive layer, same engine as CRM */}
                 <Route path="/marketing/i/:industryId/:objectType" element={guard("marketing", <IndustryObjectPage />)} />
 
@@ -287,8 +298,6 @@ function AppLayout({ user, setUser, roleToUse, effectiveRole, setEffectiveRole }
                 <Route path="/services/operation"  element={guard("services", <OperationsSystem />, "operation")} />
                 <Route path="/services/strategic"  element={guard("services", <StrategicPlanning />, "strategic")} />
                 <Route path="/services/team"       element={guard("services", <TeamProjectCoordination />, "team")} />
-
-                <Route path="/botwidget" element={<Navigate to="/botwidget/botmessage" replace />} />
 
                 {/* 404 */}
                 <Route path="*" element={<NotFound />} />
@@ -460,6 +469,9 @@ export default function App() {
       </PageSuspense>
     );
   }
+
+  // An emailed reset link works whoever is signed in on this browser.
+  if (here?.pathname === "/login" && resetToken()) return <Login onLogin={setUser} />;
 
   // Logged out: the Home page comes first. "Get started" leads to /signup
   // (create an enterprise); everything else asks the visitor to sign in.

@@ -13,10 +13,10 @@ export default function Overview() {
   const t = trend ?? [];
 
   const metrics = [
-    { label: "Revenue Attributed", value: s.totalRevenueFmt ?? fmtMoney(s.totalRevenue), icon: DollarSign, color: "violet" },
-    { label: "Blended ROAS", value: s.roas != null ? `${s.roas}×` : "—", icon: TrendingUp, color: "emerald" },
-    { label: "Conversions", value: fmtNum(s.totalConversions ?? 0), icon: Target, color: "amber" },
-    { label: "Live Contacts", value: fmtNum(c.liveContacts ?? s.liveContacts ?? 0), icon: Users, color: "sky" },
+    { label: "Revenue from marketing", value: s.totalRevenueFmt ?? fmtMoney(s.totalRevenue), icon: DollarSign, color: "violet" },
+    { label: "Return on spend", value: s.roas != null ? `${s.roas}×` : "—", icon: TrendingUp, color: "emerald" },
+    { label: "Sales from marketing", value: fmtNum(s.totalConversions ?? 0), icon: Target, color: "amber" },
+    { label: "People in journeys", value: fmtNum(c.liveContacts ?? s.liveContacts ?? 0), icon: Users, color: "sky" },
   ];
 
   return (
@@ -24,10 +24,10 @@ export default function Overview() {
       <MetricGrid items={metrics} cols={4} loading={loading && !summary} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Section title="Revenue Trend" subtitle="Last 6 months" icon={TrendingUp}>
+        <Section title="Revenue" subtitle="All won deals, last 6 months" icon={TrendingUp}>
           {!trend ? <Loading rows={3} /> : <ColumnChart items={t.map((x) => ({ label: x.month, value: x.revenue }))} color="violet" format={fmtMoney} />}
         </Section>
-        <Section title="Spend vs Leads" subtitle="Monthly" icon={Megaphone}>
+        <Section title="New contacts and spend" subtitle="By month" icon={Megaphone}>
           {!trend ? <Loading rows={3} /> : (
             <BarList items={t.map((x) => ({ label: x.month, value: x.leads, sub: fmtMoney(x.spend) }))} color="violet" format={fmtNum} />
           )}

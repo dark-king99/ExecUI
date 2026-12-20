@@ -41,7 +41,7 @@ test("every tenant-scoped model is removed by the cascade or by name", () => {
   }
   // Pinned so a new model without a Tenant relation is a deliberate choice.
   assert.deepEqual([...UNLINKED_TENANT_MODELS].sort(), [
-    "Attachment", "CrmPlaybook", "CrmResolution", "CrmSequence", "DeptMessage", "DirectMessage",
+    "Attachment", "CrmPlaybook", "CrmResolution", "CrmSequence", "CrmSequenceEnrollment", "DeptMessage", "DirectMessage",
     "EmailLog", "IntegrationConnection", "NetworkAutomationJob", "Notification", "NotificationPref",
   ]);
 });

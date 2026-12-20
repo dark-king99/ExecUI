@@ -13,7 +13,7 @@ export default function Overview() {
   const sv = servers ?? {};
   const al = alerts ?? [];
 
-  const uptime = sum.total ? Math.round((sum.online / sum.total) * 100) : 0;
+  const uptime = sum.total ? Math.round((sum.online / sum.total) * 100) : null;
   const sev = useMemo(() => {
     const open = al.filter((a) => a.status !== "resolved");
     return [
@@ -24,7 +24,7 @@ export default function Overview() {
   }, [al]);
 
   const metrics = [
-    { label: "Uptime", value: `${uptime}%`, icon: Wifi, color: "emerald" },
+    { label: "Devices online", value: uptime == null ? "—" : `${uptime}%`, icon: Wifi, color: "emerald" },
     { label: "Online Nodes", value: `${fmtNum(sum.online ?? 0)} / ${fmtNum(sum.total ?? 0)}`, icon: Server, color: "sky" },
     { label: "Open Alerts", value: fmtNum(al.filter((a) => a.status !== "resolved").length), icon: Bell, color: "amber" },
     { label: "Open Incidents", value: fmtNum(sum.openIncidents ?? 0), icon: AlertTriangle, color: "red" },

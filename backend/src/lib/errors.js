@@ -28,10 +28,19 @@ export class ConflictError extends ApiError {
   constructor(message = "Conflict") { super(message, 409); }
 }
 
+/**
+ * Did the database refuse because other records still point at this one?
+ * PostgreSQL has two codes for it (23503 and 23001), and Prisma's driver only
+ * names the first; the second arrives as a generic database error.
+ */
+export const isForeignKeyError = (err) =>
+  err?.code === "P2003" || (String(err?.code ?? "").startsWith("P20") && /`?(23001|23503)`?/.test(String(err?.message ?? "")));
+
 /** Best-effort status for an arbitrary thrown error (Prisma codes included). */
 export function statusOf(err) {
   if (typeof err?.status === "number") return err.status;
   if (typeof err?.statusCode === "number") return err.statusCode;
+  if (isForeignKeyError(err)) return 409;
   switch (err?.code) {
     case "P2025": return 404; // record not found
     case "P2002": return 409; // unique constraint violation
@@ -61,7 +70,7 @@ export function httpError(err) {
   const status = statusOf(err);
   const intentional = typeof err?.status === "number" || typeof err?.statusCode === "number";
   if (intentional) return { status, message: err.message || "Request failed" };
-  switch (err?.code) {
+  switch (isForeignKeyError(err) ? "P2003" : err?.code) {
     case "P2002": {
       const fields = conflictFields(err);
       const what = fields.length ? fields.map((f) => FIELD_LABEL[f] ?? f.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()).join(" and ") : null;

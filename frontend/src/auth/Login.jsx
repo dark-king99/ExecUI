@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
   ArrowLeft, ArrowRight, BarChart3, Network, Users,
-  Megaphone, AlertCircle, Loader2, Eye, EyeOff, Shield, KeyRound, Sun, Moon,
+  Megaphone, AlertCircle, Loader2, Shield, KeyRound, Sun, Moon,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { auth, sso, setToken } from "../services/api";
@@ -9,6 +9,9 @@ import { track } from "../lib/analytics";
 import AnimatedLogo from "../components/AnimatedLogo";
 import { ENTERPRISE_ONBOARDING_KEY } from "./EnterpriseOnboarding";
 import { PLANS } from "../lib/plans";
+import InputField from "./InputField";
+import { ForgotPassword, NewPassword } from "./Recovery";
+import { resetToken, clearResetToken } from "../lib/resetToken";
 import { domainArea, appUrl, siteUrl } from "../lib/domains";
 
 // ─── Brand panel data ────────────────────────────────────────────────────────
@@ -67,34 +70,6 @@ function Reveal({ children, className = "", delay = 0 }) {
   );
 }
 
-function InputField({ label, type = "text", value, onChange, onKeyDown, placeholder, autoComplete, hint }) {
-  const [show, setShow] = useState(false);
-  const isPassword = type === "password";
-  const resolvedType = isPassword ? (show ? "text" : "password") : type;
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">{label}</label>
-      <div className="relative">
-        <input
-          type={resolvedType}
-          value={value}
-          onChange={onChange}
-          onKeyDown={onKeyDown}
-          placeholder={placeholder}
-          autoComplete={autoComplete}
-          className="w-full bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-lg px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition duration-150"
-        />
-        {isPassword && (
-          <button type="button" tabIndex={-1} onClick={() => setShow((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition">
-            {show ? <EyeOff size={15} /> : <Eye size={15} />}
-          </button>
-        )}
-      </div>
-      {hint && <p className="text-[11px] text-slate-400 dark:text-slate-600">{hint}</p>}
-    </div>
-  );
-}
-
 export default function Login({ onLogin, initialMode = "signin" }) {
   const navigate = useNavigate();
   const [theme, toggleTheme] = useTheme();
@@ -123,6 +98,10 @@ export default function Login({ onLogin, initialMode = "signin" }) {
   const [apiError, setApiError] = useState(null);
   const [mfaStep, setMfaStep] = useState(false); // password OK, awaiting TOTP code
   const [mfaCode, setMfaCode] = useState("");
+  const [useRecovery, setUseRecovery] = useState(false); // a saved recovery code instead of the app
+  // "forgot" or "reset" replaces the sign-in form until it's done.
+  const [panel, setPanel] = useState(() => (resetToken() ? "reset" : null));
+  const [notice, setNotice] = useState(null);
   // Enterprise sign-up: after the details are accepted, a code is emailed and
   // nothing exists until it's entered here.
   const [verify, setVerify] = useState(null); // { email, sentTo, expiresAt }
@@ -144,8 +123,8 @@ export default function Login({ onLogin, initialMode = "signin" }) {
         if (!email.trim() || !password.trim() || !employeeId.trim()) {
           return setApiError("Email, password and employee ID are required.");
         }
-        if (mfaStep && mfaCode.length !== 6) {
-          return setApiError("Enter the 6-digit code from your authenticator app.");
+        if (mfaStep && mfaCode.replace(/-/g, "").length !== (useRecovery ? 12 : 6)) {
+          return setApiError(useRecovery ? "Enter one of your 12-character recovery codes." : "Enter the 6-digit code from your authenticator app.");
         }
         setSubmitting(true);
         const res = await auth.login({ email, password, employeeId, ...(mfaStep ? { mfaCode } : {}) });
@@ -198,6 +177,12 @@ export default function Login({ onLogin, initialMode = "signin" }) {
     }
   };
 
+  const leavePanel = (message = null) => { clearResetToken(); setPanel(null); setApiError(null); setNotice(message); };
+  const passwordChanged = (r) => {
+    setMode("signin"); setEmail(r.email ?? ""); setEmployeeId(r.employeeId ?? ""); setPassword(""); setMfaStep(false);
+    leavePanel("Your password is changed and every other device is signed out. Sign in with it below.");
+  };
+
   const switchMode = (m) => {
     // On the website only enterprise sign-up lives here; signing in and joining
     // an enterprise happen on the workspace domain.
@@ -215,7 +200,7 @@ export default function Login({ onLogin, initialMode = "signin" }) {
     if (m === "employee") q.set("mode", "employee"); else q.delete("mode");
     const qs = q.toString();
     navigate(`${m === "enterprise" ? "/signup" : "/login"}${qs ? `?${qs}` : ""}`, { replace: true });
-    setMode(m); setAcceptTerms(false); setApiError(null); setMfaStep(false); setMfaCode(""); setVerify(null); setVerifyCode(""); setVerifyNote(null);
+    setMode(m); setNotice(null); setUseRecovery(false); setAcceptTerms(false); setApiError(null); setMfaStep(false); setMfaCode(""); setVerify(null); setVerifyCode(""); setVerifyNote(null);
   };
   const resendSignup = async () => {
     setApiError(null); setVerifyNote(null);
@@ -253,7 +238,10 @@ export default function Login({ onLogin, initialMode = "signin" }) {
     }
   };
 
-  const heading = {
+  const heading = panel ? {
+    forgot: { title: "Get back in", sub: "Enter your work email. We'll send a link to choose a new password, and your employee ID." },
+    reset:  { title: "Choose a new password", sub: "This signs you out everywhere else." },
+  }[panel] : {
     signin:     { title: "Welcome back", sub: "Sign in with your email, password, and employee ID." },
     enterprise: verify
       ? { title: "Check your email", sub: "Confirm your address to finish creating your enterprise." }
@@ -326,11 +314,16 @@ export default function Login({ onLogin, initialMode = "signin" }) {
             <AnimatedLogo className="h-8" />
           </div>
 
-          <div key={`head-${mode}`} className="mb-7 animate-slide-up">
+          <div key={`head-${panel ?? mode}`} className="mb-7 animate-slide-up">
             <h2 className="text-2xl font-semibold text-slate-900 dark:text-white mb-1">{heading.title}</h2>
             <p className="text-sm text-slate-500">{heading.sub}</p>
           </div>
 
+          {panel === "forgot" && <ForgotPassword initialEmail={email} onBack={() => leavePanel()} />}
+          {panel === "reset" && <NewPassword token={resetToken()} onDone={passwordChanged} onBack={() => leavePanel()} onAskAgain={() => { clearResetToken(); setPanel("forgot"); }} />}
+
+          {!panel && (
+          <>
           {/* Mode tabs with a sliding indicator */}
           <div className="relative grid grid-cols-3 bg-slate-100 dark:bg-slate-800/50 rounded-xl p-1 mb-7 border border-slate-200 dark:border-slate-700/40">
             <span
@@ -346,6 +339,7 @@ export default function Login({ onLogin, initialMode = "signin" }) {
           </div>
 
           <div className="flex flex-col gap-4">
+            {notice && <p role="status" className="rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-800 dark:border-teal-500/30 dark:bg-teal-500/10 dark:text-teal-200">{notice}</p>}
             {mode === "enterprise" && verify ? (
             <div key="verify" className="flex flex-col gap-4 stagger">
               <p className="text-sm text-slate-600 dark:text-slate-300">
@@ -407,6 +401,12 @@ export default function Login({ onLogin, initialMode = "signin" }) {
 
               <InputField label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={handleKeyDown} placeholder="••••••••" autoComplete={mode === "signin" ? "current-password" : "new-password"} />
 
+              {mode === "signin" && !mfaStep && (
+                <button type="button" onClick={() => { setPanel("forgot"); setNotice(null); setApiError(null); }} className="-mt-1 self-start text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+                  Forgot your password or employee ID?
+                </button>
+              )}
+
               {(mode === "enterprise" || mode === "employee") && (
                 <label className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                   <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-teal-600" />
@@ -420,15 +420,21 @@ export default function Login({ onLogin, initialMode = "signin" }) {
               )}
 
               {mode === "signin" && mfaStep && (
-                <InputField
-                  label="Two-factor code"
-                  value={mfaCode}
-                  onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  onKeyDown={handleKeyDown}
-                  placeholder="123456"
-                  autoComplete="one-time-code"
-                  hint="Enter the 6-digit code from your authenticator app."
-                />
+                <>
+                  <InputField
+                    label={useRecovery ? "Recovery code" : "Two-factor code"}
+                    value={mfaCode}
+                    onChange={(e) => setMfaCode(useRecovery ? e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 14) : e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    onKeyDown={handleKeyDown}
+                    placeholder={useRecovery ? "ABCD-EFGH-JKLM" : "123456"}
+                    autoComplete={useRecovery ? "off" : "one-time-code"}
+                    hint={useRecovery ? "One of the codes you saved when you turned two-factor on. Each works once." : "Enter the 6-digit code from your authenticator app."}
+                  />
+                  <button type="button" onClick={() => { setUseRecovery((v) => !v); setMfaCode(""); setApiError(null); }} className="-mt-1 self-start text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+                    {useRecovery ? "Use your authenticator app" : "Don't have your phone? Use a recovery code"}
+                  </button>
+                  {useRecovery && <p className="text-xs text-slate-500">No codes left? Ask an administrator to reset your two-factor.</p>}
+                </>
               )}
             </div>
             )}
@@ -479,6 +485,8 @@ export default function Login({ onLogin, initialMode = "signin" }) {
               {mode === "employee" && <span>Don't have an ID yet? Ask your admin to add you.</span>}
             </div>
           </div>
+          </>
+          )}
         </Reveal>
       </div>
     </div>

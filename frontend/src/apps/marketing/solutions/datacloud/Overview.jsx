@@ -1,8 +1,7 @@
 /**
  * Customer Data overview: what's actually in the customer data layer — CRM
  * contacts, consent, data streams and the event stream. Counted live; nothing
- * here is estimated. Identity resolution and predictive scores appear when
- * those phases have real data behind them.
+ * here is estimated.
  */
 import { Database, Share2, Activity, MailCheck, PieChart } from "lucide-react";
 import { useApi } from "../../../../hooks/useApi";
@@ -35,7 +34,6 @@ export default function Overview() {
               {[["Events recorded, all time", fmtNum(d.events)], ["Audiences", fmtNum(d.audiences)], ["Consent rate", d.profiles ? `${((d.consented / d.profiles) * 100).toFixed(1)}%` : "—"]].map(([l, v]) => (
                 <div key={l} className="flex items-center justify-between border-b border-slate-50 py-1.5 last:border-0 dark:border-slate-800"><span className="text-slate-500">{l}</span><span className="font-medium text-slate-900 dark:text-white">{v}</span></div>
               ))}
-              <p className="pt-2 text-[11px] text-slate-400">Identity resolution across sources and predictive scores aren't built yet, so they aren't shown.</p>
             </div>
           )}
         </Section>

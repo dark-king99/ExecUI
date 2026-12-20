@@ -63,8 +63,10 @@ router.post("/incidents/:id/resolve",     auth, c.resolveIncident);
 router.post("/incidents/:id/escalate",    auth, c.escalateIncident);
 
 // ── Service health ────────────────────────────────────────────────────────────
-router.get("/service-health",      auth, c.listServiceHealth);
-router.get("/service-health/:id",  auth, c.getServiceHealth);
+router.get("/service-health",        auth, c.listServices);
+router.post("/service-health",       auth, manage, c.createService);
+router.put("/service-health/:id",    auth, manage, c.updateService);
+router.delete("/service-health/:id", auth, manage, c.deleteService);
 
 // ── Capacity ──────────────────────────────────────────────────────────────────
 router.get("/capacity/links",   auth, c.getCapacityLinks);
@@ -90,11 +92,12 @@ router.post("/backups",  auth, c.createBackup);
 
 // ── Docs ──────────────────────────────────────────────────────────────────────
 router.get("/docs",      auth, c.listDocs);
-router.get("/docs/:id",  auth, c.getDoc);
+router.post("/docs",        auth, c.createDoc);
+router.put("/docs/:id",     auth, c.updateDoc);
+router.delete("/docs/:id",  auth, c.deleteDoc);
 
 // ── Policies ──────────────────────────────────────────────────────────────────
 router.get("/policies",            auth, c.listPolicies);
-router.post("/policies/:id/check", auth, c.checkPolicy);
 
 // ── Settings ──────────────────────────────────────────────────────────────────
 router.get("/settings/profiles",       auth, c.listSettingsProfiles);
@@ -128,7 +131,6 @@ router.post("/restrictions/:id/toggle",  auth, c.toggleRestriction);
 
 // ── Firewall ──────────────────────────────────────────────────────────────────
 router.get("/firewall/zones",             auth, c.getFirewallZones);
-router.get("/firewall/logs",              auth, c.getFirewallLogs);
 router.get("/firewall/rules",             auth, c.listFirewallRules);
 router.post("/firewall/rules",            auth, c.createFirewallRule);
 router.get("/firewall/rules/:id",         auth, c.getFirewallRule);

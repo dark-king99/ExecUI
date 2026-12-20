@@ -1,57 +1,28 @@
 import { useState, useMemo } from "react";
-import { UserPlus, Plus, Search, Target, Flame, CheckCircle2, ArrowRightCircle } from "lucide-react";
-import StatusBadge from "../../../../components/ui/StatusBadge";
-import { useToast } from "../../../../components/ui/Toast";
-import { useApi, useMutation } from "../../../../hooks/useApi";
+import { UserPlus, Plus, Search, Target, Flame, CheckCircle2, ArrowRightCircle, Pencil } from "lucide-react";
+import { useApi } from "../../../../hooks/useApi";
+import useAction from "../../../../hooks/useAction";
 import { crm } from "../../../../services/api";
-import { SolutionShell, MetricGrid, Section, Loading, ErrorNote, Modal, Field, TextInput, SelectInput, PrimaryBtn, GhostBtn, Pill, fmtNum } from "../../components/crm-ui";
-import ContactSelect from "../../components/ContactSelect";
+import { SolutionShell, MetricGrid, Section, Loading, ErrorNote, PrimaryBtn, RowBtn, Pill, fmtNum } from "../../components/crm-ui";
+import DealDialog from "../../components/DealDialog";
+import { LEAD_STAGES } from "../../components/deals";
 
-const STAGE_VARIANT = { New: "info", Contacted: "neutral", Qualified: "indigo", "Demo Booked": "warning", "Closed Won": "success", "Closed Lost": "danger" };
-const STAGES = ["all", "New", "Contacted", "Qualified", "Demo Booked"];
-
-function NewLeadModal({ onClose, onCreated }) {
-  const toast = useToast();
-  const [form, setForm] = useState({ name: "", value: "", stage: "New", source: "Inbound" });
-  const [err, setErr] = useState(null);
-  const { mutate, loading } = useMutation((d) => crm.leads.create(d), {
-    onSuccess: () => { toast({ message: "Lead created", type: "success" }); onCreated(); onClose(); },
-    onError: (e) => setErr(e?.message ?? "Failed"),
-  });
-  return (
-    <Modal title="New Lead" onClose={onClose}
-      footer={<><GhostBtn onClick={onClose}>Cancel</GhostBtn><PrimaryBtn color="amber" disabled={loading} onClick={() => { if (!form.name.trim()) return setErr("Name required"); mutate(form); }}>{loading ? "Creating…" : "Create Lead"}</PrimaryBtn></>}>
-      {err && <p className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">{err}</p>}
-      <Field label="Lead / Company Name *"><TextInput value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} placeholder="Acme Corp — Jane Doe" /></Field>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Stage"><SelectInput value={form.stage} onChange={(e) => setForm((p) => ({ ...p, stage: e.target.value }))}>{["New", "Contacted", "Qualified", "Demo Booked"].map((s) => <option key={s}>{s}</option>)}</SelectInput></Field>
-        <Field label="Est. Value ($)"><TextInput type="number" value={form.value} onChange={(e) => setForm((p) => ({ ...p, value: e.target.value }))} placeholder="0" /></Field>
-        <div className="col-span-2">
-          <Field label="Source"><SelectInput value={form.source} onChange={(e) => setForm((p) => ({ ...p, source: e.target.value }))}>{["Inbound", "Outbound", "Referral", "Website", "Event"].map((s) => <option key={s}>{s}</option>)}</SelectInput></Field>
-        </div>
-      </div>
-      <ContactSelect value={form.contactId} onChange={(contactId) => setForm((p) => ({ ...p, contactId }))} />
-    </Modal>
-  );
-}
+const STAGES = ["all", ...LEAD_STAGES];
 
 export default function Inbox() {
-  const toast = useToast();
-  const [showModal, setShowModal] = useState(false);
+  const { run, busy } = useAction();
+  const [dialog, setDialog] = useState(null); // { deal } to edit, {} for a new one
   const [search, setSearch] = useState("");
   const [stage, setStage] = useState("all");
-  const { data: leads, loading, error, refetch } = useApi(() => crm.leads.list(), [], { pollingInterval: 60000 });
+  const { data: leads, loading, error } = useApi(() => crm.leads.list(), [], { pollingInterval: 60000 });
 
-  // Cross-module workflow: promote a lead into the Opportunities pipeline.
-  const { mutate: convert, loading: converting } = useMutation((id) => crm.leads.convert(id), {
-    onSuccess: (r) => { toast({ message: `${r.opportunity?.name ?? "Lead"} moved to the pipeline`, type: "success" }); refetch(); },
-    onError: (e) => toast({ message: e.message, type: "error" }),
-  });
+  const convert = (l) => run(() => crm.leads.convert(l.id), `${l.name} moved to the pipeline`);
+  const setLeadStage = (l, next) => run(() => crm.leads.update(l.id, { stage: next }), `${l.name}: ${next}`);
 
-  const all = leads ?? [];
+  const all = useMemo(() => leads ?? [], [leads]);
   const filtered = useMemo(() => all.filter((l) => {
     const ms = stage === "all" || l.stage === stage;
-    const mq = !search || l.name?.toLowerCase().includes(search.toLowerCase());
+    const mq = !search || `${l.name} ${l.company ?? ""} ${l.email ?? ""} ${l.owner ?? ""}`.toLowerCase().includes(search.toLowerCase());
     return ms && mq;
   }), [all, search, stage]);
 
@@ -64,8 +35,8 @@ export default function Inbox() {
 
   return (
     <SolutionShell solutionId="leads" title="Lead Inbox" subtitle="Every inbound and outbound lead in one queue"
-      actions={<PrimaryBtn color="amber" onClick={() => setShowModal(true)}><Plus size={15} /> New Lead</PrimaryBtn>}>
-      {showModal && <NewLeadModal onClose={() => setShowModal(false)} onCreated={refetch} />}
+      actions={<PrimaryBtn color="amber" onClick={() => setDialog({})}><Plus size={15} /> New lead</PrimaryBtn>}>
+      {dialog && <DealDialog lead deal={dialog.deal} onClose={() => setDialog(null)} />}
       <ErrorNote error={error} />
       <MetricGrid items={metrics} cols={4} loading={loading && all.length === 0} />
 
@@ -99,27 +70,31 @@ export default function Inbox() {
                 ) : filtered.map((l) => (
                   <tr key={l.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
                     <td className="px-5 py-3">
-                      <div className="font-medium text-slate-900 dark:text-white">{l.name}</div>
-                      <div className="text-xs text-slate-400">{l.company}</div>
+                      <button type="button" onClick={() => setDialog({ deal: l })} className="font-medium text-left text-slate-900 hover:underline dark:text-white">{l.name}</button>
+                      <div className="text-xs text-slate-400">{[l.company !== l.name && l.company, l.email].filter(Boolean).join(" · ")}</div>
                     </td>
                     <td className="px-5 py-3"><Pill color="amber">{l.source}</Pill></td>
                     <td className="px-5 py-3">
-                      <span className={`text-xs font-semibold ${l.score >= 80 ? "text-emerald-600" : l.score >= 60 ? "text-amber-600" : "text-slate-500"}`}>{l.score}</span>
+                      <span title={l.scoreReasons?.join(", ") || "No signals yet"} className={`text-xs font-semibold ${l.score >= 80 ? "text-emerald-600" : l.score >= 60 ? "text-amber-600" : "text-slate-500"}`}>{l.score}</span>
                     </td>
                     <td className="px-5 py-3 text-slate-700 dark:text-slate-300">{l.value}</td>
                     <td className="px-5 py-3 text-slate-500">{l.owner ?? "—"}</td>
-                    <td className="px-5 py-3"><StatusBadge label={l.stage} variant={STAGE_VARIANT[l.stage] ?? "neutral"} /></td>
+                    <td className="px-5 py-3">
+                      <select value={l.stage} disabled={busy} aria-label={`Stage of ${l.name}`} onChange={(e) => setLeadStage(l, e.target.value)}
+                        className="rounded-md border border-slate-200 bg-transparent px-2 py-1 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                        {LEAD_STAGES.map((x) => <option key={x}>{x}</option>)}
+                      </select>
+                    </td>
                     <td className="px-5 py-3 text-right">
-                      {l.stage === "New" && (
-                        <button
-                          onClick={() => convert(l.id)}
-                          disabled={converting}
-                          title="Convert to opportunity"
-                          className="inline-flex items-center gap-1 text-xs font-medium text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 disabled:opacity-50 transition"
-                        >
-                          <ArrowRightCircle size={13} /> Convert
-                        </button>
-                      )}
+                      <div className="flex items-center justify-end gap-1">
+                        {["New", "Contacted"].includes(l.stage) && (
+                          <button type="button" onClick={() => convert(l)} disabled={busy} title="Qualify this lead and move it into the pipeline"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline disabled:opacity-50 dark:text-teal-300">
+                            <ArrowRightCircle size={13} /> Convert
+                          </button>
+                        )}
+                        <RowBtn icon={Pencil} label={`Edit ${l.name}`} onClick={() => setDialog({ deal: l })} />
+                      </div>
                     </td>
                   </tr>
                 ))}

@@ -11,32 +11,32 @@ export default function Overview() {
   const t = trend ?? [];
 
   const metrics = [
-    { label: "Total Revenue", value: s.totalRevenueFmt ?? fmtMoney(s.totalRevenue), icon: DollarSign, color: "amber" },
-    { label: "Total Spend", value: s.totalSpendFmt ?? fmtMoney(s.totalSpend), icon: Wallet, color: "violet" },
-    { label: "Blended ROAS", value: s.roas != null ? `${s.roas}×` : "—", icon: TrendingUp, color: "emerald" },
-    { label: "Conversions", value: fmtNum(s.totalConversions ?? 0), icon: Target, color: "sky" },
+    { label: "Revenue from marketing", value: s.totalRevenueFmt ?? fmtMoney(s.totalRevenue), icon: DollarSign, color: "amber" },
+    { label: "Spent", value: s.totalSpendFmt ?? fmtMoney(s.totalSpend), icon: Wallet, color: "violet" },
+    { label: "Return on spend", value: s.roas != null ? `${s.roas}×` : "—", icon: TrendingUp, color: "emerald" },
+    { label: "Sales from marketing", value: fmtNum(s.totalConversions ?? 0), icon: Target, color: "sky" },
   ];
 
   return (
-    <SolutionShell solutionId="intelligence" title="Intelligence Overview" subtitle="Unified marketing performance across every channel">
+    <SolutionShell solutionId="intelligence" title="Intelligence Overview" subtitle="What marketing cost and what it brought in">
       <MetricGrid items={metrics} cols={4} loading={loading && !summary} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Section title="Revenue Trend" subtitle="Last 6 months" icon={TrendingUp}>
+        <Section title="Revenue" subtitle="All won deals, last 6 months" icon={TrendingUp}>
           {!trend ? <Loading rows={3} /> : <BarList items={t.map((x) => ({ label: x.month, value: x.revenue }))} color="amber" format={fmtMoney} />}
         </Section>
-        <Section title="Spend Trend" subtitle="Last 6 months" icon={BarChart3}>
+        <Section title="Spent" subtitle="Last 6 months" icon={BarChart3}>
           {!trend ? <Loading rows={3} /> : <BarList items={t.map((x) => ({ label: x.month, value: x.spend }))} color="violet" format={fmtMoney} />}
         </Section>
       </div>
 
-      <Section title="Lead & Conversion Flow" subtitle="Monthly leads vs conversions" icon={Target} pad={false}>
+      <Section title="New contacts and won deals" subtitle="By month" icon={Target} pad={false}>
         {!trend ? <Loading table /> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-800">
-                  {["Month", "Leads", "Conversions", "Conv. Rate", "Revenue"].map((h) => (
+                  {["Month", "New contacts", "Deals won", "Won per contact", "Revenue"].map((h) => (
                     <th key={h} className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">{h}</th>
                   ))}
                 </tr>

@@ -138,7 +138,7 @@ async function request(path, options = {}) {
     // Prefer the API's own message; otherwise a clean status-based message
     // (never surface a raw HTML body).
     const message = (isJson && (json?.message ?? json?.error)) || friendlyError(response.status);
-    throw new Error(message);
+    throw Object.assign(new Error(message), { status: response.status });
   }
 
   // 2xx but not JSON usually means the request didn't reach the API at all
@@ -277,6 +277,10 @@ export const auth = {
   claimIntro:     ()            => post('/auth/intro/claim', {}),
   employeeSignup: (data)        => post('/auth/employee-signup', data),   // employee joins existing enterprise
   logout:         ()            => post('/auth/logout'),
+  // Emails a reset link and the employee ID. The answer is the same whether or
+  // not the address has an account.
+  forgotPassword: (email)       => post('/auth/forgot-password', { email }),
+  resetPassword:  (token, password) => post('/auth/reset-password', { token, password }),
   me:             ()            => get('/auth/me'),
   refresh:        ()            => post('/auth/refresh'),
 };
@@ -330,6 +334,8 @@ export const enterprise = {
     update:       (id, data)   => put(`/users/admin/users/${id}`, data),
     delete:       (id)         => del(`/users/admin/users/${id}`),
     toggleStatus: (id)         => post(`/users/admin/users/${id}/toggle-status`),
+    resetMfa:     (id)         => post(`/users/admin/users/${id}/reset-mfa`),
+    sendAccess:   (id)         => post(`/users/admin/users/${id}/send-access`),
   },
   roles: {
     list: () => get('/users/admin/roles'),
@@ -350,6 +356,7 @@ export const crm = {
     get:            (id)     => get(`/crm/deals/${id}`),
     create:         (data)   => post('/crm/deals', data),
     update:         (id, d)  => put(`/crm/deals/${id}`, d),
+    delete:         (id)     => del(`/crm/deals/${id}`),
     timeline:       (id)     => get(`/crm/deals/${id}/timeline`),
     tasks:          (id)     => get(`/crm/deals/${id}/tasks`),
     createTask:     (id, d)  => post(`/crm/deals/${id}/tasks`, d),
@@ -363,21 +370,28 @@ export const crm = {
     update:   (id, d)  => put(`/crm/leads/${id}`, d),
     convert:  (id)     => post(`/crm/leads/${id}/convert`, {}),
     activity: (params) => get('/crm/leads/activity', params),
+    scoring:  ()       => get('/crm/leads/scoring'),
   },
   tasks: {
     list:   (params) => get('/crm/tasks', params),
     create: (data)   => post('/crm/tasks', data),
     update: (id, d)  => put(`/crm/tasks/${id}`, d),
     complete:(id)    => post(`/crm/tasks/${id}/complete`),
+    delete: (id)     => del(`/crm/tasks/${id}`),
   },
   sequences: {
     list:   ()     => get('/crm/sequences'),
     create: (data) => post('/crm/sequences', data),
+    update: (id, d) => put(`/crm/sequences/${id}`, d),
+    delete: (id)   => del(`/crm/sequences/${id}`),
+    enroll: (id, opportunityId) => post(`/crm/sequences/${id}/enroll`, { opportunityId }),
   },
   forecast: {
     summary:    () => get('/crm/forecast/summary'),
     byRep:      () => get('/crm/forecast/by-rep'),
     categories: () => get('/crm/forecast/categories'),
+    targets:    () => get('/crm/forecast/targets'),
+    setTargets: (data) => put('/crm/forecast/targets', data),
   },
   pipeline: {
     summary: (params) => get('/crm/pipeline/summary', params),
@@ -397,7 +411,9 @@ export const crm = {
   },
   resolutions: {
     list: ()           => get('/crm/resolutions'),
-    vote: (id, type)   => post(`/crm/resolutions/${id}/vote`, { type }),
+    vote: (id, vote)   => post(`/crm/resolutions/${id}/vote`, { vote }),
+    create: (data)     => post('/crm/resolutions', data),
+    delete: (id)       => del(`/crm/resolutions/${id}`),
   },
   analytics: {
     summary:  ()       => get('/crm/analytics/summary'),
@@ -426,8 +442,10 @@ export const crm = {
   playbooks: {
     list:   ()         => get('/crm/playbooks'),
     get:    (id)       => get(`/crm/playbooks/${id}`),
-    run:    (id)       => post(`/crm/playbooks/${id}/run`),
+    run:    (id, opportunityId) => post(`/crm/playbooks/${id}/run`, opportunityId ? { opportunityId } : {}),
     create: (data)     => post('/crm/playbooks', data),
+    update: (id, d)    => put(`/crm/playbooks/${id}`, d),
+    delete: (id)       => del(`/crm/playbooks/${id}`),
   },
   partners: {
     list:    ()        => get('/crm/partners'),
@@ -436,6 +454,7 @@ export const crm = {
   meetings: {
     list:    (params)  => get('/crm/meetings', params),
     create:  (data)    => post('/crm/meetings', data),
+    update:  (id, d)   => put(`/crm/meetings/${id}`, d),
   },
   reps: {
     list:    (params)  => get('/crm/reps', params),
@@ -455,7 +474,6 @@ export const crm = {
   },
   teams: {
     list:   ()         => get('/crm/teams'),
-    create: (data)     => post('/crm/teams', data),
   },
 
 
@@ -478,37 +496,38 @@ export const marketing = {
   social: {
     platforms: ()               => get('/marketing/social/platforms'),
     accounts:  ()               => get('/marketing/social/accounts'),
-    connect:   (data)           => post('/marketing/social/accounts', data),
-    disconnect:(id)             => del(`/marketing/social/accounts/${id}`),
+    addAccount:    (data)       => post('/marketing/social/accounts', data),
+    updateAccount: (id, data)   => patch(`/marketing/social/accounts/${id}`, data),
+    removeAccount: (id)         => del(`/marketing/social/accounts/${id}`),
     posts:     (params)         => get('/marketing/social/posts', params),
+    post:      (id)             => get(`/marketing/social/posts/${id}`),
     createPost:(data)           => post('/marketing/social/posts', data),
     updatePost:(id, data)       => patch(`/marketing/social/posts/${id}`, data),
     deletePost:(id)             => del(`/marketing/social/posts/${id}`),
-    publish:   (id)             => post(`/marketing/social/posts/${id}/publish`),
+    markPosted:(id, platform, url) => post(`/marketing/social/posts/${id}/posted`, { platform, url }),
+    saveMetrics:(id, metrics)   => put(`/marketing/social/posts/${id}/metrics`, { metrics }),
     improve:   (data)           => post('/marketing/social/improve', data),
+    hashtags:  (topic)          => post('/marketing/social/hashtags', { topic }),
     analytics: ()               => get('/marketing/social/analytics'),
-    // Engagement inbox
+    growth:    ()               => get('/marketing/social/growth'),
+    // Comments, messages and reviews someone logged so they get an answer.
     engagements:    (params)    => get('/marketing/social/engagements', params),
     engagementStats:()          => get('/marketing/social/engagements/stats'),
-    syncEngagements:()          => post('/marketing/social/engagements/sync'),
+    addEngagement:  (data)      => post('/marketing/social/engagements', data),
     reply:          (id, text)  => post(`/marketing/social/engagements/${id}/reply`, { text }),
     archive:        (id)        => post(`/marketing/social/engagements/${id}/archive`),
+    restore:        (id)        => post(`/marketing/social/engagements/${id}/restore`),
     draftReply:     (id)        => post(`/marketing/social/engagements/${id}/draft`),
-    // Following growth
-    growth:         ()          => get('/marketing/social/growth'),
-    hashtags:       (data)      => post('/marketing/social/hashtags', data),
   },
+  // All campaigns with their results. Email ones are made in Email Studio.
   campaigns: {
     list:    (params) => get('/marketing/campaigns', params),
-    get:     (id)     => get(`/marketing/campaigns/${id}`),
     create:  (data)   => post('/marketing/campaigns', data),
     update:  (id, d)  => put(`/marketing/campaigns/${id}`, d),
-    start:   (id)     => post(`/marketing/campaigns/${id}/start`),
-    pause:   (id)     => post(`/marketing/campaigns/${id}/pause`),
+    delete:  (id)     => del(`/marketing/campaigns/${id}`),
     summary: ()       => get('/marketing/campaigns/summary'),
   },
   attribution: {
-    channels: ()       => get('/marketing/attribution/channels'),
     summary:  ()       => get('/marketing/attribution/summary'),
     models:   ()       => get('/marketing/attribution/models'),
     ltvCac:   ()       => get('/marketing/attribution/ltv-cac'),
@@ -547,48 +566,38 @@ export const marketing = {
   },
   audiences: {
     list:            (params) => get('/marketing/audiences', params),
-    get:             (id)     => get(`/marketing/audiences/${id}`),
     create:          (data)   => post('/marketing/audiences', data),
+    delete:          (id)     => del(`/marketing/audiences/${id}`),
     setDefinition:   (id, d)  => put(`/marketing/audiences/${id}/definition`, d),
     preview:         (id)     => get(`/marketing/audiences/${id}/preview`),
+    members:         (id)     => get(`/marketing/audiences/${id}/members`),
     addMembers:      (id, ids)=> post(`/marketing/audiences/${id}/members`, { contactIds: ids }),
-    activate:        (id, d)  => post(`/marketing/audiences/${id}/activate`, d),
-    createLookalike: (id)     => post(`/marketing/audiences/${id}/lookalike`),
-    overlap:         (id)     => get(`/marketing/audiences/${id}/overlap`),
+    removeMember:    (id, contactId) => del(`/marketing/audiences/${id}/members/${contactId}`),
+    activation:      ()       => get('/marketing/audiences/activation'),
+    exportCsv:       (id)     => downloadFile(`/marketing/audiences/${id}/export`, 'audience.csv'),
   },
   analytics: {
     summary:     ()       => get('/marketing/analytics/summary'),
-    trend:       (params) => get('/marketing/analytics/trend', params),
+    trend:       ()       => get('/marketing/analytics/trend'),
     channelPerf: ()       => get('/marketing/analytics/channel-performance'),
   },
   experiments: {
     list:   (params) => get('/marketing/experiments', params),
-    get:    (id)     => get(`/marketing/experiments/${id}`),
     create: (data)   => post('/marketing/experiments', data),
+    update: (id, d)  => put(`/marketing/experiments/${id}`, d),
+    delete: (id)     => del(`/marketing/experiments/${id}`),
     start:  (id)     => post(`/marketing/experiments/${id}/start`),
     pause:  (id)     => post(`/marketing/experiments/${id}/pause`),
+    finish: (id)     => post(`/marketing/experiments/${id}/finish`),
+  },
+  // Everyone in the CRM with their engagement score and the reasons for it.
+  people: {
+    list:    () => get('/marketing/people'),
+    signals: () => get('/marketing/people/signals'),
   },
   profiles: {
     search: (params) => get('/marketing/profiles/search', params),
     get:    (id)     => get(`/marketing/profiles/${id}`),
-  },
-  teams: {
-    list:    ()       => get('/marketing/teams/members'),
-    tasks:   (params) => get('/marketing/teams/tasks', params),
-    metrics: ()       => get('/marketing/teams/metrics'),
-    invite:  (data)   => post('/marketing/teams/invite', data),
-    createTask: (data)=> post('/marketing/teams/tasks', data),
-  },
-  b2b: {
-    accounts: {
-      list: (params) => get('/marketing/b2b/accounts', params),
-      get:  (id)     => get(`/marketing/b2b/accounts/${id}`),
-    },
-    journeys: {
-      list:   ()     => get('/marketing/b2b/journeys'),
-      get:    (id)   => get(`/marketing/b2b/journeys/${id}`),
-      create: (data) => post('/marketing/b2b/journeys', data),
-    },
   },
   content: {
     assets: {
@@ -623,13 +632,20 @@ export const marketing = {
       upload(`/marketing/streams/${id}/import`, file, { mapping: JSON.stringify(mapping ?? {}), ...(consentEvidence ? { consentEvidence, attested: attested ? '1' : '0' } : {}) }),
   },
   commerce: {
-    orders:  (params) => get('/marketing/commerce/orders', params),
-    metrics: ()       => get('/marketing/commerce/metrics'),
+    orders:    () => get('/marketing/commerce/orders'),
+    metrics:   () => get('/marketing/commerce/metrics'),
+    audiences: () => get('/marketing/commerce/audiences'),
   },
-  personalization: {
+  // Banners and popups on the organization's own website.
+  web: {
     list:    ()       => get('/marketing/personalization'),
     metrics: ()       => get('/marketing/personalization/metrics'),
+    snippet: ()       => get('/marketing/personalization/snippet'),
     create:  (data)   => post('/marketing/personalization', data),
+    update:  (id, d)  => put(`/marketing/personalization/${id}`, d),
+    start:   (id)     => post(`/marketing/personalization/${id}/start`),
+    pause:   (id)     => post(`/marketing/personalization/${id}/pause`),
+    delete:  (id)     => del(`/marketing/personalization/${id}`),
   },
   cdp: {
     metrics:  () => get('/marketing/cdp/metrics'),
@@ -712,7 +728,9 @@ export const network = {
   },
   serviceHealth: {
     list:    ()        => get('/network/service-health'),
-    get:     (id)      => get(`/network/service-health/${id}`),
+    create:  (data)     => post('/network/service-health', data),
+    update:  (id, data) => put(`/network/service-health/${id}`, data),
+    delete:  (id)       => del(`/network/service-health/${id}`),
   },
   capacity: {
     links:   ()        => get('/network/capacity/links'),
@@ -734,11 +752,12 @@ export const network = {
   },
   docs: {
     list: ()   => get('/network/docs'),
-    get:  (id) => get(`/network/docs/${id}`),
+    create: (data)     => post('/network/docs', data),
+    update: (id, data) => put(`/network/docs/${id}`, data),
+    delete: (id)       => del(`/network/docs/${id}`),
   },
   policies: {
     list:  ()   => get('/network/policies'),
-    check: (id) => post(`/network/policies/${id}/check`),
   },
   // On-site collectors. create() returns { collector, token } — the token once.
   collectors: {
@@ -797,7 +816,6 @@ export const network = {
       toggle: (id)     => post(`/network/firewall/rules/${id}/toggle`),
     },
     zones: () => get('/network/firewall/zones'),
-    logs:  () => get('/network/firewall/logs'),
   },
   sync: () => post('/network/sync'),
 };
@@ -1285,6 +1303,7 @@ export const account = {
       enable:  ()     => post('/account/security/mfa/enable'),
       disable: (code) => post('/account/security/mfa/disable', { code }),
       verify:  (data) => post('/account/security/mfa/verify', data),
+      recoveryCodes: (code) => post('/account/security/mfa/recovery-codes', { code }),
     },
     sessions: {
       list:   ()   => get('/account/security/sessions'),
@@ -1331,6 +1350,7 @@ export const account = {
   },
   auditLogs: {
     list: (params) => get('/account/audit-logs', params),
+    exportCsv: () => downloadFile('/account/audit-logs/export', 'audit-log.csv'),
   },
 };
 

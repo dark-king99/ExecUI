@@ -4,6 +4,7 @@ import { Card, CardBody, CardHeader } from "../../components/ui/Card";
 import StatusBadge from "../../components/ui/StatusBadge";
 import DataTable from "../../components/ui/DataTable";
 import { FileText, Download, AlertCircle } from "lucide-react";
+import useAction from "../../hooks/useAction";
 import { useApi } from "../../hooks/useApi";
 import { account } from "../../services/api";
 
@@ -17,6 +18,7 @@ const columns = [
 ];
 
 export default function AuditLogs() {
+  const { run, busy } = useAction();
   const [filter, setFilter] = useState("all");
 
   const { data: logs, loading, error } = useApi(
@@ -36,8 +38,8 @@ export default function AuditLogs() {
         title="Audit Logs"
         subtitle="All platform actions, admin operations and security events"
         actions={
-          <button className="flex items-center gap-2 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm px-4 py-2 rounded-lg hover:border-indigo-400 transition">
-            <Download size={15} /> Export CSV
+          <button type="button" disabled={busy} onClick={() => run(() => account.auditLogs.exportCsv(), (f) => `Downloaded ${f.filename}`)} className="flex items-center gap-2 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm px-4 py-2 rounded-lg hover:border-indigo-400 disabled:opacity-50 transition">
+            <Download size={15} /> {busy ? "Preparing…" : "Export CSV"}
           </button>
         }
       />

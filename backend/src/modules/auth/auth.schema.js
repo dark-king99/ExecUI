@@ -9,7 +9,14 @@ export const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1).max(200),
   employeeId: z.string().min(1).max(50),
-  mfaCode: z.string().regex(/^\d{6}$/, "must be a 6-digit code").optional(),
+  // The app's 6-digit code, or one of the 12-character recovery codes.
+  mfaCode: z.string().trim().regex(/^(\d{6}|[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}-?[A-Za-z0-9]{4})$/, "must be a 6-digit code or a recovery code").optional(),
+});
+
+export const forgotPasswordSchema = z.object({ email: z.string().trim().email().max(254) });
+export const resetPasswordSchema = z.object({
+  token: z.string().min(20).max(200),
+  password: z.string().min(8, "must be at least 8 characters").max(200),
 });
 
 export const enterpriseSignupSchema = z.object({

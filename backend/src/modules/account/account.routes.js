@@ -26,6 +26,7 @@ router.post("/security/password",           auth, rateLimit({ windowMs: 60_000, 
 router.post("/security/mfa/enable",         auth, c.enableMfa);
 router.post("/security/mfa/disable",        auth, rateLimit({ windowMs: 60_000, max: 5 }), c.disableMfa);
 router.post("/security/mfa/verify",         auth, rateLimit({ windowMs: 60_000, max: 5 }), c.verifyMfa);
+router.post("/security/mfa/recovery-codes", auth, rateLimit({ windowMs: 60_000, max: 5 }), c.newRecoveryCodes);
 router.get("/security/sessions",            auth, c.listSessions);
 router.delete("/security/sessions/:id",     auth, c.revokeSession);
 
@@ -70,6 +71,8 @@ router.post("/billing/portal",           auth, c.createPortalSession);
 // signature verification needs the unparsed request body.
 
 // ── Audit logs ────────────────────────────────────────────────────────────
-router.get("/audit-logs", auth, c.listAuditLogs);
+// Everyone's actions and addresses, so administrators only.
+router.get("/audit-logs",        auth, adminOnly, c.listAuditLogs);
+router.get("/audit-logs/export", auth, adminOnly, rateLimit({ windowMs: 60_000, max: 5 }), c.exportAuditLogs);
 
 export default router;

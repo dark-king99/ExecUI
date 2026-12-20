@@ -2,7 +2,7 @@
  * Data Streams management — mounted at /api/marketing/streams.
  *
  * Creating, changing, rotating keys and deleting streams need "Manage
- * marketing settings"; importing a file needs "Draft audiences" (it creates
+ * marketing settings"; importing a file needs "Manage audiences" (it creates
  * contacts and may record consent). Viewing is open to the module.
  *
  * CSV is uploaded as multipart form data (field "file", up to 10 MB); the

@@ -20,7 +20,7 @@ import prisma from "../../config/database.js";
 import { runUnscoped, runWithTenant } from "../../lib/tenantContext.js";
 import { log } from "../../lib/logger.js";
 import { loadSettings, monitoringToken, snmpForCollector } from "./network.settings.js";
-import { notifyChat } from "../connections/chat.service.js";
+import { announceAlert } from "./network.announce.js";
 import { typeFrom, vendorFrom, osFrom } from "./network.classify.js";
 
 const err = (message, status = 400) => Object.assign(new Error(message), { status });
@@ -154,7 +154,7 @@ export async function syncAlerts(tenantId, base, token, byLibreId = new Map()) {
     await prisma.networkAlert.create({
       data: { tenantId, kind, deviceId: device?.id ?? null, severity, status: "open", title, message: `Raised by LibreNMS${a.timestamp ? ` at ${a.timestamp}` : ""}.` },
     });
-    notifyChat(tenantId, "network_alerts", { title: `${severity === "critical" ? "🔴" : "🟠"} ${title}`, text: "From LibreNMS", link: "/network/alerts" });
+    announceAlert(tenantId, { severity, title, text: "From LibreNMS" });
     opened += 1;
   }
   const open = await prisma.networkAlert.findMany({ where: { tenantId, kind: { startsWith: "librenms:" }, status: { not: "resolved" } }, select: { id: true, kind: true } });

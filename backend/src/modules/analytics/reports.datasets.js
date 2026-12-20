@@ -105,7 +105,7 @@ export const DATASETS = {
   // ── Marketing ─────────────────────────────────────────────────────────────
   campaigns: {
     id: "campaigns", name: "Campaigns", module: "marketing", model: "marketingCampaign",
-    description: "Spend, leads, conversions and ROI by campaign.",
+    description: "Spend and the results recorded on each campaign. Email results are in Email Studio and Intelligence.",
     dateField: "createdAt",
     fields: {
       name:        f("Campaign", "string"),

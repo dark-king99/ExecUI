@@ -17,6 +17,7 @@ import {
   Table2, Filter, Layers, Play, Download, Save, CalendarClock, Plus, X, Trash2,
   FileSpreadsheet, FileText, FileType, Clock, Mail, Pause, RefreshCw, AlertCircle, Check,
 } from "lucide-react";
+import { cn as cls } from "@/lib/utils";
 
 const DATE_PRESET_LABELS = {
   all_time: "All time", today: "Today", yesterday: "Yesterday",
@@ -32,7 +33,6 @@ const OP_LABELS = {
 const FMT_ICON = { csv: FileText, xlsx: FileSpreadsheet, pdf: FileType };
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-const cls = (...a) => a.filter(Boolean).join(" ");
 const fmtCell = (v, col) => {
   if (v == null || v === "") return "—";
   if (typeof v === "number") return col?.money ? `$${v.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : v.toLocaleString();

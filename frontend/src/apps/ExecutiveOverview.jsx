@@ -69,7 +69,7 @@ const SERVICES_SOLS = [
 const SERVICE_META = {
   crm:       { name: "CRM",  icon: Users,     path: "/crm",       sols: solEntries(CRM), metric: (m) => ({ label: "Open Deals",       value: m.crm?.openDeals ?? 0 }) },
   marketing: { name: "Marketing",    icon: Megaphone, path: "/marketing", sols: solEntries(MKT), metric: (m) => ({ label: "Active Campaigns", value: m.marketing?.activeCampaigns ?? 0 }) },
-  network:   { name: "Network Operations", icon: Network,   path: "/network",   sols: solEntries(NET), metric: (m) => ({ label: "Uptime",          value: (m.network?.uptimePct ?? 0) + "%" }) },
+  network:   { name: "Network Operations", icon: Network,   path: "/network",   sols: solEntries(NET), metric: (m) => ({ label: "Uptime",          value: m.network?.uptimePct == null ? "—" : m.network.uptimePct + "%" }) },
   services:  { name: "Business Services",  icon: Layers,    path: "/services",  sols: SERVICES_SOLS,   metric: (m) => ({ label: "Active Projects",  value: m.services?.activeProjects ?? 0 }) },
   analytics: { name: "Analytics",          icon: BarChart3, path: "/analytics", sols: solEntries(ANA), metric: (m, a) => ({ label: "Data Slices",  value: a?.slices?.length ?? 0 }) },
 };

@@ -1,117 +1,70 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { Bell, AlertCircle } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
 import { Card, CardBody, CardHeader } from "../../components/ui/Card";
-import { useToast } from "../../components/ui/Toast";
-import { Bell, Save, Loader2, AlertCircle } from "lucide-react";
-import { useApi, useMutation } from "../../hooks/useApi";
+import useAction from "../../hooks/useAction";
+import { useApi } from "../../hooks/useApi";
 import { account } from "../../services/api";
 
-const LABELS = {
-  incidentAlerts:    "Incident Alerts",
-  dealUpdates:       "Deal Updates",
-  campaignReports:   "Campaign Reports",
-  systemMaintenance: "System Maintenance",
-  securityAlerts:    "Security Alerts",
-  weeklyDigest:      "Weekly Digest",
-};
-
-function Toggle({ on, onChange }) {
+function Toggle({ on, disabled, label, onChange }) {
   return (
-    <button
-      onClick={onChange}
-      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${on ? "bg-indigo-600" : "bg-slate-300 dark:bg-slate-600"}`}
-    >
-      <span
-        className="inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform"
-        style={{ transform: on ? "translateX(18px)" : "translateX(2px)" }}
-      />
+    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={onChange}
+      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${on ? "bg-teal-600" : "bg-slate-300 dark:bg-slate-600"}`}>
+      <span className="inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform" style={{ transform: on ? "translateX(18px)" : "translateX(3px)" }} />
     </button>
   );
 }
 
 export default function Notifications() {
-  const toast = useToast();
-  const [prefs, setPrefs] = useState(null);
+  const { run } = useAction();
+  const { data, loading, error, setData } = useApi(() => account.notifications.preferences(), []);
+  const [saving, setSaving] = useState(null);
+  const categories = data?.categories ?? [];
 
-  const { data, loading, error } = useApi(() => account.notifications.preferences(), []);
-
-  useEffect(() => {
-    if (data) setPrefs({ ...data });
-  }, [data]);
-
-  const { mutate: savePrefs, loading: saving } = useMutation(
-    (p) => account.notifications.updatePreferences(p),
-    {
-      onSuccess: () => toast({ message: "Notification preferences saved", type: "success" }),
-      onError: (err) => toast({ message: err?.message ?? "Failed to save preferences", type: "error" }),
-    }
-  );
-
-  const toggle = (key, channel) =>
-    setPrefs(p => ({ ...p, [key]: { ...p[key], [channel]: !p[key][channel] } }));
-
-  if (loading && !prefs) {
-    return (
-      <div className="space-y-6">
-        <PageHeader title="Notifications" subtitle="Control how and when you receive alerts" />
-        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-6 animate-pulse space-y-4">
-          {[1, 2, 3, 4].map(i => <div key={i} className="h-10 bg-slate-100 dark:bg-slate-700 rounded" />)}
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="space-y-6">
-        <PageHeader title="Notifications" subtitle="Control how and when you receive alerts" />
-        <div className="flex items-center gap-3 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400 text-sm">
-          <AlertCircle size={16} /> {error}
-        </div>
-      </div>
-    );
-  }
-
-  if (!prefs) return null;
-
-  const keys = Object.keys(prefs).filter(k => typeof prefs[k] === "object");
+  // Each switch saves as it's flipped, and flips back if that fails.
+  const flip = async (c, channel) => {
+    const before = data;
+    const next = { categories: categories.map((x) => (x.id === c.id ? { ...x, [channel]: !x[channel] } : x)) };
+    setData(next); setSaving(`${c.id}:${channel}`);
+    const saved = await run(() => account.notifications.updatePreferences(next), "Saved");
+    setData(saved?.categories ? saved : saved ? next : before);
+    setSaving(null);
+  };
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Notifications" subtitle="Control how and when you receive alerts" />
-
+      <PageHeader title="Notifications" subtitle="Choose what reaches you in the app and what is also emailed to you" />
+      {error && (
+        <div className="flex items-center gap-3 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400 text-sm"><AlertCircle size={16} /> {error}</div>
+      )}
       <Card>
-        <CardHeader title="Notification Preferences" icon={Bell} />
+        <CardHeader title="What you hear about" subtitle="Changes are saved straight away" icon={Bell} />
         <CardBody>
-          <div className="grid grid-cols-4 gap-4 mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400 px-2">
-            <span>Event</span>
-            <span className="text-center">Email</span>
-            <span className="text-center">In-App</span>
-            <span className="text-center">SMS</span>
-          </div>
-          <div className="space-y-2">
-            {keys.map(key => (
-              <div key={key} className="grid grid-cols-4 gap-4 items-center p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-                <span className="text-sm text-slate-700 dark:text-slate-300">{LABELS[key] ?? key}</span>
-                {["email", "inApp", "sms"].map(ch => (
-                  <div key={ch} className="flex justify-center">
-                    <Toggle on={!!prefs[key][ch]} onChange={() => toggle(key, ch)} />
-                  </div>
+          {loading && !data ? (
+            <div className="space-y-3 animate-pulse">{[1, 2, 3, 4].map((i) => <div key={i} className="h-12 bg-slate-100 dark:bg-slate-800 rounded" />)}</div>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <th className="pb-3">About</th><th className="w-24 pb-3 text-center">In the app</th><th className="w-24 pb-3 text-center">Email</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {categories.map((c) => (
+                  <tr key={c.id}>
+                    <td className="py-3 pr-4">
+                      <div className="font-medium text-slate-900 dark:text-white">{c.label}</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400">{c.detail}{c.inAppLocked && " Always shown in the app."}</div>
+                    </td>
+                    <td className="py-3 text-center"><Toggle label={`${c.label} in the app`} on={c.inApp} disabled={c.inAppLocked || !!saving} onChange={() => flip(c, "inApp")} /></td>
+                    <td className="py-3 text-center"><Toggle label={`${c.label} by email`} on={c.email} disabled={!!saving} onChange={() => flip(c, "email")} /></td>
+                  </tr>
                 ))}
-              </div>
-            ))}
-          </div>
+              </tbody>
+            </table>
+          )}
         </CardBody>
       </Card>
-
-      <button
-        onClick={() => savePrefs(prefs)}
-        disabled={saving}
-        className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm px-5 py-2.5 rounded-lg transition"
-      >
-        {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-        {saving ? "Saving…" : "Save Preferences"}
-      </button>
     </div>
   );
 }

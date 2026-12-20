@@ -32,7 +32,7 @@ export default function Automation() {
   ];
 
   return (
-    <SolutionShell solutionId="config" title="Automation" subtitle="Routine network operations — Network Discovery runs on your collector today">
+    <SolutionShell solutionId="config" title="Automation" subtitle="Routine jobs that run on your collector">
       <MetricGrid items={metrics} cols={4} loading={loading && all.length === 0} />
 
       <Section title="Automation Jobs" icon={Workflow} pad={false}>
@@ -60,9 +60,7 @@ export default function Automation() {
                     <td className="px-5 py-3"><StatusBadge label={j.status} variant={STATUS_VARIANT[j.status] ?? "neutral"} dot /></td>
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-1.5">
-                        {j.runnable
-                          ? <button onClick={() => run(j.id)} className="text-xs flex items-center gap-1 px-2.5 py-1 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded-lg transition"><Play size={12} /> Run</button>
-                          : <span className="text-[11px] text-slate-400" title="ExecUI has no runner for this job yet">Not runnable yet</span>}
+                        {j.runnable && <button onClick={() => run(j.id)} className="text-xs flex items-center gap-1 px-2.5 py-1 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded-lg transition"><Play size={12} /> Run</button>}
                         <button onClick={() => removeJob(j.id)} title="Remove job" className="p-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition"><Trash2 size={13} /></button>
                       </div>
                     </td>
@@ -77,7 +75,7 @@ export default function Automation() {
         )}
       </Section>
 
-      <Section title="Templates" subtitle="Pre-built automation recipes" icon={Layers}>
+      <Section title="Templates" subtitle="Add a job, then run it when you need it" icon={Layers}>
         {!templates ? <Loading rows={3} /> : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {tpls.map((t) => (
@@ -87,8 +85,7 @@ export default function Automation() {
                   <Pill color="violet">{t.category}</Pill>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{t.description}</p>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className={`text-[11px] ${t.runnable ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400"}`}>{t.availability}</span>
+                <div className="mt-auto flex justify-end pt-2">
                   <button onClick={() => addJob(t.id)} className="flex items-center gap-1 text-xs px-2.5 py-1 bg-violet-100 text-violet-700 hover:bg-violet-200 dark:bg-violet-500/15 dark:text-violet-300 rounded-lg transition"><Plus size={12} /> Use</button>
                 </div>
               </div>

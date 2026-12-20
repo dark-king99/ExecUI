@@ -20,8 +20,8 @@ import {
   Search, User, Users, TrendingUp, LifeBuoy, CheckSquare, Megaphone, Share2,
   Layers, BookOpen, Briefcase, Server, AlertTriangle, FileText, FileSignature, ArrowRight,
 } from "lucide-react";
+import { cn as cls } from "@/lib/utils";
 
-const cls = (...a) => a.filter(Boolean).join(" ");
 const when = (d) => (d ? new Date(d).toLocaleDateString() : null);
 
 // The registry names an icon; the frontend decides what that looks like.

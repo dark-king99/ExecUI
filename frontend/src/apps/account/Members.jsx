@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Users, Plus, Search, IdCard, Ban, CheckCircle2, Trash2, Mail, Copy, Check } from "lucide-react";
+import { Users, Plus, Search, IdCard, Ban, CheckCircle2, Trash2, Mail, Copy, Check, KeyRound, ShieldOff } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
 import { Card, Stat } from "../../components/ui/Card";
 import StatusBadge from "../../components/ui/StatusBadge";
@@ -8,6 +8,9 @@ import { useToast } from "../../components/ui/Toast";
 import { useApi, useMutation } from "../../hooks/useApi";
 import { enterprise } from "../../services/api";
 import Modal from "../../components/ui/Modal";
+import ConfirmDialog from "../../components/ui/ConfirmDialog";
+import useAction from "../../hooks/useAction";
+import { useUser } from "../../context/UserContext";
 
 function AddMemberModal({ roles, onClose, onCreated }) {
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", employeeId: "", role: "employee" });
@@ -68,8 +71,13 @@ export default function Members() {
   const [showModal, setShowModal] = useState(false);
   const { data: members, loading, refetch } = useApi(() => enterprise.users.list(), [], { pollingInterval: 60000 });
   const { data: roles } = useApi(() => enterprise.roles.list(), []);
+  const { run, busy } = useAction();
+  const { user: me } = useUser();
+  const [ask, setAsk] = useState(null); // { kind: "remove" | "mfa" | "suspend", user }
+  const sendAccess = (u) => run(() => enterprise.users.sendAccess(u.id), (r) => ({
+    invited: `Joining instructions sent to ${u.email}`, sso: `Single sign-on instructions sent to ${u.email}`,
+  }[r.kind] ?? `Password link and employee ID sent to ${u.email}`));
   const { mutate: toggle } = useMutation((id) => enterprise.users.toggleStatus(id), { onSuccess: () => { toast({ message: "Member updated", type: "success" }); refetch(); }, onError: (e) => toast({ message: e?.message ?? "Failed", type: "error" }) });
-  const { mutate: remove } = useMutation((id) => enterprise.users.delete(id), { onSuccess: () => { toast({ message: "Member removed", type: "success" }); refetch(); }, onError: (e) => toast({ message: e?.message ?? "Failed", type: "error" }) });
 
   const all = members ?? [];
   const filtered = useMemo(() => all.filter((u) => !search || u.fullName?.toLowerCase().includes(search.toLowerCase()) || u.email?.toLowerCase().includes(search.toLowerCase())), [all, search]);
@@ -85,6 +93,20 @@ export default function Members() {
       <PageHeader title="Members" subtitle="Provision employees and issue Employee IDs for your enterprise."
         actions={<button onClick={() => setShowModal(true)} className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm px-4 py-2 rounded-lg transition"><Plus size={15} /> Add employee</button>}
       />
+      {ask?.kind === "remove" && (
+        <ConfirmDialog title={`Remove ${ask.user.fullName}?`} confirmLabel="Remove" onClose={() => setAsk(null)}
+          onConfirm={async () => { await run(() => enterprise.users.delete(ask.user.id), "Member removed"); setAsk(null); }}>
+          <p>They are signed out and can&apos;t sign in again. Their past work (deals, documents, approvals) stays, and their email address can be invited again.</p>
+          <p>To block someone for a while instead, suspend them.</p>
+        </ConfirmDialog>
+      )}
+      {ask?.kind === "mfa" && (
+        <ConfirmDialog title={`Reset two-factor for ${ask.user.fullName}?`} confirmLabel="Reset two-factor" onClose={() => setAsk(null)}
+          onConfirm={async () => { await run(() => enterprise.users.resetMfa(ask.user.id), "Two-factor reset"); setAsk(null); }}>
+          <p>Do this when someone has lost their phone and has no recovery codes. They are signed out everywhere and can then sign in with their password and employee ID only, until they turn two-factor on again.</p>
+          <p>Make sure it is really them asking.</p>
+        </ConfirmDialog>
+      )}
       {showModal && <AddMemberModal roles={roles} onClose={() => setShowModal(false)} onCreated={refetch} />}
 
       {loading && all.length === 0 ? (
@@ -125,14 +147,20 @@ export default function Members() {
                     <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
                       <td className="px-5 py-3">
                         <div className="font-medium text-slate-900 dark:text-white">{u.fullName}</div>
-                        <div className="text-xs text-slate-400">{u.email}</div>
+                        <div className="text-xs text-slate-400">{u.email}{u.employeeId && <> · <span className="font-mono">{u.employeeId}</span></>}{u.mfaEnabled && " · two-factor on"}</div>
                       </td>
                       <td className="px-5 py-3 capitalize text-slate-600 dark:text-slate-300">{u.role?.name?.replace("_", " ") ?? "—"}</td>
                       <td className="px-5 py-3"><StatusBadge label={st.label} variant={st.variant} dot /></td>
                       <td className="px-5 py-3">
                         <div className="flex items-center gap-1.5">
-                          <button onClick={() => toggle(u.id)} title={u.isActive ? "Suspend" : "Activate"} className="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition">{u.isActive ? <Ban size={14} /> : <CheckCircle2 size={14} />}</button>
-                          <button onClick={() => remove(u.id)} title="Remove" className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition"><Trash2 size={14} /></button>
+                          {u.isActive && <button type="button" disabled={busy} onClick={() => sendAccess(u)} title={u.status === "invited" ? "Email the joining instructions again" : "Email a password link and their employee ID"} aria-label={`Email sign-in help to ${u.fullName}`} className="p-1.5 rounded-lg text-slate-400 hover:text-teal-700 hover:bg-teal-50 disabled:opacity-40 dark:hover:bg-teal-900/20 transition"><KeyRound size={14} /></button>}
+                          {u.mfaEnabled && u.id !== (me?.id ?? me?.userId) && <button type="button" onClick={() => setAsk({ kind: "mfa", user: u })} title="Reset two-factor" aria-label={`Reset two-factor for ${u.fullName}`} className="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition"><ShieldOff size={14} /></button>}
+                          {u.id !== (me?.id ?? me?.userId) && (
+                            <>
+                              <button type="button" onClick={() => toggle(u.id)} title={u.isActive ? "Suspend" : "Activate"} aria-label={`${u.isActive ? "Suspend" : "Activate"} ${u.fullName}`} className="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition">{u.isActive ? <Ban size={14} /> : <CheckCircle2 size={14} />}</button>
+                              <button type="button" onClick={() => setAsk({ kind: "remove", user: u })} title="Remove" aria-label={`Remove ${u.fullName}`} className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition"><Trash2 size={14} /></button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>

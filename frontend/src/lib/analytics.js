@@ -216,7 +216,8 @@ export function track(event, props = {}) {
 /** Record an SPA pageview (drop-off funnels are built from these). */
 export function trackPageview(path) {
   initAnalytics(); // in case the first page was one analytics stays off for
-  call("capture", "$pageview", { path, $current_url: typeof window !== "undefined" ? window.location.href : path });
+  call("capture", "$pageview", { path, // Without the fragment, which can carry a one-time token.
+    $current_url: typeof window !== "undefined" ? window.location.href.split("#")[0] : path });
 }
 
 /** Report a client-side error with context (component, route, …). */

@@ -19,8 +19,8 @@ import { linkToSubject } from "../../lib/recordLinks";
 import {
   CheckCircle2, XCircle, Clock, ChevronRight, MessageSquare, RefreshCw, Inbox, ShieldCheck, Ban, User, FileText, ExternalLink, Undo2, AlertTriangle, MessageSquareText,
 } from "lucide-react";
+import { cn as cls } from "@/lib/utils";
 
-const cls = (...a) => a.filter(Boolean).join(" ");
 const when = (d) => (d ? new Date(d).toLocaleString() : "—");
 
 const STATUS_STYLE = {

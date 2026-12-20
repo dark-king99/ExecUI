@@ -45,7 +45,7 @@ export const RECORD_ROUTES = {
   deal:     { path: "/crm/opportunities",      param: "open" },
   crmTask:  { path: "/crm/activities",         param: "open" },
   case:     { path: "/crm/service",            param: "open" },
-  campaign: { path: "/marketing/personalization/campaigns", param: "open" },
+  campaign: { path: "/marketing/intelligence/reports", param: "open" },
   social:   { path: "/marketing/social/calendar", param: "open" },
 
   // Business services.

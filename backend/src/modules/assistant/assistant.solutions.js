@@ -11,11 +11,9 @@
  * `model` with a fixed `select` for a bounded list. `where` may be a function of
  * the caller, which is how "my tasks" stays scoped to the person asking.
  *
- * What is NOT here, on purpose: views whose service returns placeholder data.
- * Marketing attribution, channel performance and trend, network traffic
- * in/out split and service health currently return hard-coded values. An agent
- * that reported "your attribution revenue is $0" from a stub would be confidently
- * wrong, so those stay out until the services are backed by real data.
+ * What is NOT here, on purpose: views with nothing recorded behind them
+ * (network traffic in/out split). An agent that reported a zero from one of
+ * those would be confidently wrong.
  */
 import prisma from "../../config/database.js";
 import * as crm from "../crm/crm.service.js";
@@ -37,8 +35,8 @@ const SOLUTIONS = {
   // ── CRM ──────────────────────────────────────────────────────────────────
   crm_leads: { section: "crm", solution: "leads", title: "CRM leads", description: "List recent CRM leads (prospecting-stage opportunities).", model: "crmOpportunity", where: { stage: "prospecting" }, select: { id: true, name: true, stage: true, status: true, source: true, value: true } },
   crm_pipeline: { section: "crm", solution: "opportunities", title: "CRM pipeline", description: "Open pipeline by stage: count and value per stage, win rate and average deal size.", run: crm.getPipelineSummary },
-  crm_renewals: { section: "crm", solution: "opportunities", title: "CRM renewals", description: "Renewal book summary. Renewal dates are ESTIMATED as one year after a deal closed; say so when reporting them.", run: crm.getRenewalsSummary },
-  crm_forecast: { section: "crm", solution: "forecasting", title: "CRM forecast", description: "Read the CRM sales forecast summary. Its target is a fixed application placeholder.", run: crm.getForecastSummary },
+  crm_renewals: { section: "crm", solution: "opportunities", title: "CRM renewals", description: "Renewal book summary. A renewal date is the one set on the deal; without one it is assumed to be a year after the deal closed.", run: crm.getRenewalsSummary },
+  crm_forecast: { section: "crm", solution: "forecasting", title: "CRM forecast", description: "Read the CRM sales forecast summary. Targets are the ones people set for the quarter; null means none is set.", run: crm.getForecastSummary },
   crm_analytics: { section: "crm", solution: "analytics", title: "CRM analytics", description: "Read the CRM analytics summary.", run: crm.getCrmAnalyticsSummary },
   crm_funnel: { section: "crm", solution: "analytics", title: "CRM funnel", description: "Deal funnel: how many opportunities and how much value sit at each stage.", run: crm.getCrmAnalyticsFunnel },
   crm_win_loss: { section: "crm", solution: "analytics", title: "CRM win/loss", description: "Won versus lost deals, by count and value.", run: crm.getCrmAnalyticsWinLoss },
@@ -60,10 +58,14 @@ const SOLUTIONS = {
   },
 
   // ── Marketing ────────────────────────────────────────────────────────────
-  marketing_campaigns: { section: "marketing", solution: "engagement", title: "Campaign performance", description: "Campaign totals by status, total spend and revenue, and return on ad spend.", run: marketing.getCampaignSummary },
+  marketing_campaigns: { section: "marketing", solution: "engagement", title: "Campaign performance", description: "Campaign totals by status, total spend and revenue, and return on ad spend. Email and website revenue comes from won deals; other channels use the figures people recorded.", run: marketing.getCampaignSummary },
   marketing_audiences: { section: "marketing", solution: "engagement", title: "Marketing audiences", description: "List recent marketing audiences.", model: "marketingAudience", select: { id: true, name: true, type: true, size: true, status: true } },
   marketing_experiments: { section: "marketing", solution: "intelligence", title: "Marketing experiments", description: "List recent marketing experiments.", model: "marketingExperiment", select: { id: true, name: true, type: true, status: true, metric: true, confidence: true, lift: true } },
-  marketing_summary: { section: "marketing", solution: "intelligence", title: "Marketing analytics", description: "Read the marketing analytics summary derived from campaign data.", run: marketing.getMarketingAnalyticsSummary },
+  marketing_summary: { section: "marketing", solution: "intelligence", title: "Marketing analytics", description: "Marketing revenue, spend, return, conversions, live journeys and the people in them.", run: marketing.getMarketingAnalyticsSummary },
+  marketing_channels: { section: "marketing", solution: "intelligence", title: "Marketing channels", description: "Revenue, spend, return, conversions and click rate for each marketing channel.", run: marketing.getMarketingChannelPerf },
+  marketing_attribution: { section: "marketing", solution: "intelligence", title: "Marketing attribution", description: "Share of won revenue credited to each channel (percent) under last-touch, first-touch and even-split models, using the 90 days before each deal closed.", run: marketing.getAttributionModels },
+  marketing_trend: { section: "marketing", solution: "intelligence", title: "Marketing trend", description: "The last six months: won revenue, marketing spend, new contacts (leads) and deals won (conversions).", run: marketing.getMarketingAnalyticsTrend },
+  marketing_customer_signals: { section: "marketing", solution: "einstein", title: "Customer signals", description: "Customers at risk, customers likely to buy more and contacts ready for a sales call, each with the recorded reasons. These come from fixed rules, not a prediction model.", run: marketing.getSignals },
 
   // ── Network ──────────────────────────────────────────────────────────────
   network_overview: { section: "network", title: "Network overview", description: "Read the network dashboard summary; health labels are application-derived estimates.", run: network.getDashboardOverview },

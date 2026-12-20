@@ -12,8 +12,9 @@ export default function Performance() {
   const ls = links ?? [];
   const svc = services ?? [];
 
-  const healthy = svc.filter((s) => s.status === "healthy").length;
-  const avgAvail = svc.length ? (svc.reduce((s, x) => s + (x.current ?? x.availability ?? 0), 0) / svc.length).toFixed(2) : "—";
+  const healthy = svc.filter((s) => s.state === "up").length;
+  const measured = svc.filter((s) => s.availability != null);
+  const avgAvail = measured.length ? (measured.reduce((n, s) => n + s.availability, 0) / measured.length).toFixed(2) : "—";
 
   const metrics = [
     { label: "Avg CPU", value: c.avgCpu != null ? `${c.avgCpu}%` : "—", icon: Cpu, color: "emerald" },
@@ -31,17 +32,18 @@ export default function Performance() {
           {!links ? <Loading rows={3} /> : <BarList items={ls.slice(0, 8).map((l) => ({ label: l.hostname, value: l.bandwidth_mbps ?? 0 }))} color="emerald" format={(v) => `${v} Mbps`} />}
         </Section>
 
-        <Section title="Service Health" subtitle={`${healthy} of ${svc.length} healthy`} icon={HeartPulse} pad={false}>
+        <Section title="Service Health" subtitle={svc.length ? `${healthy} of ${svc.length} up and on target` : ""} icon={HeartPulse} pad={false}>
           {!services ? <div className="p-5"><Loading rows={3} /></div> : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-72 overflow-y-auto">
+              {!svc.length && <p className="px-5 py-8 text-center text-sm text-slate-500">No services are being watched. Add them in Network, under Performance.</p>}
               {svc.map((s) => (
                 <div key={s.id} className="px-5 py-2.5 flex items-center gap-3">
-                  <span className={`h-2 w-2 rounded-full shrink-0 ${s.status === "healthy" ? "bg-emerald-500" : s.status === "breached" ? "bg-red-500" : "bg-amber-500"}`} />
+                  <span className={`h-2 w-2 rounded-full shrink-0 ${s.state === "up" ? "bg-emerald-500" : s.state === "down" ? "bg-red-500" : s.state === "below target" ? "bg-amber-500" : "bg-slate-300"}`} />
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium text-slate-900 dark:text-white truncate">{s.name}</div>
-                    <div className="text-xs text-slate-400">{s.team}</div>
+                    <div className="text-xs text-slate-400">{s.url}</div>
                   </div>
-                  <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">{s.current ?? s.availability}%</span>
+                  <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">{s.availability == null ? "—" : `${s.availability}%`}</span>
                 </div>
               ))}
             </div>

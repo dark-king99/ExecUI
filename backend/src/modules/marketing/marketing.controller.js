@@ -41,71 +41,44 @@ export const deleteDashboardScheduleEvent = handle(async (req, res) => {
 export const listDashboardActivities = handle((req) => dash.listActivities(uid(req), tid(req)));
 export const logDashboardActivity    = handle((req) => dash.logActivity(uid(req), tid(req), req.body));
 
+const own = (name) => handle((req) => shared(`marketing.${name}`, tid(req), null, () => svc[name](tid(req))));
+
 // Campaigns
-export const listCampaigns     = handle((req) => svc.listCampaigns(tid(req), req.query));
-export const getCampaign       = handle((req) => svc.getCampaign(tid(req), req.params.id));
-export const createCampaign    = handle((req) => svc.createCampaign(tid(req), req.body));
-export const updateCampaign    = handle((req) => svc.updateCampaign(tid(req), req.params.id, req.body));
-export const startCampaign     = handle((req) => svc.startCampaign(tid(req), req.params.id));
-export const pauseCampaign     = handle((req) => svc.pauseCampaign(tid(req), req.params.id));
-export const getCampaignSummary= handle((req) => shared("marketing.getCampaignSummary", tid(req), null, () => svc.getCampaignSummary(tid(req))));
+export const listCampaigns  = handle((req) => svc.listCampaigns(tid(req), req.query));
+export const getCampaign    = handle((req) => svc.getCampaign(tid(req), req.params.id));
+export const createCampaign = handle((req) => svc.createCampaign(tid(req), req.body));
+export const updateCampaign = handle((req) => svc.updateCampaign(tid(req), req.params.id, req.body));
+export const deleteCampaign = handle((req) => svc.deleteCampaign(tid(req), req.params.id));
+export const getCampaignSummary = own("getCampaignSummary");
 
-// Attribution
-export const getAttributionChannels = handle((req) => shared("marketing.getAttributionChannels", tid(req), null, () => svc.getAttributionChannels(tid(req))));
-export const getAttributionSummary  = handle((req) => shared("marketing.getAttributionSummary", tid(req), null, () => svc.getAttributionSummary(tid(req))));
-export const getAttributionModels   = handle((req) => shared("marketing.getAttributionModels", tid(req), null, () => svc.getAttributionModels(tid(req))));
-export const getAttributionLtvCac   = handle((req) => shared("marketing.getAttributionLtvCac", tid(req), null, () => svc.getAttributionLtvCac(tid(req))));
-
-// Audiences
-export const listAudiences           = handle((req) => svc.listAudiences(tid(req), req.query));
-export const getAudience             = handle((req) => svc.getAudience(tid(req), req.params.id));
-export const createAudience          = handle((req) => svc.createAudience(tid(req), req.body));
-export const activateAudience        = handle((req) => svc.activateAudience(tid(req), req.params.id, req.body));
-export const createLookalikeAudience = handle((req) => svc.createLookalikeAudience(tid(req), req.params.id));
-export const getAudienceOverlap      = handle((req) => svc.getAudienceOverlap(tid(req), req.params.id));
-
-// Analytics
-export const getMarketingAnalyticsSummary = handle((req) => shared("marketing.getMarketingAnalyticsSummary", tid(req), null, () => svc.getMarketingAnalyticsSummary(tid(req))));
-export const getMarketingAnalyticsTrend   = handle((req) => svc.getMarketingAnalyticsTrend(tid(req), req.query));
-export const getMarketingChannelPerf      = handle((req) => svc.getMarketingChannelPerf(tid(req)));
+// Numbers
+export const getAttributionSummary = own("getAttributionSummary");
+export const getAttributionModels  = own("getAttributionModels");
+export const getAttributionLtvCac  = own("getAttributionLtvCac");
+export const getMarketingAnalyticsSummary = own("getMarketingAnalyticsSummary");
+export const getMarketingAnalyticsTrend   = own("getMarketingAnalyticsTrend");
+export const getMarketingChannelPerf      = own("getMarketingChannelPerf");
+export const listOrders            = own("listOrders");
+export const getCommerceMetrics    = own("getCommerceMetrics");
+export const listCommerceAudiences = own("listCommerceAudiences");
 
 // Experiments
+const move = (status) => handle((req) => svc.setExperimentStatus(tid(req), req.params.id, status));
 export const listExperiments  = handle((req) => svc.listExperiments(tid(req), req.query));
 export const getExperiment    = handle((req) => svc.getExperiment(tid(req), req.params.id));
 export const createExperiment = handle((req) => svc.createExperiment(tid(req), req.body));
-export const startExperiment  = handle((req) => svc.startExperiment(tid(req), req.params.id));
-export const pauseExperiment  = handle((req) => svc.pauseExperiment(tid(req), req.params.id));
+export const updateExperiment = handle((req) => svc.updateExperiment(tid(req), req.params.id, req.body));
+export const deleteExperiment = handle((req) => svc.deleteExperiment(tid(req), req.params.id));
+export const startExperiment  = move("running");
+export const pauseExperiment  = move("paused");
+export const finishExperiment = move("completed");
 
-// Profiles
+// People
+export const listPeople     = own("listPeople");
+export const getSignals     = own("getSignals");
 export const searchProfiles = handle((req) => svc.searchProfiles(tid(req), req.query));
 export const getProfile     = handle((req) => svc.getProfile(tid(req), req.params.id));
+export const getCdpMetrics  = own("getCdpMetrics");
 
-// Teams
-export const listTeamMembers  = handle((req) => svc.listTeamMembers(tid(req)));
-export const listTeamTasks    = handle((req) => svc.listTeamTasks(tid(req), req.query));
-export const getTeamMetrics   = handle((req) => shared("marketing.getTeamMetrics", tid(req), null, () => svc.getTeamMetrics(tid(req))));
-export const inviteTeamMember = handle((req) => svc.inviteTeamMember(tid(req), req.body));
-export const createTeamTask   = handle((req) => svc.createTeamTask(tid(req), req.body));
-
-// B2B
-export const listB2BAccounts  = handle((req) => svc.listB2BAccounts(tid(req), req.query));
-export const getB2BAccount    = handle((req) => svc.getB2BAccount(tid(req), req.params.id));
-export const listB2BJourneys  = handle((req) => svc.listB2BJourneys(tid(req)));
-export const getB2BJourney    = handle((req) => svc.getB2BJourney(tid(req), req.params.id));
-export const createB2BJourney = handle((req) => svc.createB2BJourney(tid(req), req.body));
-
-
-// Commerce
-export const listOrders         = handle((req) => svc.listOrders(tid(req), req.query));
-export const getCommerceMetrics = handle((req) => shared("marketing.getCommerceMetrics", tid(req), null, () => svc.getCommerceMetrics(tid(req))));
-
-// Personalization
-export const listPersonalization       = handle((req) => svc.listPersonalization(tid(req)));
-export const getPersonalizationMetrics = handle((req) => shared("marketing.getPersonalizationMetrics", tid(req), null, () => svc.getPersonalizationMetrics(tid(req))));
-export const createPersonalization     = handle((req) => svc.createPersonalization(tid(req), req.body));
-
-// CDP
-export const getCdpMetrics    = handle((req) => shared("marketing.getCdpMetrics", tid(req), null, () => svc.getCdpMetrics(tid(req))));
-
-// AI
+// Writing
 export const generateAi = handle((req) => svc.generateAi(tid(req), req.body));

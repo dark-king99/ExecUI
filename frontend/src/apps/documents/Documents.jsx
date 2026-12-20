@@ -26,8 +26,8 @@ import {
   ShieldCheck, Copy, FileSignature, Layers, CheckCircle2, AlertTriangle, Download,
   ExternalLink,
 } from "lucide-react";
+import { cn as cls } from "@/lib/utils";
 
-const cls = (...a) => a.filter(Boolean).join(" ");
 const input = "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white";
 const when = (d) => (d ? new Date(d).toLocaleString() : "—");
 const bytes = (n) => (!n ? "—" : n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);

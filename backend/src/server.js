@@ -14,9 +14,11 @@ import { startHrScheduler, stopHrScheduler } from "./modules/hr/hr.scheduler.js"
 import { startHelpdeskScheduler, stopHelpdeskScheduler } from "./modules/helpdesk/helpdesk.scheduler.js";
 import { startTenantScheduler, stopTenantScheduler } from "./modules/tenants/tenants.scheduler.js";
 import { startConnectionScheduler, stopConnectionScheduler } from "./modules/connections/connections.scheduler.js";
+import { startServiceWatch, stopServiceWatch } from "./modules/network/network.watch.js";
 import { startNetworkScheduler, stopNetworkScheduler } from "./modules/network/network.scheduler.js";
 import { startEmailWorker, stopEmailWorker } from "./modules/marketing/email/worker.js";
 import { startJourneyWorker, stopJourneyWorker } from "./modules/marketing/journeys/engine.js";
+import { startSocialWorker, stopSocialWorker } from "./modules/marketing/social/worker.js";
 import { startPlatformScheduler, stopPlatformScheduler } from "./modules/platform/platform.scheduler.js";
 import { startExecAiWorker, stopExecAiWorker } from "./modules/execai/worker.js";
 const PORT = process.env.PORT || 5555;
@@ -106,10 +108,12 @@ startConnectionScheduler();
 
 // Monitoring-tool import, collector health, metric retention.
 startNetworkScheduler();
+startServiceWatch();
 
 // Marketing email: start scheduled campaigns and send queued messages.
 startEmailWorker();
 startJourneyWorker();
+startSocialWorker();
 
 // ExecAI: expire stale approvals, run approved operations a restart interrupted.
 startExecAiWorker();
@@ -127,9 +131,10 @@ for (const sig of ["SIGTERM", "SIGINT"]) {
     stopHrScheduler();
     stopHelpdeskScheduler();
     stopConnectionScheduler();
-    stopNetworkScheduler();
+    stopNetworkScheduler(); stopServiceWatch();
     stopEmailWorker();
     stopJourneyWorker();
+    stopSocialWorker();
     stopExecAiWorker();
     stopPlatformScheduler();
     stopTenantScheduler();

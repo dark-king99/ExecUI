@@ -18,7 +18,7 @@ export const CRM_SOLUTIONS = [
   { id: "opportunities", name: "Opportunities" },
   { id: "forecasting",   name: "Forecasting" },
   { id: "activities",    name: "Activities" },
-  { id: "einstein",      name: "Einstein (Sales AI)" },
+  { id: "einstein",      name: "ExecAI for Sales" },
   { id: "analytics",     name: "CRM Analytics" },
   { id: "service",       name: "Service Cloud" },
   { id: "partners",      name: "Partners" },
@@ -27,9 +27,9 @@ export const MKT_SOLUTIONS = [
   { id: "engagement",         name: "Engagement" },
   { id: "account-engagement", name: "Account Engagement" },
   { id: "personalization",    name: "Personalization" },
-  { id: "datacloud",          name: "Data Cloud" },
+  { id: "datacloud",          name: "Customer Data" },
   { id: "intelligence",       name: "Intelligence" },
-  { id: "einstein",           name: "Einstein (Marketing AI)" },
+  { id: "einstein",           name: "ExecAI for Marketing" },
   { id: "commerce",           name: "Commerce" },
   { id: "social",             name: "Social" },
 ];
@@ -55,7 +55,7 @@ const MKT_STD = ["engagement", "account-engagement", "personalization", "intelli
 // Premium ships the core services; Enterprise/Executive ship all of them.
 const SVC_PREMIUM = ["financial", "operation", "strategic"];
 
-// Monthly AI-assist request allowance per plan. AI features (Einstein copilots,
+// Monthly AI-assist request allowance per plan. AI features (ExecAI,
 // content generation, insights) draw from this pool; it resets each calendar
 // month. Enforced server-side in lib/aiQuota.js and surfaced on the plan cards.
 // (Only consumed when a real AI provider is configured — the free deterministic

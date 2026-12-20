@@ -14,7 +14,7 @@
 import crypto from "crypto";
 import prisma from "../../config/database.js";
 import { encryptSecret, decryptSecret } from "../../lib/secrets.js";
-import { notifyChat } from "../connections/chat.service.js";
+import { announceAlert } from "./network.announce.js";
 
 const err = (message, status = 400) => Object.assign(new Error(message), { status });
 export const KEEP_VERSIONS = 30;
@@ -69,7 +69,7 @@ export async function ingestBackups(tenantId, collectorId, results) {
     if (last) {
       const title = `Configuration changed on ${device.hostname}`;
       await prisma.networkAlert.create({ data: { tenantId, deviceId: device.id, kind: `config:${device.id}:${sha256.slice(0, 12)}`, severity: "info", status: "open", title, message: "A new version was backed up. Compare it with the previous one in Network → Devices." } });
-      notifyChat(tenantId, "network_alerts", { title: `📝 ${title}`, text: "Compare versions in ExecUI.", link: "/network/inventory" });
+      announceAlert(tenantId, { severity: "info", title, text: "Compare versions in ExecUI.", link: "/network/inventory" });
     }
     // Keep the newest versions only.
     const old = await prisma.networkConfigBackup.findMany({ where: { tenantId, deviceId: device.id }, orderBy: { takenAt: "desc" }, skip: KEEP_VERSIONS, select: { id: true } });

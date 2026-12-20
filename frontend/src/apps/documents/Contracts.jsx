@@ -22,8 +22,8 @@ import {
   MessageSquare, Trash2, ArrowRight, ShieldCheck, Banknote, CalendarClock, X,
   FileText, ExternalLink, Download, Upload, PenLine,
 } from "lucide-react";
+import { cn as cls } from "@/lib/utils";
 
-const cls = (...a) => a.filter(Boolean).join(" ");
 const input = "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white";
 const day = (d) => (d ? new Date(d).toLocaleDateString() : "—");
 const when = (d) => (d ? new Date(d).toLocaleString() : "—");

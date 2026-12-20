@@ -308,6 +308,6 @@ test("data streams and content studio end to end", { skip: !HAS_DB && "DATABASE_
     assert.ok(o.eventsByType.some((e) => e.type === "form.submitted"));
     const m = (await call("GET", "/marketing/cdp/metrics")).data;
     assert.equal(m.totalSources, 3);
-    assert.equal(m.resolvedIdentities, null, "identity resolution isn't claimed before it exists");
+    assert.ok(!("resolvedIdentities" in m), "identity resolution isn't claimed before it exists");
   });
 });

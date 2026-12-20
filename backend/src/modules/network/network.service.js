@@ -510,28 +510,12 @@ export async function getIncidentTimeline(tenantId, id) {
   return base.sort((a, b) => new Date(a.time) - new Date(b.time));
 }
 
-// ── Service Health ────────────────────────────────────────────────────────────
-
-export async function listServiceHealth(tenantId) {
-  // No real SLO / availability source → empty until services are instrumented.
-  return [];
-}
-
-export async function getServiceHealth(tenantId, id) {
-  const list = await listServiceHealth(tenantId);
-  return list.find(s => s.id === id) ?? list[0] ?? {};
-}
-
 // ── Automation Jobs ───────────────────────────────────────────────────────────
 
 // Pre-built automation recipes (product presets, not per-tenant data).
 const AUTOMATION_TEMPLATES = [
   { id: "tpl-backup",   name: "Config Backup",               category: "Backup",      trigger: "manual",   targets: "Routers, switches, firewalls", description: "Fetch each device's configuration over SSH (key on the collector), keep it if it changed, and alert on changes. Turn on daily runs in Settings.", steps: ["Fetch configuration over SSH", "Compare with last version", "Store if changed"], kind: "config_backup" },
   { id: "tpl-discover", name: "Network Discovery",            category: "Inventory",   trigger: "manual",   targets: "Subnets in network settings", description: "Sweep the subnets in network settings now and add what answers to inventory. Runs on your collector.", steps: ["Sweep subnets", "Identify device type", "Add to inventory"], kind: "discovery" },
-  { id: "tpl-reboot",   name: "Restart Degraded Servers",     category: "Remediation", trigger: "event",    targets: "Servers",       description: "Reboot servers that stay in a degraded state for more than 15 minutes.",             steps: ["Detect degraded status", "Notify owner", "Graceful reboot"] },
-  { id: "tpl-patch",    name: "Patch Window",                 category: "Maintenance", trigger: "schedule", targets: "Endpoints",     description: "Apply approved patches to endpoints during the maintenance window.",                 steps: ["Pull approved patches", "Apply to targets", "Verify health"] },
-  { id: "tpl-cert",     name: "Certificate Renewal Check",    category: "Security",    trigger: "schedule", targets: "Public services", description: "Check TLS certificates and raise an alert for any expiring within 30 days.",        steps: ["Enumerate certificates", "Check expiry", "Open alert if < 30 days"] },
-  { id: "tpl-failover", name: "Link Failover Test",           category: "Resilience",  trigger: "manual",   targets: "WAN routers",   description: "Validate WAN failover by simulating a primary link drop and confirming recovery.",   steps: ["Drop primary link", "Confirm failover", "Restore primary"] },
 ];
 
 function automationJobShape(j) {
@@ -553,19 +537,11 @@ export async function listAutomationJobs(tenantId) {
   return jobs.map(automationJobShape);
 }
 
-/**
- * Only templates with a runner can run. Discovery runs on the collector; the
- * rest need device credentials and actions ExecUI doesn't have yet, so they're
- * listed as planned rather than offered as working.
- */
+/** The kinds of job a collector can run. Older jobs of other kinds are refused. */
 const RUNNABLE = new Set(["discovery", "config_backup"]);
 
 export async function listAutomationTemplates(_tenantId) {
-  return AUTOMATION_TEMPLATES.map((t) => ({
-    ...t,
-    runnable: RUNNABLE.has(t.kind),
-    availability: RUNNABLE.has(t.kind) ? "Runs on your collector" : "Not available yet — ExecUI has no runner for this",
-  }));
+  return AUTOMATION_TEMPLATES.map((t) => ({ ...t, runnable: true, availability: "Runs on your collector" }));
 }
 
 export async function createAutomationJob(tenantId, data = {}) {
@@ -594,7 +570,7 @@ export async function createAutomationJob(tenantId, data = {}) {
 export async function runAutomationJob(tenantId, id) {
   const job = await prisma.networkAutomationJob.findFirst({ where: { id, tenantId } });
   if (!job) throw new Error("Automation job not found");
-  if (!RUNNABLE.has(job.kind)) throw fail("ExecUI can't run this job yet — there's no runner for it. Network Discovery and Config Backup run on your collector.");
+  if (!RUNNABLE.has(job.kind)) throw fail("ExecUI has no runner for this job. Network Discovery and Config Backup run on your collector.");
   if (job.kind === "config_backup") {
     const s = await prisma.networkSettings.findUnique({ where: { tenantId }, select: { backupSshUser: true } });
     if (!s?.backupSshUser) throw fail("Set the SSH user for backups in Network → Settings first.");
@@ -610,27 +586,6 @@ export async function deleteAutomationJob(tenantId, id) {
   await prisma.networkAutomationJob.findFirstOrThrow({ where: { id, tenantId } });
   await prisma.networkAutomationJob.delete({ where: { id } });
   return { deleted: true };
-}
-
-// ── Documentation ─────────────────────────────────────────────────────────────
-
-export async function listDocs(tenantId) {
-  return [];
-}
-
-export async function getDoc(tenantId, id) {
-  return null;
-}
-
-// ── Policies ──────────────────────────────────────────────────────────────────
-
-export async function listPolicies(tenantId) {
-  return [];
-}
-
-/** There are no policy checks to run, so there's no verdict — it used to answer "compliant". */
-export async function checkPolicy(tenantId, id) {
-  throw fail("No compliance checks are configured, so there's nothing to evaluate.");
 }
 
 // ── Settings ──────────────────────────────────────────────────────────────────
@@ -1038,14 +993,6 @@ export async function getFirewallZones(tenantId) {
     status: "active",
   }));
   return { zones, summary: { activeRules, blockRules, totalDevices: devices + servers } };
-}
-
-/**
- * ExecUI doesn't receive firewall logs. This used to list the rules with made-up
- * timestamps a minute apart, presented as log lines.
- */
-export async function getFirewallLogs(_tenantId) {
-  return [];
 }
 
 // ── Global Network Sync ───────────────────────────────────────────────────────

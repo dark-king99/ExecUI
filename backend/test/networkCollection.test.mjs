@@ -214,11 +214,9 @@ test("network collection against the database", { skip: !HAS_DB && "DATABASE_URL
     const server = await runUnscoped(() => prisma.networkServer.create({ data: { tenantId, name: "db", hostname: "db", ip_address: "192.168.1.200" } }));
     await assert.rejects(inT(() => svc.restartServer(tenantId, server.id)), /can't restart/);
     await assert.rejects(inT(() => svc.syncServerMetrics(tenantId, server.id)), /No live metrics/);
-    await assert.rejects(inT(() => svc.checkPolicy(tenantId, "p1")), /No compliance checks/);
-    assert.deepEqual(await inT(() => svc.getFirewallLogs(tenantId)), []);
-
-    const reboot = await inT(() => svc.createAutomationJob(tenantId, { templateId: "tpl-reboot" }));
-    await assert.rejects(inT(() => svc.runAutomationJob(tenantId, reboot.id)), /no runner/);
+    // A job saved when there were more templates: kept, but it says it can't run.
+    const old = await runUnscoped(() => prisma.networkAutomationJob.create({ data: { tenantId, name: "Reboot access points", kind: "reboot" } }));
+    await assert.rejects(inT(() => svc.runAutomationJob(tenantId, old.id)), /no runner/);
   });
 
   await t.test("discovery jobs really run on the collector", async () => {
@@ -336,19 +334,4 @@ test("network collection against the database", { skip: !HAS_DB && "DATABASE_URL
     const listed = await inT(() => svc.listDevices(tenantId));
     assert.equal(listed.find((d) => d.externalRef === "librenms:7").externalUrl, "https://nms.example.test/device/device=7/");
   });
-});
-
-test("social publishing records no invented engagement", { skip: !HAS_DB && "DATABASE_URL not set" }, async () => {
-  const { syncEngagements } = await import("../src/modules/marketing/social/social.service.js");
-  const { default: prisma } = await import("../src/config/database.js");
-  const { runUnscoped, runWithTenant } = await import("../src/lib/tenantContext.js");
-  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-  const tenant = await runUnscoped(() => prisma.tenant.create({ data: { name: `Soc ${stamp}`, slug: `soc-${stamp}`, code: `SC${stamp}`.slice(0, 12), plan: "executive" } }));
-  try {
-    const r = await runWithTenant({ tenantId: tenant.id }, () => syncEngagements(tenant.id));
-    assert.equal(r.synced, 0);
-    assert.equal(await runUnscoped(() => prisma.socialEngagement.count({ where: { tenantId: tenant.id } })), 0, "no sample comments are created");
-  } finally {
-    await runUnscoped(() => prisma.tenant.delete({ where: { id: tenant.id } }));
-  }
 });
