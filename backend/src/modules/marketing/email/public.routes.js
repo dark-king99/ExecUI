@@ -9,6 +9,7 @@ import express from "express";
 import { verifySvix, handleProviderEvent, unsubscribeByToken, unsubscribePage, logWebhookFailure } from "./webhook.js";
 import { verifyUnsubscribeToken } from "./render.js";
 import streamsPublic from "../streams/public.routes.js";
+import webPublic from "../web/public.routes.js";
 
 const router = express.Router();
 
@@ -36,5 +37,7 @@ router.post("/unsubscribe/:token", express.urlencoded({ extended: false, limit: 
 
 // Data Streams: hosted signup forms and the events API.
 router.use("/", streamsPublic);
+// Web campaigns: the website snippet and what it reports.
+router.use("/", webPublic);
 
 export default router;

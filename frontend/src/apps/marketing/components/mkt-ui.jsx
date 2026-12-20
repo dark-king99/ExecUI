@@ -61,7 +61,7 @@ export function SolutionShell({ solutionId, title, subtitle, actions, children }
 
       {/* Page header */}
       {(title || actions) && (
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4 sm:flex-nowrap">
           <div>
             {title && <h1 className="text-xl font-semibold text-slate-900 dark:text-white">{title}</h1>}
             {subtitle && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>}
@@ -111,6 +111,7 @@ export function Section({ title, subtitle, icon: Icon, actions, children, classN
 
 /** Horizontal bar list. items: [{ label, value, sub?, max? }] */
 export function BarList({ items, color = "violet", format = (v) => v }) {
+  if (!items.length) return <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">Nothing recorded yet.</p>;
   const max = Math.max(...items.map((i) => i.max ?? i.value ?? 0), 1);
   const c = colorOf(color);
   return (
@@ -122,7 +123,7 @@ export function BarList({ items, color = "violet", format = (v) => v }) {
             <span className="text-slate-500 dark:text-slate-400 shrink-0 ml-2">{format(it.value)}{it.sub && <span className="text-slate-400 ml-1.5">{it.sub}</span>}</span>
           </div>
           <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-            <div className={`h-full rounded-full ${c.bg}`} style={{ width: `${Math.max(2, ((it.value ?? 0) / max) * 100)}%` }} />
+            <div className={`h-full rounded-full ${c.bg}`} style={{ width: `${it.value > 0 ? Math.max(2, (it.value / max) * 100) : 0}%` }} />
           </div>
         </div>
       ))}
@@ -144,6 +145,43 @@ export function Loading({ table = false, rows = 6 }) {
   return <div className="grid grid-cols-1 md:grid-cols-3 gap-4">{Array.from({ length: rows }).map((_, i) => <SkeletonCard key={i} />)}</div>;
 }
 
+/** One line for "nothing here", with what to do about it. */
+export function Empty({ children }) {
+  return <p className="px-5 py-10 text-center text-sm text-slate-500 dark:text-slate-400">{children}</p>;
+}
+
+/** Filter buttons with counts. items: [{ id, label, count? }] */
+export function Filters({ items, value, onChange }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {items.map((f) => (
+        <button key={f.id} type="button" aria-pressed={value === f.id} onClick={() => onChange(f.id)}
+          className={`text-sm px-3 py-1.5 rounded-lg transition ${value === f.id ? "bg-indigo-600 text-white" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"}`}>
+          {f.label} {f.count != null && <span className="opacity-60">{f.count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A plain table. columns: [label]; rows are <tr> children. */
+export function Table({ columns, children }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-slate-100 dark:border-slate-800">
+            {columns.map((h, i) => <th key={h || i} scope="col" className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">{h || <span className="sr-only">Actions</span>}</th>)}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">{children}</tbody>
+      </table>
+    </div>
+  );
+}
+export const rowCls = "hover:bg-slate-50 dark:hover:bg-slate-800/40 transition";
+export const cell = "px-5 py-3 text-slate-700 dark:text-slate-300";
+
 /** Small inline pill for taxonomy/labels. */
 export function Pill({ children, color = "slate" }) {
   const map = {
@@ -151,23 +189,26 @@ export function Pill({ children, color = "slate" }) {
     violet: "bg-violet-50 text-violet-600 dark:bg-violet-900/30 dark:text-violet-400",
     sky: "bg-sky-50 text-sky-600 dark:bg-sky-900/30 dark:text-sky-400",
     emerald: "bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400",
-    amber: "bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400",
+    amber: "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
+    rose: "bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400",
   };
   return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${map[color] ?? map.slate}`}>{children}</span>;
 }
 
 export { default as Modal } from "../../../components/ui/Modal";
+export { default as RowBtn } from "../../../components/ui/RowBtn";
 
 const fieldCls = "w-full text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40";
 
 export function Field({ label, children }) {
   return (
-    <div>
-      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{label}</label>
+    <label className="block">
+      <span className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{label}</span>
       {children}
-    </div>
+    </label>
   );
 }
+export function TextArea(props) { return <textarea rows={4} {...props} className={`${fieldCls} resize-y`} />; }
 export function TextInput(props) { return <input {...props} className={fieldCls} />; }
 export function SelectInput({ children, ...props }) { return <select {...props} className={fieldCls}>{children}</select>; }
 
@@ -182,7 +223,7 @@ export function GhostBtn({ children, ...props }) {
 export const fmtMoney = (v) => {
   if (v == null || isNaN(v)) return "—";
   if (Math.abs(v) >= 1_000_000) return `$${(v / 1_000_000).toFixed(1)}M`;
-  if (Math.abs(v) >= 1_000) return `$${(v / 1_000).toFixed(0)}k`;
+  if (Math.abs(v) >= 1_000) return `$${(v / 1_000).toFixed(Math.abs(v) < 10_000 ? 1 : 0)}k`; // $1.5k, not $2k
   return `$${Math.round(v)}`;
 };
 export const fmtNum = (v) => (v == null || isNaN(v) ? "—" : Number(v).toLocaleString());

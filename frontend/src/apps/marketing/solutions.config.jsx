@@ -1,6 +1,6 @@
 import { lazy } from "react";
 import {
-  Mail, Workflow, Image, CalendarClock, LayoutDashboard, Building2, Users, Target, GitBranch, Layers, Database, Share2, Fingerprint, PieChart, Rocket, BarChart3, LineChart, Crosshair, FileBarChart, FlaskConical, Lightbulb, ShoppingCart, Package, Megaphone, Inbox, TrendingUp, Globe, MessageSquareText, SlidersHorizontal, SquarePen,
+  Mail, Workflow, Image, CalendarClock, LayoutDashboard, Building2, Users, Target, Database, Share2, Fingerprint, PieChart, Rocket, BarChart3, LineChart, Crosshair, FileBarChart, FlaskConical, Lightbulb, ShoppingCart, Package, Megaphone, Inbox, TrendingUp, Globe, MessageSquareText, SlidersHorizontal, SquarePen,
   FileText,
 } from "lucide-react";
 
@@ -34,15 +34,14 @@ export const SOLUTIONS = [
     id: "account-engagement",
     name: "Account Engagement",
     short: "Account Engagement",
-    tagline: "B2B marketing automation",
+    tagline: "Prospects, scores and grades",
     description:
-      "Generate pipeline with B2B marketing automation — prospect nurturing, engagement programs, and lead scoring & grading.",
+      "See who is paying attention: every contact with an engagement score, the reasons for it, and where they are with you.",
     icon: Building2,
     color: "sky",
     pages: [
       { id: "overview",  label: "Overview",           icon: LayoutDashboard, path: "/marketing/account-engagement",          component: lazy(() => import("./solutions/account-engagement/Overview")) },
       { id: "prospects", label: "Prospects",          icon: Users,           path: "/marketing/account-engagement/prospects", component: lazy(() => import("./solutions/account-engagement/Prospects")) },
-      { id: "studio",    label: "Engagement 3D",      icon: GitBranch,       path: "/marketing/account-engagement/studio",    component: lazy(() => import("./solutions/account-engagement/EngagementStudio")) },
       { id: "scoring",   label: "Scoring & Grading",  icon: Target,          path: "/marketing/account-engagement/scoring",   component: lazy(() => import("./solutions/account-engagement/Scoring")) },
     ],
   },
@@ -50,16 +49,14 @@ export const SOLUTIONS = [
     id: "personalization",
     name: "Personalization",
     short: "Personalization",
-    tagline: "Real-time 1:1 experiences",
+    tagline: "Banners and popups on your website",
     description:
-      "Deliver real-time, individualized experiences across web and app with interaction-time decisioning and recommendation recipes.",
+      "Show a banner or popup on your own website, choose the pages and dates, and compare two versions by clicks.",
     icon: SlidersHorizontal,
     color: "pink",
     pages: [
       { id: "overview",  label: "Overview",          icon: LayoutDashboard, path: "/marketing/personalization",            component: lazy(() => import("./solutions/personalization/Overview")) },
       { id: "campaigns", label: "Web Campaigns",     icon: Globe,        path: "/marketing/personalization/campaigns",  component: lazy(() => import("./solutions/personalization/Campaigns")) },
-      { id: "recipes",   label: "Recipes",           icon: Layers,          path: "/marketing/personalization/recipes",    component: lazy(() => import("./solutions/personalization/Recipes")) },
-      { id: "decisions", label: "ExecAI Decisions",    icon: Target,          path: "/marketing/personalization/decisions",  component: lazy(() => import("./solutions/personalization/Decisions")) },
     ],
   },
   {
@@ -68,15 +65,15 @@ export const SOLUTIONS = [
     short: "Customer Data",
     tagline: "Unified profiles & segmentation (CDP)",
     description:
-      "Unify every data source into a single customer profile, resolve identities, build segments, and activate audiences anywhere.",
+      "Bring in data from forms, files and your own systems, see everything about one person in one place, and build audiences.",
     icon: Database,
     color: "indigo",
     pages: [
       { id: "overview",   label: "Overview",            icon: LayoutDashboard, path: "/marketing/datacloud",            component: lazy(() => import("./solutions/datacloud/Overview")) },
       { id: "streams",    label: "Data Streams",        icon: Share2,          path: "/marketing/datacloud/streams",    component: lazy(() => import("./solutions/datacloud/DataStreams")) },
-      { id: "identity",   label: "Identity Resolution", icon: Fingerprint,     path: "/marketing/datacloud/identity",   component: lazy(() => import("./solutions/datacloud/Identity")) },
+      { id: "identity",   label: "Customer Profiles", icon: Fingerprint,     path: "/marketing/datacloud/identity",   component: lazy(() => import("./solutions/datacloud/Identity")) },
       { id: "segments",   label: "Segments",            icon: PieChart,        path: "/marketing/datacloud/segments",   component: lazy(() => import("./solutions/datacloud/Segments")) },
-      { id: "activation", label: "Activation",          icon: Rocket,          path: "/marketing/datacloud/activation", component: lazy(() => import("./solutions/datacloud/Activation")) },
+      { id: "activation", label: "Use & Export",        icon: Rocket,          path: "/marketing/datacloud/activation", component: lazy(() => import("./solutions/datacloud/Activation")) },
     ],
   },
   {
@@ -85,39 +82,39 @@ export const SOLUTIONS = [
     short: "Intelligence",
     tagline: "Cross-channel analytics & attribution",
     description:
-      "Connect, harmonize, and visualize marketing performance across every channel with unified analytics and multi-touch attribution.",
+      "See what each channel and campaign brought in, what it cost, and which steps led to the deals you won.",
     icon: BarChart3,
     color: "amber",
     pages: [
       { id: "overview",    label: "Overview",         icon: LayoutDashboard, path: "/marketing/intelligence",             component: lazy(() => import("./solutions/intelligence/Overview")) },
       { id: "channels",    label: "Channel Analytics", icon: LineChart,      path: "/marketing/intelligence/channels",    component: lazy(() => import("./solutions/intelligence/ChannelPerformance")) },
       { id: "attribution", label: "Attribution",      icon: Crosshair,       path: "/marketing/intelligence/attribution", component: lazy(() => import("./solutions/intelligence/Attribution")) },
-      { id: "reports",     label: "Reports",          icon: FileBarChart,    path: "/marketing/intelligence/reports",     component: lazy(() => import("./solutions/intelligence/Reports")) },
+      { id: "reports",     label: "Campaigns",        icon: FileBarChart,    path: "/marketing/intelligence/reports",     component: lazy(() => import("./solutions/intelligence/Reports")) },
     ],
   },
   {
     id: "einstein",
     name: "ExecAI",
     short: "ExecAI",
-    tagline: "Content drafts, experiments and predictions",
+    tagline: "Content drafts, experiments and customer signals",
     description:
-      "Draft on-brand content, run experiments, and see predicted engagement and churn for each campaign.",
+      "Draft copy, find out which version works better, and see which customers need attention and why.",
     icon: MessageSquareText,
     color: "emerald",
     pages: [
       { id: "overview",    label: "Overview",            icon: LayoutDashboard, path: "/marketing/einstein",             component: lazy(() => import("./solutions/einstein/Overview")) },
       { id: "content",     label: "Content Drafts",      icon: FileText,        path: "/marketing/einstein/content",     component: lazy(() => import("./solutions/einstein/ContentGeneration")) },
       { id: "experiments", label: "Experiments",         icon: FlaskConical,    path: "/marketing/einstein/experiments", component: lazy(() => import("./solutions/einstein/Experiments")) },
-      { id: "predictive",  label: "Predictive Insights", icon: Lightbulb,       path: "/marketing/einstein/predictive",  component: lazy(() => import("./solutions/einstein/Predictive")) },
+      { id: "predictive",  label: "Customer Signals",    icon: Lightbulb,       path: "/marketing/einstein/predictive",  component: lazy(() => import("./solutions/einstein/Predictive")) },
     ],
   },
   {
     id: "commerce",
     name: "Commerce",
     short: "Commerce",
-    tagline: "Commerce marketing & order insights",
+    tagline: "Orders, buyers and sources",
     description:
-      "Connect marketing to revenue — track orders, channel mix, and storefront performance to drive commerce growth.",
+      "Your won deals as orders: what was bought, by whom, where it came from, and which audiences buy.",
     icon: ShoppingCart,
     color: "rose",
     pages: [
@@ -130,9 +127,9 @@ export const SOLUTIONS = [
     id: "social",
     name: "Social",
     short: "Social",
-    tagline: "Publish, schedule & grow social",
+    tagline: "Plan, post and answer",
     description:
-      "Push ExecAI and Content Studio drafts to Facebook, Instagram, WhatsApp, X, LinkedIn and more — schedule, publish, and grow engagement and following from one hub.",
+      "Write and schedule posts, get a reminder when one is due, keep track of replies, and record how each post did.",
     icon: Share2,
     color: "sky",
     pages: [

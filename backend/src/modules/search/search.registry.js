@@ -42,7 +42,7 @@ export const SOURCES = {
     fields: [f("name", 10), f("source", 3), f("stage", 3)],
     select: { id: true, name: true, value: true, stage: true, status: true, createdAt: true },
     title: (r) => r.name,
-    subtitle: (r) => [r.stage, r.value != null ? `value ${r.value}` : null].filter(Boolean).join(" · "),
+    subtitle: (r) => [(r.status === "active" ? r.stage : r.status)?.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()), r.value != null ? `$${r.value.toLocaleString("en")}` : null].filter(Boolean).join(" · "),
     dateField: "createdAt",
   },
 

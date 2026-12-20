@@ -371,7 +371,7 @@ export default function HomeView({ visitor = false }) {
         </div>
 
         {/* ── Hero ──────────────────────────────────────────────────────── */}
-        <section className="mx-auto flex min-h-[82vh] max-w-4xl flex-col items-center justify-center text-center">
+        <section className="mx-auto flex min-h-[82vh] max-w-4xl flex-col items-center justify-center pt-8 text-center">
           <HeroTitle />
 
           <Motion.p
@@ -400,7 +400,7 @@ export default function HomeView({ visitor = false }) {
               { value: TOTAL_SOLUTIONS, suffix: "", label: "Solutions" },
               { value: 5, suffix: "", label: "Product suites" },
               { value: PLANS.length + 1, suffix: "", label: "Plans + custom" },
-              { value: 20, suffix: "ms", prefix: "~", label: "Live events" },
+              { value: 1, suffix: "", label: "Sign-in for all" },
             ].map((s) => (
               <Item key={s.label}>
                 <div className="rounded-xl border border-slate-200 bg-white/60 px-3 py-4 backdrop-blur dark:border-white/10 dark:bg-white/[0.03]">

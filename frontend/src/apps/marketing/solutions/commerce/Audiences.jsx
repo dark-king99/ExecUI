@@ -1,50 +1,32 @@
-import { Crosshair, Users, Zap, ShoppingBag } from "lucide-react";
-import StatusBadge from "../../../../components/ui/StatusBadge";
-import { useToast } from "../../../../components/ui/Toast";
-import { useApi, useMutation } from "../../../../hooks/useApi";
+import { Link } from "react-router-dom";
+import { useApi } from "../../../../hooks/useApi";
 import { marketing } from "../../../../services/api";
-import { SolutionShell, MetricGrid, Section, Loading, Pill, fmtNum } from "../../components/mkt-ui";
-
-const STATUS_VARIANT = { active: "success", draft: "neutral", building: "warning" };
+import { SolutionShell, Section, Loading, ErrorNote, Empty, Table, rowCls, cell, fmtMoney, fmtNum } from "../../components/mkt-ui";
 
 export default function Audiences() {
-  const toast = useToast();
-  const { data: audiences, loading, refetch } = useApi(() => marketing.audiences.list(), [], { pollingInterval: 60000 });
-  const { mutate: activate } = useMutation((id) => marketing.audiences.activate(id), { onError: (e) => toast({ message: e?.message ?? "That didn't work", type: "error" }),  onSuccess: () => { toast({ message: "Audience activated for commerce", type: "success" }); refetch(); } });
-
-  const all = audiences ?? [];
-  const metrics = [
-    { label: "Shopper Audiences", value: all.length, icon: Crosshair, color: "rose" },
-    { label: "Active", value: all.filter((a) => a.status === "active").length, icon: Zap, color: "emerald" },
-    { label: "Total Reach", value: fmtNum(all.reduce((s, a) => s + (a.size ?? 0), 0)), icon: Users, color: "violet" },
-  ];
-
+  const { data, loading, error } = useApi(() => marketing.commerce.audiences(), [], { pollingInterval: 120000 });
+  const link = <Link to="/marketing/datacloud/segments" className="font-medium text-indigo-600 dark:text-indigo-400">Segments</Link>;
+  const rows = [...(data ?? [])].sort((a, b) => b.revenue - a.revenue);
   return (
-    <SolutionShell solutionId="commerce" title="Audiences" subtitle="Target shoppers with high-intent commerce audiences">
-      <MetricGrid items={metrics} cols={3} loading={loading && all.length === 0} />
-
-      {loading && all.length === 0 ? <Loading rows={6} /> : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {all.map((a) => (
-            <div key={a.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm flex flex-col">
-              <div className="flex items-start justify-between mb-2">
-                <div className="h-10 w-10 rounded-lg bg-rose-50 dark:bg-rose-500/10 flex items-center justify-center"><ShoppingBag size={18} className="text-rose-600 dark:text-rose-400" /></div>
-                <StatusBadge label={a.status} variant={STATUS_VARIANT[a.status] ?? "neutral"} />
-              </div>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{a.name}</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed flex-1">{a.description}</p>
-              <div className="flex items-center justify-between mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-2">
-                  <Pill color="violet">{a.type}</Pill>
-                  <span className="text-sm font-bold text-slate-900 dark:text-white">{fmtNum(a.size)}</span>
-                </div>
-                {a.status !== "active" && <button onClick={() => activate(a.id)} className="text-xs px-2.5 py-1 bg-rose-600 text-white hover:bg-rose-700 rounded-lg transition">Activate</button>}
-              </div>
-            </div>
-          ))}
-          {all.length === 0 && <div className="col-span-full py-10 text-center text-sm text-slate-400">No audiences yet.</div>}
-        </div>
-      )}
+    <SolutionShell solutionId="commerce" title="Audiences" subtitle="Which groups of people buy, and how much">
+      <ErrorNote error={error} />
+      <Section pad={false}>
+        {loading && !data ? <Loading table /> : rows.length === 0 ? <Empty>No audiences yet. Build one in {link}.</Empty> : (
+          <Table columns={["Audience", "People", "Have bought", "Orders", "Revenue", "Per buyer"]}>
+            {rows.map((a) => (
+              <tr key={a.id} className={rowCls}>
+                <td className={cell}><span className="font-medium text-slate-900 dark:text-white">{a.name}</span>{a.description && <span className="block text-xs text-slate-500">{a.description}</span>}</td>
+                <td className={cell}>{fmtNum(a.size)}</td>
+                <td className={cell}>{fmtNum(a.buyers)}{a.size > 0 && <span className="text-slate-400"> ({Math.round((a.buyers / a.size) * 100)}%)</span>}</td>
+                <td className={cell}>{fmtNum(a.orders)}</td>
+                <td className={cell}>{fmtMoney(a.revenue)}</td>
+                <td className={cell}>{a.buyers ? fmtMoney(a.revenue / a.buyers) : "—"}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Section>
+      {rows.length > 0 && <p className="text-xs text-slate-500">Change who is in an audience in {link}.</p>}
     </SolutionShell>
   );
 }

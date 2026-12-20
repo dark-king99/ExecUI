@@ -15,8 +15,8 @@ import { hr } from "../../services/api";
 import {
   CalendarDays, Clock, Receipt, Download, Plus, X, Wallet, Users, BadgeCheck, AlertTriangle,
 } from "lucide-react";
+import { cn as cls } from "@/lib/utils";
 
-const cls = (...a) => a.filter(Boolean).join(" ");
 const input = "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white";
 const day = (d) => (d ? new Date(d).toLocaleDateString() : "—");
 const money = (n, cur) => `${cur ?? ""} ${Number(n ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`.trim();

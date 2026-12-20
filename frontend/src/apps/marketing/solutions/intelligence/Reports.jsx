@@ -1,76 +1,113 @@
-import { useMemo } from "react";
-import { FileBarChart, DollarSign, Megaphone, TrendingUp } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { DollarSign, Megaphone, TrendingUp, Wallet, Plus, Pencil, Trash2 } from "lucide-react";
+import StatusBadge from "../../../../components/ui/StatusBadge";
+import ConfirmDialog from "../../../../components/ui/ConfirmDialog";
 import { useApi } from "../../../../hooks/useApi";
+import useAction from "../../../../hooks/useAction";
+import useRecordFocus from "../../../../hooks/useRecordFocus";
 import { marketing } from "../../../../services/api";
-import { SolutionShell, MetricGrid, Section, BarList, Loading, fmtMoney, fmtNum } from "../../components/mkt-ui";
+import { SolutionShell, MetricGrid, Section, Loading, ErrorNote, Modal, Field, TextInput, SelectInput, PrimaryBtn, GhostBtn, RowBtn, Table, Empty, Filters, rowCls, cell, fmtMoney, fmtNum } from "../../components/mkt-ui";
 
-const groupSum = (rows, key, field) => {
-  const map = {};
-  rows.forEach((r) => { const k = r[key] ?? "Other"; map[k] = (map[k] ?? 0) + (r[field] ?? 0); });
-  return Object.entries(map).map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
-};
+// Email is missing on purpose: those campaigns are made and sent in Email Studio.
+const CHANNELS = { paid_search: "Search ads", paid_social: "Social ads", social: "Social posts", display: "Display ads", event: "Events", print: "Print and outdoor", sms: "SMS", partner: "Partners", other: "Other" };
+const STATUS = { draft: ["Draft", "neutral"], scheduled: ["Scheduled", "indigo"], active: ["Active", "success"], running: ["Sending", "success"], paused: ["Paused", "warning"], completed: ["Finished", "info"], canceled: ["Canceled", "neutral"], failed: ["Failed", "danger"] };
+const AMOUNTS = [["budget", "Budget"], ["spent", "Spent so far"]];
+const RESULTS = [["revenue", "Revenue"], ["leads", "Leads"], ["clicks", "Clicks"], ["conversions", "Sales"]];
+const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : "");
+
+function Editor({ campaign, onClose }) {
+  const { run, busy } = useAction();
+  const email = campaign?.tracked;
+  const [f, setF] = useState(() => ({
+    name: campaign?.name ?? "", channel: campaign?.channel ?? "paid_social", status: campaign?.status ?? "active",
+    startDate: day(campaign?.startDate), endDate: day(campaign?.endDate),
+    ...Object.fromEntries([...AMOUNTS, ...RESULTS].map(([k]) => [k, campaign?.[k] || ""])),
+  }));
+  const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
+  const number = ([k, label]) => <Field key={k} label={label}><TextInput type="number" min={0} step={["leads", "clicks", "conversions"].includes(k) ? 1 : "any"} value={f[k]} onChange={set(k)} placeholder="0" /></Field>;
+  const save = async () => {
+    const data = email ? { budget: f.budget, spent: f.spent } : f;
+    if (await run(() => (campaign ? marketing.campaigns.update(campaign.id, data) : marketing.campaigns.create(data)), campaign ? "Saved" : "Campaign added")) onClose();
+  };
+  return (
+    <Modal title={campaign ? campaign.name : "Add a campaign"} onClose={onClose} dismissOnOutside={false}
+      description={email ? "Clicks, sales and revenue are tracked for email. Only the cost needs entering." : "For ads, events and anything else run outside ExecUI."}
+      footer={<><GhostBtn onClick={onClose}>Cancel</GhostBtn><PrimaryBtn disabled={busy || !f.name.trim()} onClick={save}>{busy ? "Saving…" : "Save"}</PrimaryBtn></>}>
+      {!email && (
+        <>
+          <Field label="Name"><TextInput value={f.name} onChange={set("name")} placeholder="Rainy season ads" /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Channel"><SelectInput value={f.channel} onChange={set("channel")}>{Object.entries(CHANNELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</SelectInput></Field>
+            <Field label="Status"><SelectInput value={f.status} onChange={set("status")}>{["draft", "active", "paused", "completed"].map((k) => <option key={k} value={k}>{STATUS[k][0]}</option>)}</SelectInput></Field>
+            <Field label="Start"><TextInput type="date" value={f.startDate} onChange={set("startDate")} /></Field>
+            <Field label="End"><TextInput type="date" value={f.endDate} onChange={set("endDate")} /></Field>
+          </div>
+        </>
+      )}
+      <div className="grid grid-cols-2 gap-3">{AMOUNTS.map(number)}{!email && RESULTS.map(number)}</div>
+    </Modal>
+  );
+}
 
 export default function Reports() {
-  const { data: campaigns, loading } = useApi(() => marketing.campaigns.list({ limit: 200 }), [], { pollingInterval: 120000 });
-  const all = campaigns ?? [];
-
-  const byChannel = useMemo(() => groupSum(all, "channel", "revenue"), [all]);
-  const byObjective = useMemo(() => groupSum(all, "objective", "revenue"), [all]);
-  const topRoi = useMemo(() => [...all].filter((c) => c.roi != null).sort((a, b) => (b.roi ?? 0) - (a.roi ?? 0)).slice(0, 8), [all]);
-
-  const totalRevenue = all.reduce((s, c) => s + (c.revenue ?? 0), 0);
-  const totalSpend = all.reduce((s, c) => s + (c.spent ?? 0), 0);
-  const avgRoi = all.filter((c) => c.roi != null).length ? Math.round(all.reduce((s, c) => s + (c.roi ?? 0), 0) / all.filter((c) => c.roi != null).length) : 0;
-
-  const metrics = [
-    { label: "Campaigns Reported", value: fmtNum(all.length), icon: Megaphone, color: "amber" },
-    { label: "Total Revenue", value: fmtMoney(totalRevenue), icon: DollarSign, color: "emerald" },
-    { label: "Total Spend", value: fmtMoney(totalSpend), icon: DollarSign, color: "violet" },
-    { label: "Avg ROI", value: avgRoi ? `${avgRoi}%` : "—", icon: TrendingUp, color: "sky" },
-  ];
+  const focus = useRecordFocus("open");
+  const { run } = useAction();
+  const { data, loading, error } = useApi(() => marketing.campaigns.list(), [], { pollingInterval: 120000 });
+  const [channel, setChannel] = useState("all");
+  const [editing, setEditing] = useState(null);
+  const [removing, setRemoving] = useState(null);
+  const all = data ?? [];
+  const names = [...new Set(all.map((c) => c.channelName))];
+  const shown = channel === "all" ? all : all.filter((c) => c.channelName === channel);
+  const revenue = all.reduce((s, c) => s + c.revenue, 0);
+  const spend = all.reduce((s, c) => s + c.spent, 0);
 
   return (
-    <SolutionShell solutionId="intelligence" title="Reports" subtitle="Cross-campaign performance reports and leaderboards">
-      <MetricGrid items={metrics} cols={4} loading={loading && all.length === 0} />
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Section title="Revenue by Channel" icon={FileBarChart}>
-          {loading && all.length === 0 ? <Loading rows={3} /> : <BarList items={byChannel} color="amber" format={fmtMoney} />}
-        </Section>
-        <Section title="Revenue by Objective" icon={FileBarChart}>
-          {loading && all.length === 0 ? <Loading rows={3} /> : <BarList items={byObjective} color="violet" format={fmtMoney} />}
-        </Section>
-      </div>
-
-      <Section title="Top Campaigns by ROI" icon={TrendingUp} pad={false}>
-        {loading && all.length === 0 ? <Loading table /> : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 dark:border-slate-800">
-                  {["Campaign", "Channel", "Revenue", "Spend", "Conversions", "ROI"].map((h) => (
-                    <th key={h} className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">{h}</th>
-                  ))}
+    <SolutionShell solutionId="intelligence" title="Campaigns" subtitle="What each campaign cost and what it brought in"
+      actions={<PrimaryBtn onClick={() => setEditing({})}><Plus size={15} /> Add campaign</PrimaryBtn>}>
+      {editing && <Editor campaign={editing.id ? editing : null} onClose={() => setEditing(null)} />}
+      {removing && (
+        <ConfirmDialog title={`Delete ${removing.name}?`} onClose={() => setRemoving(null)} onConfirm={async () => { await run(() => marketing.campaigns.delete(removing.id), "Campaign deleted"); setRemoving(null); }}>
+          <p>Its cost and results leave every marketing report.</p>
+        </ConfirmDialog>
+      )}
+      <ErrorNote error={error} />
+      <MetricGrid cols={4} loading={loading && !data} items={[
+        { label: "Campaigns", value: fmtNum(all.length), icon: Megaphone },
+        { label: "Revenue", value: fmtMoney(revenue), icon: DollarSign },
+        { label: "Spent", value: fmtMoney(spend), icon: Wallet },
+        { label: "Return on spend", value: spend ? `${(revenue / spend).toFixed(1)}×` : "—", icon: TrendingUp },
+      ]} />
+      {names.length > 1 && <Filters value={channel} onChange={setChannel} items={[{ id: "all", label: "All", count: all.length }, ...names.map((n) => ({ id: n, label: n, count: all.filter((c) => c.channelName === n).length }))]} />}
+      <Section pad={false}>
+        {loading && !data ? <Loading table /> : shown.length === 0 ? <Empty>No campaigns yet. Send one from <Link to="/marketing/engagement/email" className="font-medium text-indigo-600 dark:text-indigo-400">Email Studio</Link>, or add one you run elsewhere.</Empty> : (
+          <Table columns={["Campaign", "Status", "Spent", "Clicks", "Leads", "Sales", "Revenue", "Return", ""]}>
+            {shown.map((c) => {
+              const [label, variant] = STATUS[c.status] ?? [c.status, "neutral"];
+              return (
+                <tr key={c.id} data-record-id={c.id} className={focus.className(c.id, rowCls)}>
+                  <td className={cell}><span className="font-medium text-slate-900 dark:text-white">{c.name}</span><span className="block text-xs text-slate-500">{c.channelName}</span></td>
+                  <td className={cell}><StatusBadge label={label} variant={variant} /></td>
+                  <td className={cell}>{fmtMoney(c.spent)}</td>
+                  <td className={cell}>{fmtNum(c.clicks)}</td>
+                  <td className={cell}>{c.tracked ? "—" : fmtNum(c.leads)}</td>
+                  <td className={cell}>{fmtNum(c.conversions)}</td>
+                  <td className={cell}>{fmtMoney(c.revenue)}</td>
+                  <td className={cell}>{c.roi != null ? `${c.roi}%` : "—"}</td>
+                  <td className={cell}>
+                    <div className="flex justify-end gap-1">
+                      <RowBtn icon={Pencil} label={c.tracked ? `Record the cost of ${c.name}` : `Edit ${c.name}`} onClick={() => setEditing(c)} />
+                      {!c.tracked && <RowBtn icon={Trash2} danger label={`Delete ${c.name}`} onClick={() => setRemoving(c)} />}
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {topRoi.length === 0 ? (
-                  <tr><td colSpan={6} className="py-10 text-center text-sm text-slate-500">No reportable campaigns.</td></tr>
-                ) : topRoi.map((c) => (
-                  <tr key={c.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
-                    <td className="px-5 py-3 font-medium text-slate-900 dark:text-white">{c.name}</td>
-                    <td className="px-5 py-3 text-slate-500 capitalize">{c.channel}</td>
-                    <td className="px-5 py-3 text-slate-700 dark:text-slate-300">{fmtMoney(c.revenue)}</td>
-                    <td className="px-5 py-3 text-slate-700 dark:text-slate-300">{fmtMoney(c.spent)}</td>
-                    <td className="px-5 py-3 text-slate-700 dark:text-slate-300">{fmtNum(c.conversions)}</td>
-                    <td className="px-5 py-3"><span className="font-semibold text-emerald-600 dark:text-emerald-400">{c.roi}%</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              );
+            })}
+          </Table>
         )}
       </Section>
+      <p className="text-xs text-slate-500 dark:text-slate-400">Email revenue is the won deals whose contact clicked that email last, within 90 days of buying. For other channels it is the figure you enter.</p>
     </SolutionShell>
   );
 }

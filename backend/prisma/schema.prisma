@@ -57,6 +57,8 @@ model Tenant {
   campaigns               MarketingCampaign[]
   audiences               MarketingAudience[]
   experiments             MarketingExperiment[]
+  marketingWebCampaigns   MarketingWebCampaign[]
+  marketingWebSnippet     MarketingWebSnippet?
   bizTransactions         BizTransaction[]
   bizTaxPlans             BizTaxPlan[]
   bizInvestments          BizInvestment[]
@@ -167,6 +169,10 @@ model Tenant {
   passwordResets           PasswordReset[]
   crmSalesTargets          CrmSalesTarget[]
 
+  networkServices    NetworkService[]
+  networkServiceDays NetworkServiceDay[]
+  networkDocs        NetworkDoc[]
+
   @@index([deletionScheduledFor])
 }
 
@@ -245,22 +251,22 @@ model SocialAccount {
   @@index([tenantId, platform])
 }
 
-// A social post/campaign item, publishable to one or more platforms. Content
-// often originates from Einstein (AI) or the Engagement Content Builder.
+// A social post for one or more platforms. People post it on each platform
+// themselves and mark it here, so `published` always means it really went out.
 model SocialPost {
   id          String    @id @default(uuid())
   tenantId    String
   content     String
   mediaUrl    String?
   platforms   String[]  @default([])
-  status      String    @default("draft") // draft | scheduled | publishing | published | failed
+  status      String    @default("draft") // draft | scheduled | ready | published
   source      String    @default("manual") // manual | einstein | engagement
   scheduledAt DateTime?
   publishedAt DateTime?
   authorId    String?
   authorName  String?
-  results     Json      @default("{}") // per-platform outcome
-  metrics     Json      @default("{}") // per-platform reach/likes/comments/shares
+  results     Json      @default("{}") // { <platform>: { postedAt, url, by } }
+  metrics     Json      @default("{}") // per-platform reach/likes/comments/shares, as recorded
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
@@ -270,9 +276,8 @@ model SocialPost {
   @@index([tenantId, scheduledAt])
 }
 
-// An incoming social interaction (comment, mention, DM or review) that lands in
-// the Engagement Inbox — where the team replies to grow engagement. Real when a
-// platform API is connected; otherwise seeded with clearly-labelled samples.
+// A comment, mention, message or review someone on the team logged so it gets an
+// answer. `simulated` marks samples an early version made up; they are never shown.
 model SocialEngagement {
   id           String    @id @default(uuid())
   tenantId     String
@@ -285,7 +290,7 @@ model SocialEngagement {
   status       String    @default("new") // new | replied | archived
   replyText    String?
   repliedAt    DateTime?
-  simulated    Boolean   @default(true)
+  simulated    Boolean   @default(false)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -998,6 +1003,46 @@ model MarketingExperiment {
   @@index([tenantId, createdAt])
 }
 
+// A banner or popup shown on the organization's own website by its snippet.
+// Counts are per visit, per version; nothing about the visitor is kept.
+model MarketingWebCampaign {
+  id          String    @id @default(uuid())
+  tenantId    String
+  name        String
+  status      String    @default("draft") // draft | active | paused
+  placement   String    @default("banner") // banner | popup
+  pagePath    String    @default("*") // "*", "/pricing" or "/blog/*"
+  headline    String
+  body        String?
+  buttonText  String?
+  buttonUrl   String?
+  versionB    Json? // { headline, body, buttonText }: shown to half the visits
+  startsAt    DateTime?
+  endsAt      DateTime?
+  viewsA      Int       @default(0)
+  clicksA     Int       @default(0)
+  viewsB      Int       @default(0)
+  clicksB     Int       @default(0)
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+}
+
+// The organization's website snippet: its public key, and where it was last seen.
+model MarketingWebSnippet {
+  tenantId   String    @id
+  publicKey  String    @unique
+  lastSeenAt DateTime?
+  lastHost   String?
+  createdAt  DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
 // -- Services / Business Operations Models ------------------------------------
 
 model BizTransaction {
@@ -1177,9 +1222,9 @@ model NetworkAutomationJob {
   status      String    @default("pending") // pending | queued | running | success | failed
   lastRun     DateTime?
   duration    String?
-  // What actually runs it. Only "discovery" has a runner (the collector); a job
-  // without one can be planned but not run, and says so.
-  kind        String? // discovery
+  // What actually runs it. "discovery" and "config_backup" run on the
+  // collector; older jobs of another kind are kept but refuse to run.
+  kind        String? // discovery | config_backup
   lastResult  String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -3298,4 +3343,60 @@ model NewsletterSubscriber {
   createdAt      DateTime  @default(now())
 
   @@index([status, resendSyncedAt])
+}
+
+// A website or API the organization wants watched. ExecUI requests it every
+// five minutes (network.watch.js) and keeps the counts by day.
+model NetworkService {
+  id            String    @id @default(uuid())
+  tenantId      String
+  name          String
+  url           String
+  target        Float     @default(99.5) // availability aimed for, in percent
+  enabled       Boolean   @default(true)
+  status        String    @default("waiting") // waiting | up | down
+  failures      Int       @default(0) // in a row
+  lastCheckedAt DateTime?
+  lastLatencyMs Int?
+  lastError     String?
+  certExpiresAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  tenant Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  days   NetworkServiceDay[]
+
+  @@index([tenantId])
+  @@index([enabled, lastCheckedAt])
+}
+
+model NetworkServiceDay {
+  serviceId String
+  tenantId  String
+  day       DateTime @db.Date
+  checks    Int      @default(0)
+  failed    Int      @default(0)
+  latencyMs Int      @default(0) // sum over the checks that were answered
+
+  tenant  Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  service NetworkService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([serviceId, day])
+  @@index([tenantId])
+}
+
+// Runbooks, contacts and notes about the network, written by the team.
+model NetworkDoc {
+  id          String   @id @default(uuid())
+  tenantId    String
+  title       String
+  category    String   @default("Runbook")
+  body        String
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
 }

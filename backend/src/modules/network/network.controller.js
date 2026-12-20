@@ -2,6 +2,8 @@ import * as svc from "./network.service.js";
 import * as collectors from "./network.collectors.js";
 import { syncMonitoring as runMonitoringSync } from "./network.monitoring.js";
 import * as backups from "./network.backups.js";
+import * as watch from "./network.watch.js";
+import * as library from "./network.library.js";
 import { sendError } from "../../lib/errors.js";
 // Company-wide figures are worked out once and shared by everyone in the organization.
 import { shared } from "../../lib/cache.js";
@@ -56,8 +58,6 @@ export const resolveIncident     = handle((req) => svc.resolveIncident(tid(req),
 export const escalateIncident    = handle((req) => svc.escalateIncident(tid(req), req.params.id));
 
 // Service health
-export const listServiceHealth = handle((req) => svc.listServiceHealth(tid(req)));
-export const getServiceHealth  = handle((req) => svc.getServiceHealth(tid(req), req.params.id));
 
 // Capacity
 export const getCapacityLinks   = handle((req) => svc.getCapacityLinks(tid(req)));
@@ -82,12 +82,8 @@ export const listBackups  = handle((req) => svc.listBackups(tid(req), req.query)
 export const createBackup = handle((req) => svc.createBackup(tid(req), req.body));
 
 // Docs
-export const listDocs = handle((req) => svc.listDocs(tid(req)));
-export const getDoc   = handle((req) => svc.getDoc(tid(req), req.params.id));
 
 // Policies
-export const listPolicies = handle((req) => svc.listPolicies(tid(req)));
-export const checkPolicy  = handle((req) => svc.checkPolicy(tid(req), req.params.id));
 
 // Settings
 export const getNetworkSettings    = handle((req) => svc.getNetworkSettings(tid(req)));
@@ -127,7 +123,6 @@ export const updateFirewallRule = handle((req) => svc.updateFirewallRule(tid(req
 export const deleteFirewallRule = handle((req) => svc.deleteFirewallRule(tid(req), req.params.id));
 export const toggleFirewallRule = handle((req) => svc.toggleFirewallRule(tid(req), req.params.id));
 export const getFirewallZones   = handle((req) => svc.getFirewallZones(tid(req)));
-export const getFirewallLogs    = handle((req) => svc.getFirewallLogs(tid(req)));
 
 // Global sync
 export const syncAllNetwork = handle((req) => svc.syncAllNetwork(tid(req)));
@@ -141,3 +136,14 @@ export const syncMonitoring  = handle((req) => runMonitoringSync(tid(req)));
 export const listConfigVersions = handle((req) => backups.listVersions(tid(req), req.params.id));
 export const getConfigVersion   = handle((req) => backups.getVersion(tid(req), req.params.id, req.user.userId));
 export const diffConfigVersion  = handle((req) => backups.diffVersion(tid(req), req.params.id, req.user.userId));
+
+// Watched services, the team's documents and the policy checks
+export const listServices  = handle((req) => watch.listServices(tid(req)));
+export const createService = handle((req) => watch.createService(tid(req), req.body));
+export const updateService = handle((req) => watch.updateService(tid(req), req.params.id, req.body));
+export const deleteService = handle((req) => watch.deleteService(tid(req), req.params.id));
+export const listDocs      = handle((req) => library.listDocs(tid(req)));
+export const createDoc     = handle((req) => library.createDoc(tid(req), req.user.id, req.body));
+export const updateDoc     = handle((req) => library.updateDoc(tid(req), req.user.id, req.params.id, req.body));
+export const deleteDoc     = handle((req) => library.deleteDoc(tid(req), req.params.id));
+export const listPolicies  = handle((req) => library.listPolicies(tid(req)));

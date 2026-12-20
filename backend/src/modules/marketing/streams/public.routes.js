@@ -14,20 +14,12 @@ import { runUnscoped, runWithTenant } from "../../../lib/tenantContext.js";
 import { log } from "../../../lib/logger.js";
 import { submitForm, ingestEvents } from "./ingest.js";
 import { hashKey } from "./streams.service.js";
+import { limited, resetLimits } from "./limits.js";
 import { sendError } from "../../../lib/errors.js";
 
 const router = express.Router();
 
-// ── Rate limits (per instance; enough to stop a script hammering one form) ──
-const hits = new Map();
-export function limited(key, max, windowMs = 60_000, now = Date.now()) {
-  const arr = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
-  arr.push(now);
-  hits.set(key, arr);
-  if (hits.size > 50_000) for (const [k, v] of hits) if (!v.some((t) => now - t < windowMs)) hits.delete(k);
-  return arr.length > max;
-}
-export const resetLimits = () => hits.clear();
+export { limited, resetLimits };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const page = (title, body) => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>

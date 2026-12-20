@@ -1,5 +1,6 @@
 import prisma from "../../config/database.js";
 import { shared } from "../../lib/cache.js";
+import { summary as marketingSummary } from "../marketing/intelligence.service.js";
 import { accessFor, DEPT_LABELS, SECTIONS } from "../access/access.policy.js";
 import { INDUSTRIES, GENERAL } from "../crm/industries/registry.js";
 import { entitlementsFor } from "../billing/plans.config.js";
@@ -8,16 +9,17 @@ import { sendEmail } from "../../lib/email.js";
 import { notify } from "../notifications/notifications.service.js";
 import { brandingFor, senderFor } from "../settings/settings.service.js";
 
-const pct = (n, d) => (d > 0 ? Math.round((n / d) * 100) : 0);
+// Nothing to measure is null ("—" on screen), never 0%: "0% uptime" reads as an outage.
+const pct = (n, d) => (d > 0 ? Math.round((n / d) * 100) : null);
 const money = (n) => Math.round(n || 0);
 
 // Zero-filled section shapes — used whenever a metric query fails or a section
 // isn't computed, so the dashboard degrades gracefully instead of erroring.
 const DEFAULT_METRICS = {
-  crm:       { openDeals: 0, pipelineValue: 0, wonValue: 0, clients: 0, winRate: 0 },
-  marketing: { activeCampaigns: 0, audiences: 0, conversions: 0, leads: 0, reach: 0, revenue: 0 },
-  network:   { devices: 0, devicesUp: 0, uptimePct: 0, openAlerts: 0, criticalAlerts: 0 },
-  services:  { revenue: 0, expenses: 0, netProfit: 0, margin: 0, activeProjects: 0, openTasks: 0, completedTasks: 0, taskCompletion: 0, sops: 0 },
+  crm:       { openDeals: 0, pipelineValue: 0, wonValue: 0, clients: 0, winRate: null },
+  marketing: { activeCampaigns: 0, audiences: 0, conversions: 0, revenue: 0, subscribed: 0, consentPct: null },
+  network:   { devices: 0, devicesUp: 0, uptimePct: null, openAlerts: 0, criticalAlerts: 0 },
+  services:  { revenue: 0, expenses: 0, netProfit: 0, margin: null, activeProjects: 0, openTasks: 0, completedTasks: 0, taskCompletion: null, sops: 0 },
 };
 
 function gaugeStatus(v) {
@@ -25,17 +27,16 @@ function gaugeStatus(v) {
   if (v >= 85) return "Excellent";
   if (v >= 70) return "Good";
   if (v >= 50) return "Fair";
-  if (v > 0)   return "Needs attention";
-  return "No data";
+  return "Needs attention";
 }
 
 // ── Per-section live metrics (tenant-scoped) ──────────────────────────────────
 async function crmMetrics(tenantId) {
-  const [open, openAgg, wonAgg, total, clients] = await Promise.all([
+  const [open, openAgg, wonAgg, lost, clients] = await Promise.all([
     prisma.crmOpportunity.count({ where: { tenantId, status: "active" } }),
     prisma.crmOpportunity.aggregate({ where: { tenantId, status: "active" }, _sum: { value: true } }),
     prisma.crmOpportunity.aggregate({ where: { tenantId, status: "won" }, _sum: { value: true } }),
-    prisma.crmOpportunity.count({ where: { tenantId } }),
+    prisma.crmOpportunity.count({ where: { tenantId, status: "lost" } }),
     // CRM accounts are contacts; Business Services no longer keeps its own clients.
     prisma.contact.count({ where: { tenantId } }),
   ]);
@@ -45,25 +46,19 @@ async function crmMetrics(tenantId) {
     pipelineValue: money(openAgg._sum.value),
     wonValue: money(wonAgg._sum.value),
     clients,
-    winRate: pct(won, total),
+    winRate: pct(won, won + lost),
   };
 }
 
 async function marketingMetrics(tenantId) {
-  const [active, audiences, agg] = await Promise.all([
+  const [active, audiences, results, subscribed, contacts] = await Promise.all([
     prisma.marketingCampaign.count({ where: { tenantId, status: { in: ["active", "running", "live"] } } }),
     prisma.marketingAudience.count({ where: { tenantId } }),
-    prisma.marketingCampaign.aggregate({ where: { tenantId }, _sum: { conversions: true, leads: true, revenue: true } }),
+    marketingSummary(tenantId),
+    prisma.marketingConsent.count({ where: { tenantId, channel: "email", status: "subscribed" } }),
+    prisma.contact.count({ where: { tenantId } }),
   ]);
-  const reachAgg = await prisma.marketingAudience.aggregate({ where: { tenantId }, _sum: { size: true } });
-  return {
-    activeCampaigns: active,
-    audiences,
-    conversions: agg._sum.conversions || 0,
-    leads: agg._sum.leads || 0,
-    reach: reachAgg._sum.size || 0,
-    revenue: money(agg._sum.revenue),
-  };
+  return { activeCampaigns: active, audiences, conversions: results.totalConversions, revenue: money(results.totalRevenue), subscribed, consentPct: pct(subscribed, contacts) };
 }
 
 async function networkMetrics(tenantId) {
@@ -88,7 +83,7 @@ async function servicesMetrics(tenantId) {
   const revenue = money(income._sum.amount), expenses = money(expense._sum.amount);
   return {
     revenue, expenses, netProfit: revenue - expenses,
-    margin: revenue > 0 ? pct(revenue - expenses, revenue) : 0,
+    margin: pct(revenue - expenses, revenue),
     activeProjects: projects,
     openTasks: totalTasks - doneTasks,
     completedTasks: doneTasks,
@@ -109,19 +104,19 @@ function buildKpis(deptKey, m) {
         k("openDeals", "Open Deals", (m.crm?.openDeals ?? 0), "", "/crm/opportunities"),
         k("pipeline", "Pipeline Value", (m.crm?.pipelineValue ?? 0), "$", "/crm/opportunities"),
         k("clients", "Active Clients", (m.crm?.clients ?? 0), "", "/crm/accounts"),
-        k("winRate", "Win Rate", (m.crm?.winRate ?? 0), "%", "/crm/analytics"),
+        k("winRate", "Win Rate", (m.crm?.winRate ?? null), "%", "/crm/analytics"),
       ];
     case "marketing":
       return [
         k("campaigns", "Active Campaigns", (m.marketing?.activeCampaigns ?? 0), "", "/marketing/engagement"),
-        k("audiences", "Audiences", (m.marketing?.audiences ?? 0), "", "/marketing/account-engagement"),
-        k("reach", "Audience Reach", (m.marketing?.reach ?? 0), "", "/marketing/intelligence"),
-        k("conversions", "Conversions", (m.marketing?.conversions ?? 0), "", "/marketing/intelligence"),
+        k("audiences", "Segments", (m.marketing?.audiences ?? 0), "", "/marketing/datacloud/segments"),
+        k("subscribed", "Agreed to Email", (m.marketing?.subscribed ?? 0), "", "/marketing/engagement/email"),
+        k("conversions", "Sales from Marketing", (m.marketing?.conversions ?? 0), "", "/marketing/intelligence"),
       ];
     case "it":
       return [
         k("devices", "Managed Devices", (m.network?.devices ?? 0), "", "/network"),
-        k("uptime", "Uptime", (m.network?.uptimePct ?? 0), "%", "/network"),
+        k("uptime", "Uptime", (m.network?.uptimePct ?? null), "%", "/network"),
         k("alerts", "Open Alerts", (m.network?.openAlerts ?? 0), "", "/network"),
         k("critical", "Critical", (m.network?.criticalAlerts ?? 0), "", "/network"),
       ];
@@ -130,21 +125,22 @@ function buildKpis(deptKey, m) {
         k("revenue", "Revenue", (m.services?.revenue ?? 0), "$", "/services/financial"),
         k("expenses", "Expenses", (m.services?.expenses ?? 0), "$", "/services/financial"),
         k("profit", "Net Profit", (m.services?.netProfit ?? 0), "$", "/services/financial"),
-        k("margin", "Margin", (m.services?.margin ?? 0), "%", "/services/financial"),
+        k("margin", "Margin", (m.services?.margin ?? null), "%", "/services/financial"),
       ];
     case "operations":
       return [
         k("projects", "Active Projects", (m.services?.activeProjects ?? 0), "", "/services/team"),
         k("openTasks", "Open Tasks", (m.services?.openTasks ?? 0), "", "/services/team"),
-        k("uptime", "Network Uptime", (m.network?.uptimePct ?? 0), "%", "/network"),
+        k("uptime", "Network Uptime", (m.network?.uptimePct ?? null), "%", "/network"),
         k("sops", "Active SOPs", (m.services?.sops ?? 0), "", "/services/operation"),
       ];
     default: // executive
       return [
-        k("revenue", "Revenue", m.services?.revenue ?? 0, "$", "/services/financial"),
+        k("won", "Sales Won", m.crm?.wonValue ?? 0, "$", "/crm/opportunities"),
+        k("revenue", "Income Recorded", m.services?.revenue ?? 0, "$", "/services/financial"),
         k("openDeals", "Open Deals", m.crm?.openDeals ?? 0, "", "/crm/opportunities"),
         k("campaigns", "Active Campaigns", m.marketing?.activeCampaigns ?? 0, "", "/marketing/engagement"),
-        k("uptime", "Network Uptime", m.network?.uptimePct ?? 0, "%", "/network"),
+        k("uptime", "Network Uptime", m.network?.uptimePct ?? null, "%", "/network"),
         k("clients", "Active Clients", m.crm?.clients ?? 0, "", "/crm/accounts"),
         k("projects", "Active Projects", m.services?.activeProjects ?? 0, "", "/services/team"),
       ];
@@ -154,14 +150,14 @@ function buildKpis(deptKey, m) {
 function buildGauge(deptKey, m) {
   let value = null, label = "Department Efficiency";
   switch (deptKey) {
-    case "sales":      value = (m.crm?.winRate ?? 0);            label = "Sales Efficiency"; break;
-    case "marketing":  value = (m.marketing?.activeCampaigns ?? 0) > 0 ? Math.min(100, pct((m.marketing?.conversions ?? 0), Math.max(1, (m.marketing?.leads ?? 0))) || (m.marketing?.activeCampaigns ?? 0) * 10) : 0; label = "Marketing Efficiency"; break;
-    case "it":         value = (m.network?.uptimePct ?? 0);       label = "Network Health"; break;
-    case "finance":    value = (m.services?.margin ?? 0);         label = "Financial Efficiency"; break;
-    case "operations": value = (m.services?.taskCompletion ?? 0); label = "Operational Efficiency"; break;
+    case "sales":      value = (m.crm?.winRate ?? null);            label = "Sales Efficiency"; break;
+    case "marketing":  value = m.marketing?.consentPct ?? null;    label = "Contacts Who Agreed to Email"; break;
+    case "it":         value = (m.network?.uptimePct ?? null);       label = "Network Health"; break;
+    case "finance":    value = (m.services?.margin ?? null);         label = "Financial Efficiency"; break;
+    case "operations": value = (m.services?.taskCompletion ?? null); label = "Operational Efficiency"; break;
     default: {
       const parts = [m.crm?.winRate, m.network?.uptimePct, m.services?.taskCompletion, m.services?.margin].filter((x) => typeof x === "number");
-      value = parts.length ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length) : 0;
+      value = parts.length ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length) : null;
       label = "Enterprise Efficiency";
     }
   }
@@ -299,7 +295,8 @@ export async function emailReport(userId, tenantId) {
     getDashboard(userId, tenantId),
   ]);
   const fmt = (kpi) =>
-    kpi.unit === "$" ? `$${Number(kpi.value ?? 0).toLocaleString()}`
+    kpi.value == null ? "—"
+    : kpi.unit === "$" ? `$${Number(kpi.value ?? 0).toLocaleString()}`
     : kpi.unit === "%" ? `${kpi.value ?? 0}%`
     : String(kpi.value ?? 0);
 

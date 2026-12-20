@@ -1,6 +1,9 @@
 # Marketing module — Phase 1 audit and target architecture
 
 Audited 2026-11-25 against the code on `claude/epic-heisenberg-9jec64`.
+> This is the state **before** the rebuild, kept for its reasoning. For what
+> works today see [DATA-STATUS.md](../DATA-STATUS.md).
+
 Classification letters follow the rebuild brief:
 **A** fully functional · **B** persists, execution incomplete · **C** UI without
 working backend · **D** fake/simulated · **E** CRM data relabelled as marketing ·

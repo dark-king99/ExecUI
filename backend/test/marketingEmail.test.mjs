@@ -306,10 +306,10 @@ test("email campaigns end to end", { skip: !HAS_DB && "DATABASE_URL not set" }, 
     assert.equal(cancelled.skipped, 1);
   });
 
-  await t.test("old shortcuts that only flipped a status now refuse", async () => {
-    await assert.rejects(inT(() => legacy.startCampaign(tenantId, campaign.id)), /Email Studio/);
-    await assert.rejects(inT(() => legacy.activateAudience(tenantId, audience.id)), /destination/);
-    await assert.rejects(inT(() => legacy.createLookalikeAudience(tenantId, audience.id)), /advertising platform/);
+  await t.test("only sending an email campaign changes its status", async () => {
+    const before = await inT(() => email.getEmailCampaign(tenantId, campaign.id));
+    const after = await inT(() => legacy.updateCampaign(tenantId, campaign.id, { status: "active", revenue: 999, spent: 50 }));
+    assert.deepEqual([after.status, after.revenue, after.spent], [before.status, 0, 50]);
   });
 
   await t.test("another organization can't see or touch the campaign", async () => {

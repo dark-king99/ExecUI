@@ -6,7 +6,7 @@ import Login from "../auth/Login";
 import SsoCallback from "../auth/SsoCallback";
 import EnterpriseOnboarding from "../auth/EnterpriseOnboarding";
 import { SidebarProvider } from "../components/SidebarContext";
-import SidebarInset from "../components/SidebarInset";
+import SidebarInset, { MenuButton } from "../components/SidebarInset";
 import Navbar from "../components/Navbar";
 import { ToastProvider } from "../components/ui/Toast";
 import { Toaster } from "../components/ui/sonner";
@@ -178,7 +178,9 @@ function AppLayout({ user, setUser, roleToUse, effectiveRole, setEffectiveRole }
           />
         )}
 
-        <main className="flex-1 overflow-y-auto p-6">
+        {hideNavbar && <div className="flex h-12 shrink-0 items-center border-b border-slate-100 bg-white px-3 dark:border-slate-800/70 dark:bg-slate-950 md:hidden"><MenuButton /></div>}
+
+        <main className="flex-1 overflow-y-auto p-4 md:p-6">
           <Breadcrumbs />
           <ErrorBoundary>
             <PageSuspense>
@@ -278,6 +280,10 @@ function AppLayout({ user, setUser, roleToUse, effectiveRole, setEffectiveRole }
                 <Route path="/marketing" element={guard("marketing", <MarketingSolutions />)} />
                 {MARKETING_ROUTES.map(({ path, Component, solution }) => (
                   <Route key={path} path={path} element={guard("marketing", <Component />, solution)} />
+                ))}
+                {/* Pages folded into others; old links keep working. */}
+                {[["account-engagement/studio", "engagement/journeys"], ["personalization/recipes", "personalization/campaigns"], ["personalization/decisions", "einstein/predictive"]].map(([from, to]) => (
+                  <Route key={from} path={`/marketing/${from}`} element={<Navigate to={`/marketing/${to}`} replace />} />
                 ))}
                 {/* Marketing industry modules — additive layer, same engine as CRM */}
                 <Route path="/marketing/i/:industryId/:objectType" element={guard("marketing", <IndustryObjectPage />)} />

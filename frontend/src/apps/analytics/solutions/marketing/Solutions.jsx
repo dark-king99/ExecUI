@@ -37,7 +37,7 @@ function SolCard({ icon: Icon, name, color, stats }) {
 
 export default function Solutions() {
   const { data: campaigns, loading } = useApi(() => marketing.campaigns.summary(), [], { pollingInterval: 120000 });
-  const { data: personalization } = useApi(() => marketing.personalization.metrics(), [], { pollingInterval: 120000 });
+  const { data: personalization } = useApi(() => marketing.web.metrics(), [], { pollingInterval: 120000 });
   const { data: cdp } = useApi(() => marketing.cdp.metrics(), [], { pollingInterval: 120000 });
   const { data: analytics } = useApi(() => marketing.analytics.summary(), [], { pollingInterval: 120000 });
   const { data: experiments } = useApi(() => marketing.experiments.list(), [], { pollingInterval: 120000 });
@@ -52,9 +52,9 @@ export default function Solutions() {
 
   const cards = [
     { icon: Megaphone, name: "Engagement", color: "violet", stats: [{ label: "Active", value: fmtNum(c.active ?? 0) }, { label: "Total", value: fmtNum(c.total ?? 0) }] },
-    { icon: SlidersHorizontal, name: "Personalization", color: "pink", stats: [{ label: "Active", value: fmtNum(p.active ?? 0) }, { label: "Avg Lift", value: p.lift != null ? `+${p.lift}%` : "—" }] },
+    { icon: SlidersHorizontal, name: "Personalization", color: "pink", stats: [{ label: "Active", value: fmtNum(p.active ?? 0) }, { label: "Click rate", value: p.clickRate != null ? `${p.clickRate}%` : "—" }] },
     { icon: Database, name: "Customer Data", color: "indigo", stats: [{ label: "Profiles", value: fmtNum(d.totalProfiles ?? 0) }, { label: "Sources", value: fmtNum(d.activeSources ?? 0) }] },
-    { icon: BarChart3, name: "Intelligence", color: "amber", stats: [{ label: "Revenue", value: a.totalRevenueFmt ?? fmtMoney(a.totalRevenue) }, { label: "ROAS", value: a.roas != null ? `${a.roas}×` : "—" }] },
+    { icon: BarChart3, name: "Intelligence", color: "amber", stats: [{ label: "Revenue", value: a.totalRevenueFmt ?? fmtMoney(a.totalRevenue) }, { label: "Return", value: a.roas != null ? `${a.roas}×` : "—" }] },
     { icon: MessageSquareText, name: "ExecAI", color: "emerald", stats: [{ label: "Experiments", value: fmtNum(exp.length) }, { label: "Running", value: fmtNum(exp.filter((e) => e.status === "running").length) }] },
     { icon: ShoppingCart, name: "Commerce", color: "rose", stats: [{ label: "Orders", value: fmtNum(cm.totalOrders ?? 0) }, { label: "Revenue", value: cm.totalRevenueFmt ?? fmtMoney(cm.totalRevenue) }] },
   ];

@@ -20,8 +20,8 @@ import {
   LifeBuoy, BookOpen, Search, Send, ArrowLeft, Mail, CheckCircle2, Clock,
   AlertTriangle, ThumbsUp, ThumbsDown, Star, Plus, LogOut, ChevronRight,
 } from "lucide-react";
+import { cn as cls } from "@/lib/utils";
 
-const cls = (...a) => a.filter(Boolean).join(" ");
 const field = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-white";
 const when = (d) => (d ? new Date(d).toLocaleString() : "—");
 const day = (d) => (d ? new Date(d).toLocaleDateString() : "—");

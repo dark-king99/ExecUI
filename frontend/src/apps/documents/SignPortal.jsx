@@ -19,8 +19,8 @@ import { signing } from "../../services/api";
 import {
   FileText, ShieldCheck, AlertTriangle, CheckCircle2, Clock, Download, XCircle,
 } from "lucide-react";
+import { cn as cls } from "@/lib/utils";
 
-const cls = (...a) => a.filter(Boolean).join(" ");
 const bytes = (n) => (!n ? "" : n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
 // The counterparty is signing the SENDER's document, so the page wears the

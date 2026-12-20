@@ -58,7 +58,18 @@ router.post("/consent/import", consentWrite, handle((req) => foundation.importCo
 router.post("/consent/suppressions", consentWrite, handle((req) => foundation.suppress(tid(req), req.body?.email, "manual", req.body?.detail)));
 router.delete("/consent/suppressions/:email", consentWrite, handle((req) => foundation.unsuppress(tid(req), req.params.email)));
 
-// Audience rules + members
+// Audiences, their rules and their members
+router.get("/audiences", handle((req) => audiences.list(tid(req), req.query)));
+router.get("/audiences/activation", handle((req) => audiences.activation(tid(req))));
+router.post("/audiences", handle((req) => audiences.create(tid(req), req.body ?? {})));
+router.delete("/audiences/:id", consentWrite, handle((req) => audiences.remove(tid(req), req.params.id)));
+router.get("/audiences/:id/members", handle((req) => audiences.members(tid(req), req.params.id)));
+router.get("/audiences/:id/export", consentWrite, async (req, res) => {
+  try {
+    const { name, csv } = await audiences.exportCsv(tid(req), uid(req), req.params.id);
+    res.set("Content-Disposition", `attachment; filename="${name.replace(/[^\w-]+/g, "-").slice(0, 60) || "audience"}.csv"`).type("text/csv").send(csv);
+  } catch (e) { sendError(res, e); }
+});
 router.put("/audiences/:id/definition", consentWrite, handle((req) => audiences.setDefinition(tid(req), req.params.id, req.body ?? {})));
 router.get("/audiences/:id/preview", handle((req) => audiences.preview(tid(req), req.params.id)));
 router.post("/audiences/:id/members", consentWrite, handle((req) => audiences.addMembers(tid(req), req.params.id, req.body?.contactIds)));

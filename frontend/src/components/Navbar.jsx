@@ -11,6 +11,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
 
 import { searchApp } from "../lib/searchIndex";
 import NotificationBell from "./NotificationBell";
+import { MenuButton } from "./SidebarInset";
 
 function NavItem({ icon: Icon, label, onClick }) {
   return (
@@ -53,7 +54,7 @@ function NavSearch({ user, role }) {
   };
 
   return (
-    <div ref={boxRef} className="relative max-w-[240px] w-full">
+    <div ref={boxRef} className="relative min-w-0 w-full max-w-xs">
       <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
       <input
         type="text"
@@ -121,13 +122,15 @@ export default function Navbar({ user, onLogout, roleToUse }) {
   // the menus below only orders them against each other — it can never lift them
   // over a card in <main>. Raising the header itself is what does that.
   return (
-    <header className="relative z-50 h-14 shrink-0 bg-white dark:bg-slate-950/95 border-b border-slate-100 dark:border-slate-800/70 flex items-center px-5 gap-90">
+    <header className="relative z-50 h-14 shrink-0 bg-white dark:bg-slate-950/95 border-b border-slate-100 dark:border-slate-800/70 flex items-center px-3 sm:px-5 gap-2 sm:gap-4">
+
+      <MenuButton />
 
       {/* ── Search ───────────────────────────────────────────────────── */}
       <NavSearch user={user} role={roleToUse ?? user?.role} />
 
       {/* ── Quick nav ────────────────────────────────────────────────── */}
-      <nav className="flex items-center gap-0.5 ml-2">
+      <nav className="hidden lg:flex items-center gap-0.5 ml-2">
         <NavItem icon={Layers}   label="Services"  onClick={() => navigate("/services")} />
         <NavItem icon={Network}  label="Network"   onClick={() => navigate("/network")} />
         <NavItem icon={BarChart3} label="Analytics" onClick={() => navigate("/analytics")} />
@@ -135,7 +138,7 @@ export default function Navbar({ user, onLogout, roleToUse }) {
       </nav>
 
       {/* ── Right side ───────────────────────────────────────────────── */}
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
 
         {/* Theme toggle */}
         <button

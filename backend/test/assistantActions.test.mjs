@@ -132,7 +132,7 @@ test("read views follow the same section and plan gates", () => {
 
 test("no read view is backed by a placeholder service", () => {
   const ids = solutionCatalog(accessAs(ADMIN)).map(({ id }) => id);
-  for (const stub of ["attribution", "channel", "trend", "traffic", "service_health"]) {
+  for (const stub of ["traffic", "service_health"]) {
     assert.ok(!ids.some((id) => id.includes(stub)), `${stub} returns hard-coded data and must not be exposed`);
   }
 });

@@ -37,8 +37,8 @@ import Payroll from "./Payroll";
 import {
   Users, Search, CalendarDays, Clock, Plus, Eye, Wallet, UserCog, AlertTriangle, CheckCircle2, XCircle, History, X,
 } from "lucide-react";
+import { cn as cls } from "@/lib/utils";
 
-const cls = (...a) => a.filter(Boolean).join(" ");
 const input = "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white";
 const day = (d) => (d ? new Date(d).toLocaleDateString() : "—");
 const when = (d) => (d ? new Date(d).toLocaleString() : "—");

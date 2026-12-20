@@ -58,7 +58,7 @@ export function SolutionShell({ solutionId, title, subtitle, actions, children }
       </div>
 
       {(title || actions) && (
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4 sm:flex-nowrap">
           <div>
             {title && <h1 className="text-xl font-semibold text-slate-900 dark:text-white">{title}</h1>}
             {subtitle && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>}
@@ -107,6 +107,7 @@ export function Section({ title, subtitle, icon: Icon, actions, children, classN
 
 /** Horizontal bar list. items: [{ label, value, sub?, max? }] */
 export function BarList({ items, color = "orange", format = (v) => v }) {
+  if (!items.length) return <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">Nothing recorded yet.</p>;
   const max = Math.max(...items.map((i) => i.max ?? i.value ?? 0), 1);
   const c = colorOf(color);
   return (
@@ -118,7 +119,7 @@ export function BarList({ items, color = "orange", format = (v) => v }) {
             <span className="text-slate-500 dark:text-slate-400 shrink-0 ml-2">{format(it.value)}{it.sub && <span className="text-slate-400 ml-1.5">{it.sub}</span>}</span>
           </div>
           <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-            <div className={`h-full rounded-full ${c.bg}`} style={{ width: `${Math.max(2, ((it.value ?? 0) / max) * 100)}%` }} />
+            <div className={`h-full rounded-full ${c.bg}`} style={{ width: `${it.value > 0 ? Math.max(2, (it.value / max) * 100) : 0}%` }} />
           </div>
         </div>
       ))}
@@ -167,15 +168,7 @@ export function Field({ label, children }) {
 export function TextInput(props) { return <input {...props} className={fieldCls} />; }
 export function SelectInput({ children, ...props }) { return <select {...props} className={fieldCls}>{children}</select>; }
 
-/** Small icon button for a table row or a card. Always visible, so it works by touch and keyboard. */
-export function RowBtn({ icon: Icon, label, danger, ...props }) {
-  return (
-    <button type="button" {...props} title={label} aria-label={label}
-      className={`inline-flex items-center justify-center rounded-lg p-1.5 text-slate-400 transition disabled:opacity-40 ${danger ? "hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20" : "hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"}`}>
-      <Icon size={15} />
-    </button>
-  );
-}
+export { default as RowBtn } from "../../../components/ui/RowBtn";
 
 /** How close a rep or the team is to target. No target set: say so, show no number. */
 export function Attainment({ pct }) {
@@ -204,7 +197,7 @@ export function GhostBtn({ children, ...props }) {
 export const fmtMoney = (v) => {
   if (v == null || isNaN(v)) return "—";
   if (Math.abs(v) >= 1_000_000) return `$${(v / 1_000_000).toFixed(1)}M`;
-  if (Math.abs(v) >= 1_000) return `$${(v / 1_000).toFixed(0)}k`;
+  if (Math.abs(v) >= 1_000) return `$${(v / 1_000).toFixed(Math.abs(v) < 10_000 ? 1 : 0)}k`; // $1.5k, not $2k
   return `$${Math.round(v)}`;
 };
 export const fmtNum = (v) => (v == null || isNaN(v) ? "—" : Number(v).toLocaleString());

@@ -1,49 +1,36 @@
-import {
-  Eye, TrendingUp, Users, Layers,
-} from "lucide-react";
+import { Link } from "react-router-dom";
+import { Eye, MousePointerClick, Globe, TrendingUp, Layers } from "lucide-react";
 import { useApi } from "../../../../hooks/useApi";
 import { marketing } from "../../../../services/api";
-import { SolutionShell, MetricGrid, Section, BarList, Loading, fmtNum } from "../../components/mkt-ui";
+import { SolutionShell, MetricGrid, Section, BarList, Loading, ErrorNote, Empty, fmtNum } from "../../components/mkt-ui";
 
 export default function Overview() {
-  const { data: metricsData, loading } = useApi(() => marketing.personalization.metrics(), [], { pollingInterval: 120000 });
-  const { data: experiences } = useApi(() => marketing.personalization.list(), [], { pollingInterval: 120000 });
-
-  const m = metricsData ?? {};
-  const exp = experiences ?? [];
-
-  const metrics = [
-    { label: "Active Experiences", value: fmtNum(m.active ?? 0), icon: Layers, color: "pink" },
-    { label: "Impressions", value: fmtNum(m.impressions ?? 0), icon: Eye, color: "violet" },
-    { label: "Avg Lift", value: m.lift != null ? `+${m.lift}%` : "—", icon: TrendingUp, color: "emerald" },
-    { label: "Estimated Reach", value: fmtNum(m.estimatedReach ?? 0), icon: Users, color: "sky" },
-  ];
+  const { data: m, loading, error } = useApi(() => marketing.web.metrics(), [], { pollingInterval: 120000 });
+  const { data: campaigns } = useApi(() => marketing.web.list(), [], { pollingInterval: 120000 });
+  const seen = (campaigns ?? []).filter((c) => c.views > 0).sort((a, b) => b.rate - a.rate);
+  const link = <Link to="/marketing/personalization/campaigns" className="font-medium text-indigo-600 dark:text-indigo-400">Web Campaigns</Link>;
 
   return (
-    <SolutionShell solutionId="personalization" title="Personalization Overview" subtitle="Real-time individualized experiences across web and app">
-      <MetricGrid items={metrics} cols={4} loading={loading && !metricsData} />
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Section title="Lift by Experience" icon={TrendingUp} className="lg:col-span-2">
-          {!experiences ? <Loading rows={3} /> : (
-            <BarList items={exp.map((e) => ({ label: e.name, value: e.lift ?? 0 }))} color="pink" format={(v) => `+${v}%`} />
-          )}
+    <SolutionShell solutionId="personalization" title="Personalization" subtitle="Banners and popups on your own website">
+      <ErrorNote error={error} />
+      <MetricGrid cols={4} loading={loading && !m} items={[
+        { label: "Showing now", value: fmtNum(m?.active), icon: Layers },
+        { label: "Seen", value: fmtNum(m?.impressions), icon: Eye },
+        { label: "Clicked", value: m?.clickRate != null ? `${m.clickRate}%` : "—", icon: MousePointerClick },
+        { label: "Average gain from tests", value: m?.lift != null ? `${m.lift > 0 ? "+" : ""}${m.lift}%` : "—", icon: TrendingUp },
+      ]} />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Section title="Click rate by campaign" icon={MousePointerClick} className="lg:col-span-2">
+          {!campaigns ? <Loading rows={3} /> : seen.length
+            ? <BarList items={seen.slice(0, 8).map((c) => ({ label: c.name, value: c.rate, sub: `${fmtNum(c.views)} seen` }))} format={(v) => `${v}%`} />
+            : <Empty>Nothing has been seen yet. Create a campaign in {link}.</Empty>}
         </Section>
-
-        <Section title="Audience Context" subtitle="Who you're personalizing for" icon={Users}>
-          <div className="space-y-3">
-            {[
-              ["Top Lifecycle Stage", m.topLifecycleStage],
-              ["Last Visit Window", m.lastVisitWindow],
-              ["Top Industry", m.topIndustry],
-              ["Variants Live", m.variants],
-            ].map(([label, value]) => (
-              <div key={label} className="flex items-center justify-between text-sm py-1.5 border-b border-slate-50 dark:border-slate-800 last:border-0">
-                <span className="text-slate-500">{label}</span>
-                <span className="font-medium text-slate-900 dark:text-white">{value ?? "—"}</span>
-              </div>
-            ))}
-          </div>
+        <Section title="Your website" icon={Globe}>
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            {!m ? "…" : m.installed
+              ? <>The script is on <strong className="font-medium text-slate-900 dark:text-white">{m.lastHost ?? "your site"}</strong>, last loaded {new Date(m.lastSeenAt).toLocaleString()}.</>
+              : <>The script isn&apos;t on your site yet. Copy it from {link} and add it to your pages.</>}
+          </p>
         </Section>
       </div>
     </SolutionShell>

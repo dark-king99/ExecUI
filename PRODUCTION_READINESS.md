@@ -33,7 +33,7 @@ Cross-refs: [`SECURITY.md`](./SECURITY.md) (secret rotation), [`docs/DATA-STATUS
 ## 2. Error handling & graceful degradation — ✅
 - **Central handler** (`middleware/error.middleware.js`): 5xx never leak stack/internals to clients (generic message + `requestId`; stack goes to logs only). 4xx return the caller-facing message.
 - **Stay-up:** `uncaughtException` / `unhandledRejection` are logged, not fatal (`server.js`). DB connect **auto-retries** with backoff; migrations applied on boot but non-fatal if the CLI is unavailable.
-- **Provider fallbacks (honest degradation):** AI, email (Resend), Stripe and social publishing all run in a **clearly-labelled simulated mode** when their keys aren't set — the app is fully usable and never errors on a missing integration.
+- **Provider fallbacks (honest degradation):** without its key, each one says so instead of pretending. Email is recorded as `skipped`, AI tools explain that AI isn't set up, billing stays in early access, and a social post without a live connection is kept for a person to publish by hand and never marked as published by ExecUI.
 - **Frontend:** `useApi` exposes `{loading,error}` states; `friendlyError()` maps statuses to clean copy (never raw HTML); Error Boundaries wrap route trees; 401 triggers a clean session expiry.
 
 ## 3. Caching strategy & invalidation — ✅

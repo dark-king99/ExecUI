@@ -16,7 +16,7 @@ import { useToast } from "../../../../components/ui/Toast";
 import { useApi } from "../../../../hooks/useApi";
 import { marketing } from "../../../../services/api";
 import { SolutionShell, Section, Loading, ErrorNote, Field, TextInput, SelectInput, PrimaryBtn, GhostBtn, fmtNum } from "../../components/mkt-ui";
-import RuleBuilder, { blankTree, normalizeTree } from "../../components/RuleBuilder";
+import { AUDIENCE_STATE, MembersDialog, RulesDialog } from "../../components/audiences";
 
 const STATUS_VARIANT = { active: "success", draft: "neutral", scheduled: "indigo", running: "info", paused: "warning", completed: "success", failed: "danger", cancelled: "neutral" };
 const when = (d) => (d ? new Date(d).toLocaleString() : "—");
@@ -290,25 +290,6 @@ function Setup() {
 }
 
 // ── Subscribers + audiences ──────────────────────────────────────────────────
-function AudienceEditor({ audience, onSaved }) {
-  const toast = useToast();
-  const [tree, setTree] = useState(audience.definition?.rules?.length ? audience.definition : blankTree());
-  const { data: preview, refetch } = useApi(() => marketing.audiences.preview(audience.id), [audience.id, audience.updatedAt]);
-  const [busy, run] = useRun(toast, async () => { await refetch(); onSaved(); });
-
-  return (
-    <div className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-      <div className="flex items-center gap-2 text-sm">
-        <span className="font-medium text-slate-900 dark:text-white">{audience.name}</span>
-        <span className="text-xs text-slate-500">{preview ? `${fmtNum(preview.members)} contacts · ${fmtNum(preview.sendable)} can receive email` : "…"}</span>
-      </div>
-      <RuleBuilder tree={tree} onChange={setTree} />
-      <PrimaryBtn disabled={busy === "save"} onClick={() => run("save", () => marketing.audiences.setDefinition(audience.id, { kind: "dynamic", definition: normalizeTree(tree) }), "Audience saved")}>Save rules</PrimaryBtn>
-      {preview?.sample?.length > 0 && <p className="text-[11px] text-slate-500">e.g. {preview.sample.slice(0, 5).map((s) => s.email).join(", ")}</p>}
-    </div>
-  );
-}
-
 function Subscribers({ audiences, refetchAudiences }) {
   const toast = useToast();
   const { data: summary, refetch } = useApi(() => marketing.consent.summary(), []);
@@ -316,6 +297,8 @@ function Subscribers({ audiences, refetchAudiences }) {
   const [evidence, setEvidence] = useState("");
   const [attest, setAttest] = useState(false);
   const [name, setName] = useState("");
+  const [editing, setEditing] = useState(null);
+  const Editor = editing?.kind === "static" ? MembersDialog : RulesDialog;
   const [busy, run] = useRun(toast, async () => { await refetch(); await refetchAudiences(); });
 
   return (
@@ -338,10 +321,19 @@ function Subscribers({ audiences, refetchAudiences }) {
       </Section>
       <Section title="Audiences" subtitle="Who a campaign goes to — counted live from your CRM" icon={Users}>
         <div className="space-y-3">
-          {audiences.filter((a) => a.kind === "dynamic").map((a) => <AudienceEditor key={a.id} audience={a} onSaved={refetchAudiences} />)}
+          {editing && <Editor audience={editing} onClose={() => { setEditing(null); refetchAudiences(); }} />}
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            {audiences.map((a) => (
+              <li key={a.id} className="flex items-center gap-3 py-2 text-sm">
+                <span className="min-w-0 flex-1 truncate font-medium text-slate-900 dark:text-white">{a.name}</span>
+                <span className="text-xs text-slate-500">{a.state === "ready" ? `${fmtNum(a.size)} people` : AUDIENCE_STATE[a.state]?.[0]}</span>
+                <GhostBtn onClick={() => setEditing(a)}>{a.kind === "static" ? "Edit people" : "Edit rules"}</GhostBtn>
+              </li>
+            ))}
+          </ul>
           <div className="flex gap-2">
             <TextInput placeholder="New audience name" value={name} onChange={(e) => setName(e.target.value)} />
-            <PrimaryBtn disabled={!name.trim()} onClick={() => run("new", () => marketing.audiences.create({ name: name.trim(), kind: "dynamic" }), "Audience created — add its rules").then((r) => r && setName(""))}><Plus size={13} /> Add</PrimaryBtn>
+            <PrimaryBtn disabled={!name.trim()} onClick={() => run("new", () => marketing.audiences.create({ name: name.trim(), kind: "dynamic" }), "Audience created").then((r) => { if (r) { setName(""); setEditing(r); } })}><Plus size={13} /> Add</PrimaryBtn>
           </div>
         </div>
       </Section>

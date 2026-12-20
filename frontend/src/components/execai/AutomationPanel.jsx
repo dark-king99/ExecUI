@@ -19,8 +19,8 @@ import { Link } from "react-router-dom";
 import {
   Plus, Trash2, Play, Pause, FlaskConical, History, AlertCircle, CheckCircle2, RefreshCw, ChevronRight, Filter, Bolt, Workflow, X,
 } from "lucide-react";
+import { cn as cls } from "@/lib/utils";
 
-const cls = (...a) => a.filter(Boolean).join(" ");
 const input = "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white";
 const when = (d) => (d ? new Date(d).toLocaleString() : "—");
 
