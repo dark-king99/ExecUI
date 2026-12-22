@@ -73,6 +73,7 @@ const Checkout            = lazy(() => import("../apps/account/Checkout"));
 const Welcome             = lazy(() => import("../apps/account/Welcome"));
 const AuditLogs           = lazy(() => import("../apps/account/AuditLogs"));
 const Compliance          = lazy(() => import("../apps/account/Compliance"));
+const Infrastructure      = lazy(() => import("../apps/account/Infrastructure"));
 const Approvals           = lazy(() => import("../apps/approvals/Approvals"));
 
 // Global search + helpdesk / customer portal
@@ -250,6 +251,7 @@ function AppLayout({ user, setUser, roleToUse, effectiveRole, setEffectiveRole }
                 <Route path="/account/refunds"      element={isAdmin ? <RefundRequests /> : <Navigate to="/account/profile" replace />} />
                 <Route path="/account/audit"        element={isAdmin ? <AuditLogs /> : <Navigate to="/account/profile" replace />} />
                 <Route path="/account/compliance"   element={isAdmin ? <Compliance /> : <Navigate to="/account/profile" replace />} />
+                <Route path="/account/infrastructure" element={user?.staff ? <Infrastructure /> : <Navigate to="/account/profile" replace />} />
                 <Route path="/account/sso"          element={isAdmin ? <SingleSignOn /> : <Navigate to="/account/profile" replace />} />
 
                 {/* Analytics — cross-service launcher + config-driven solution pages */}

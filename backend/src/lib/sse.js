@@ -1,9 +1,16 @@
 /**
- * Server-Sent Events hub for real-time notifications (zero deps).
- * One process, in-memory registry: userId -> Set<res>. notify()/notifyMany()
+ * Server-Sent Events hub for real-time notifications. notify()/notifyMany()
  * publish here after writing to the DB, so a connected client's bell updates
  * instantly instead of waiting for the next poll.
+ *
+ * Each copy of the server knows only the people connected to it, so an event is
+ * delivered here and also passed to the other copies through Redis. Without
+ * Redis, people on another copy see it at their next poll.
  */
+import { INSTANCE_ID } from "./instance.js";
+import { redis, subscribe } from "./redis.js";
+
+const CHANNEL = "execui:live";
 const clients = new Map(); // userId -> Set<res>
 
 export function addClient(userId, res) {
@@ -20,6 +27,26 @@ export function removeClient(userId, res) {
 
 /** Push an event to every open connection a user has (multi-tab safe). */
 export function publish(userId, event, data = {}) {
+  deliver(userId, event, data);
+  redis()?.publish(CHANNEL, JSON.stringify({ from: INSTANCE_ID, userId, event, data })).catch(() => {});
+}
+
+/** Start receiving events published by the other copies of the server. */
+export function startLiveEvents() {
+  subscribe(CHANNEL, (message) => {
+    try {
+      const { from, userId, event, data } = JSON.parse(message);
+      if (from !== INSTANCE_ID) deliver(userId, event, data);
+    } catch { /* not one of ours */ }
+  });
+}
+
+/** End every open stream. Browsers reconnect by themselves, to a running copy. */
+export function closeStreams() {
+  for (const set of clients.values()) for (const res of set) res.end();
+}
+
+function deliver(userId, event, data) {
   const set = clients.get(userId);
   if (!set?.size) return;
   const frame = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;

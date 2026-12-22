@@ -3400,3 +3400,66 @@ model NetworkDoc {
 
   @@index([tenantId])
 }
+
+// ── Infrastructure (SUL TECH's own; no organization's data) ──────────────────
+// One row per background job. The server copy holding the lease runs it.
+model JobLease {
+  name           String    @id
+  owner          String?
+  expiresAt      DateTime?
+  nextDueAt      DateTime?
+  lastStartedAt  DateTime?
+  lastFinishedAt DateTime?
+  lastOkAt       DateTime?
+  lastError      String?
+}
+
+// Each running copy of the server reports in here.
+model ServerInstance {
+  id         String   @id
+  region     String?
+  release    String?
+  status     String // serving | draining | stopped
+  startedAt  DateTime
+  lastSeenAt DateTime
+}
+
+// Latest result of each infrastructure check.
+model InfraCheck {
+  key       String   @id
+  status    String // ok | warning | critical | off
+  detail    String
+  data      Json?
+  changedAt DateTime
+  checkedAt DateTime
+}
+
+model InfraEvent {
+  id        String   @id @default(uuid())
+  type      String
+  severity  String // info | warning | critical
+  message   String
+  userId    String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+// Encrypted copies of the database kept outside the hosting provider.
+model BackupRun {
+  id           String    @id @default(uuid())
+  status       String // running | ok | failed
+  objectKey    String?
+  sizeBytes    Int?
+  sha256       String?
+  tableCounts  Json?
+  filesCopied  Int?
+  error        String?
+  startedAt    DateTime
+  finishedAt   DateTime?
+  verifiedAt   DateTime?
+  verification String? // restored | readable | failed
+  verifyDetail String?
+
+  @@index([startedAt])
+}

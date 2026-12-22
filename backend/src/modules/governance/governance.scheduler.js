@@ -5,7 +5,7 @@
  * by the tenant guard rather than by hand-written filters. Best-effort: a
  * failure in one tenant never stops the others.
  */
-import { jobFailed } from "../../lib/analytics.js";
+import { scheduleJob } from "../../lib/jobs.js";
 import prisma from "../../config/database.js";
 import { runUnscoped, runWithTenant } from "../../lib/tenantContext.js";
 import { log } from "../../lib/logger.js";
@@ -40,13 +40,11 @@ export async function runRetentionForAllTenants() {
 
 export function startRetentionScheduler({ intervalMs = DAY_MS } = {}) {
   if (timer || process.env.RETENTION_SCHEDULER === "off") return;
-  timer = setInterval(() => {
-    runRetentionForAllTenants().catch(jobFailed("data_retention"));
-  }, intervalMs);
-  timer.unref?.();
+  timer = scheduleJob("data_retention", runRetentionForAllTenants, { everyMs: intervalMs, firstMs: 30 * 60_000 });
   log.info?.("retention_scheduler_started", { intervalHours: intervalMs / 3_600_000 });
 }
 
 export function stopRetentionScheduler() {
-  if (timer) { clearInterval(timer); timer = null; }
+  timer?.();
+  timer = null;
 }

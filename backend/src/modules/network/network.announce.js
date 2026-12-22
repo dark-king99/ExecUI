@@ -40,6 +40,9 @@ export async function flushAlertEmail(tenantId, send = sendEmail) {
   });
 }
 
+/** Send everything still waiting. For shutting down. */
+export const flushAllAlertEmails = () => Promise.allSettled([...waiting.keys()].map((tenantId) => flushAlertEmail(tenantId)));
+
 export function announceAlert(tenantId, { severity, title, text = "", link = "/network/alerts" }) {
   const mark = { critical: "🔴 ", warning: "🟠 " }[severity] ?? "";
   notifyChat(tenantId, "network_alerts", { title: `${mark}${title}`, text, link });

@@ -2,7 +2,7 @@ import "dotenv/config";
 import { PrismaClient, Prisma } from "@prisma/client";
 import { currentTenantId, isUnscoped } from "../lib/tenantContext.js";
 
-import pg from "pg";
+import { FailoverPool } from "../lib/dbPool.js";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { emitDomainEvent } from "../lib/domainEvents.js";
@@ -15,11 +15,11 @@ import { inTransaction, isRecording, noteRead, noteWrite, skipCache } from "../l
 // One connection serves one query at a time, so the size of the pool is how many
 // queries can run at once. Keep (servers × DB_POOL_MAX) under the database's own
 // connection limit, which is usually 100.
-const pool = new pg.Pool({
+export const pool = new FailoverPool({
   connectionString: process.env.DATABASE_URL,
   max: Number(process.env.DB_POOL_MAX) || 20,
   idleTimeoutMillis: 30_000,
-  keepAlive: true,
+  failoverWaitMs: Number(process.env.DB_FAILOVER_WAIT_MS) || 10_000,
 });
 const adapter = new PrismaPg(pool);
 const scope = () => (isUnscoped() ? undefined : currentTenantId());

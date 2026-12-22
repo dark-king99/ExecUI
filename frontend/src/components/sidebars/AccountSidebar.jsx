@@ -6,7 +6,7 @@ import {
   ArrowLeft, User, ShieldCheck, Key, KeyRound, Bell, Users, Plug, MessagesSquare,
   CreditCard, FileText, ChevronLeft, ChevronRight, Building2, IdCard, Scale, Link2,
 
-  BadgeCheck,
+  BadgeCheck, Server,
 } from "lucide-react";
 
 const personalItems = [
@@ -124,6 +124,14 @@ export default function AccountSidebar() {
             {orgItems.map((it) => (
               <NavBtn key={it.id} {...it} current={pathname} collapsed={collapsed} onNavigate={navigate} />
             ))}
+          </>
+        )}
+
+        {user.staff && (
+          <>
+            {!collapsed && <p className="px-2.5 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-400 dark:text-slate-600 select-none">SUL TECH</p>}
+            {collapsed && <div className="my-1.5 border-t border-slate-100 dark:border-slate-800/60" />}
+            <NavBtn icon={Server} label="Infrastructure" path="/account/infrastructure" current={pathname} collapsed={collapsed} onNavigate={navigate} />
           </>
         )}
       </nav>

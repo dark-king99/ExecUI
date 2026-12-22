@@ -10,7 +10,7 @@
  * Best-effort per tenant — one blocked by a legal hold is logged and skipped,
  * never allowed to stop the rest.
  */
-import { jobFailed } from "../../lib/analytics.js";
+import { scheduleJob } from "../../lib/jobs.js";
 import { log } from "../../lib/logger.js";
 import { runScheduledPurges } from "./tenants.service.js";
 
@@ -20,23 +20,18 @@ let timer = null;
 
 export function startTenantScheduler() {
   const tick = async () => {
-    try {
-      const { due, purged, blocked } = await runScheduledPurges();
-      if (due) log.info("tenant_purge_run", { due, purged: purged.length, blocked: blocked.length });
-      for (const b of blocked) log.warn("tenant_purge_skipped", { tenantId: b.id, reason: b.reason });
-    } catch (e) {
-      jobFailed("tenant_purge")(e);
-    }
+    const { due, purged, blocked } = await runScheduledPurges();
+    if (due) log.info("tenant_purge_run", { due, purged: purged.length, blocked: blocked.length });
+    for (const b of blocked) log.warn("tenant_purge_skipped", { tenantId: b.id, reason: b.reason });
   };
   // Not on boot: a deploy shouldn't be the thing that destroys an organization.
-  // First sweep is one interval in.
-  timer = setInterval(tick, HOURS * 3_600_000);
-  timer.unref?.();
+  // The earliest sweep is an hour in, and then only if one is due.
+  timer = scheduleJob("tenant_purge", tick, { everyMs: HOURS * 3_600_000, firstMs: 3_600_000 });
   log.info("tenant_scheduler_started", { intervalHours: HOURS });
   return timer;
 }
 
 export function stopTenantScheduler() {
-  if (timer) clearInterval(timer);
+  timer?.();
   timer = null;
 }

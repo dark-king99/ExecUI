@@ -1354,6 +1354,12 @@ export const account = {
   },
 };
 
+// ── SUL TECH's own infrastructure (staff only) ───────────────────────────────
+export const infrastructure = {
+  get: () => get('/platform/infrastructure'),
+  act: (action) => post(`/platform/infrastructure/actions/${action}`, { confirm: true }),
+};
+
 // ── Services ──────────────────────────────────────────────────────────────────
 // ExecAI governance: what it may do for me, its execution ledger, and the
 // organization's policy and kill switch (administrators).

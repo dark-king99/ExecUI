@@ -29,6 +29,7 @@ import hrRoutes, { payrollRouter } from "../modules/hr/hr.routes.js";
 import searchRoutes   from "../modules/search/search.routes.js";
 import helpdeskRoutes from "../modules/helpdesk/helpdesk.routes.js";
 import tenantRoutes from "../modules/tenants/tenants.routes.js";
+import infrastructureRoutes from "../modules/platform/infrastructure/infrastructure.routes.js";
 import { authenticate } from "../middleware/auth.middleware.js";
 import { requireModule, requireTrialAccess } from "../middleware/access.middleware.js";
 import { cacheableRoute, responseCache } from "../lib/cache.js";
@@ -62,6 +63,7 @@ router.use(
   // Repeated reads are answered from the cache until their data changes.
   responseCache(cacheableRoute),
 );
+router.use("/platform/infrastructure", infrastructureRoutes); // SUL TECH staff only
 router.use("/users",      userRoutes);
 router.use("/roles",      roleRoutes);
 router.use("/overview",   overviewRoutes);
