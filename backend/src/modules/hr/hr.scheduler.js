@@ -11,7 +11,7 @@
  * wired up here so the module has a single "start me" entry point.
  * `HR_SCHEDULER=off` disables the ticker; the hooks stay wired either way.
  */
-import { jobFailed } from "../../lib/analytics.js";
+import { scheduleJob } from "../../lib/jobs.js";
 import { log } from "../../lib/logger.js";
 import { runYearRollover, startLeaveHooks, stopLeaveHooks } from "./leave.service.js";
 import { startPayrollHooks, stopPayrollHooks } from "./payroll.service.js";
@@ -45,15 +45,13 @@ export function startHrScheduler({ intervalMs = DAY_MS } = {}) {
   }
   if (timer) return timer;
 
-  setTimeout(() => { runHrSweep().catch(jobFailed("hr_sweep")); }, 90_000).unref?.();
-  timer = setInterval(() => { runHrSweep().catch(jobFailed("hr_sweep")); }, intervalMs);
-  timer.unref?.();
+  timer = scheduleJob("hr_sweep", runHrSweep, { everyMs: intervalMs, firstMs: 90_000 });
   log.info?.("hr_scheduler_started", { intervalHours: Math.round(intervalMs / 3_600_000) });
   return timer;
 }
 
 export function stopHrScheduler() {
-  if (timer) clearInterval(timer);
+  timer?.();
   timer = null;
   stopLeaveHooks();
   stopPayrollHooks();

@@ -7,12 +7,12 @@
  *   • Newsletter upkeep.
  *   • Encrypting two-factor secrets saved before they were encrypted.
  *
- * Runs a minute after start and then daily, because a server that is redeployed
- * often might never reach a 24-hour mark. Charts read the day's highest value,
- * so running twice in a day changes nothing.
+ * Runs once a day on one copy of the server. When it is next due is kept in the
+ * database (lib/jobs.js), so frequent redeployments neither skip nor repeat it.
  */
 import prisma from "../../config/database.js";
 import { capture, jobFailed } from "../../lib/analytics.js";
+import { scheduleJob } from "../../lib/jobs.js";
 import { runUnscoped } from "../../lib/tenantContext.js";
 import { isSealed, sealText } from "../../lib/secrets.js";
 import { CUSTOM, PLANS } from "../billing/plans.config.js";
@@ -61,17 +61,12 @@ export async function runPlatformJobs() {
   for (const [name, job] of Object.entries(JOBS)) await runUnscoped(job).catch(jobFailed(name));
 }
 
-let first = null;
 let daily = null;
 export function startPlatformScheduler() {
   if (daily) return;
-  first = setTimeout(runPlatformJobs, 60_000);
-  daily = setInterval(runPlatformJobs, 86_400_000);
-  first.unref?.();
-  daily.unref?.();
+  daily = scheduleJob("platform_daily", runPlatformJobs, { everyMs: 86_400_000, firstMs: 60_000 });
 }
 export function stopPlatformScheduler() {
-  clearTimeout(first);
-  clearInterval(daily);
-  first = daily = null;
+  daily?.();
+  daily = null;
 }

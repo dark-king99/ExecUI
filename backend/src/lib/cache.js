@@ -32,6 +32,7 @@ const ENABLED = process.env.CACHE_DISABLED !== "true";
 const MAX_ENTRY = 512 * 1024;                                            // characters
 const MAX_MEMORY = (Number(process.env.CACHE_MEMORY_MB) || 64) * 1024 * 1024; // bytes
 const REDIS_TIMEOUT_MS = 500;
+const REDIS_REST_MS = 5000; // after a timeout, leave Redis alone this long
 const VERSION_TTL = 86_400; // far longer than any answer lives
 const PREFIX = "execui";
 // A new release may shape answers differently, so it doesn't reuse the old ones.
@@ -80,20 +81,24 @@ export function memoryStore() {
   };
 }
 
-const timed = (promise) => {
-  let timer;
-  return Promise.race([
-    promise,
-    new Promise((_, rej) => { timer = setTimeout(() => rej(new Error("redis timeout")), REDIS_TIMEOUT_MS); }),
-  ]).finally(() => clearTimeout(timer));
-};
-
 export function redisStore(url) {
   const client = createClient({
     url,
     disableOfflineQueue: true, // fail at once while disconnected, don't pile up
     socket: { connectTimeout: 5000, reconnectStrategy: (n) => Math.min(250 * (n + 1), 5000) },
   });
+  // A Redis that hangs is worse than one that is gone: every request would wait
+  // for it, several times over. One timeout is enough to go without it a while.
+  let restUntil = 0;
+  const timed = (promise) => {
+    let timer;
+    return Promise.race([
+      promise,
+      new Promise((_, rej) => {
+        timer = setTimeout(() => { restUntil = Date.now() + REDIS_REST_MS; rej(new Error("redis timeout")); }, REDIS_TIMEOUT_MS);
+      }),
+    ]).finally(() => clearTimeout(timer));
+  };
   let reported = false;
   client.on("error", (err) => {
     if (!reported) log.warn("cache_redis_unavailable", { error: err.message || err.code });
@@ -104,7 +109,7 @@ export function redisStore(url) {
   const versionKey = (t) => `${PREFIX}:v:${t}`;
   return {
     kind: "redis",
-    ready: () => client.isReady,
+    ready: () => client.isReady && Date.now() >= restUntil,
     async read(key, tenantId) {
       const [entry, t, g] = await timed(Promise.all([
         key ? client.get(key) : null,

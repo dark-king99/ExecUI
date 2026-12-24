@@ -1,4 +1,5 @@
-import { STORAGE_ROOT, objectKey } from "../lib/storage.js";
+import { STORAGE_ROOT, dropWorkingCopy, keep, objectKey, remove } from "../lib/storage.js";
+import { log } from "../lib/logger.js";
 import { runWithTenant, currentTenantId } from "../lib/tenantContext.js";
 
 // Multer is treated as an OPTIONAL dependency. If it isn't installed yet
@@ -40,13 +41,32 @@ const resumeTenantContext = (req, _res, next) => {
   );
 };
 
+/**
+ * Put the uploaded file where every copy of the server can reach it, before the
+ * handler saves a record that points at it. The working copy stays until the
+ * response is finished, because handlers read it (type checks, checksums).
+ */
+const store = async (req, res, next) => {
+  if (!req.file) return next();
+  const key = req.file.filename;
+  try {
+    await keep(key);
+  } catch (e) {
+    remove(key);
+    log.error("upload_store_failed", { error: e.message });
+    return res.status(503).json({ message: "The file couldn't be saved. Please try again shortly.", status: 503 });
+  }
+  res.on("close", () => dropWorkingCopy(key));
+  return next();
+};
+
 function uploader(prefix, field, limits, fileFilter) {
   if (!multer) return [unavailable];
   const storage = multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, STORAGE_ROOT),
     filename: (req, file, cb) => cb(null, objectKey(file.originalname, req._uploadPrefix || "file")),
   });
-  return [withPrefix(prefix), multer({ storage, limits, fileFilter }).single(field), resumeTenantContext];
+  return [withPrefix(prefix), multer({ storage, limits, fileFilter }).single(field), store, resumeTenantContext];
 }
 
 // Avatars / images, up to 5 MB.

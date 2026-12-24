@@ -7,7 +7,7 @@
  *   - fail operations stuck "executing" for 15 minutes. These are NOT retried:
  *     the action may have partly happened, so a person checks first.
  */
-import { jobFailed } from "../../lib/analytics.js";
+import { scheduleJob } from "../../lib/jobs.js";
 import prisma from "../../config/database.js";
 import { log } from "../../lib/logger.js";
 import { runUnscoped } from "../../lib/tenantContext.js";
@@ -44,11 +44,10 @@ export async function sweep(now = new Date()) {
 
 export function startExecAiWorker() {
   if (timer || process.env.NODE_ENV === "test") return;
-  timer = setInterval(() => sweep().catch(jobFailed("execai_sweep")), EVERY_MS);
-  timer.unref?.();
+  timer = scheduleJob("execai_sweep", () => sweep(), { everyMs: EVERY_MS });
 }
 
 export function stopExecAiWorker() {
-  if (timer) clearInterval(timer);
+  timer?.();
   timer = null;
 }

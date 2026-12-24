@@ -1,5 +1,6 @@
 import "./load-env.js";
-import { execSync } from "child_process";
+import { execFile, execSync } from "child_process";
+import { promisify } from "node:util";
 import app from "./app.js";
 import prisma from "./config/database.js";
 import { closeCache } from "./lib/cache.js";
@@ -20,21 +21,37 @@ import { startEmailWorker, stopEmailWorker } from "./modules/marketing/email/wor
 import { startJourneyWorker, stopJourneyWorker } from "./modules/marketing/journeys/engine.js";
 import { startSocialWorker, stopSocialWorker } from "./modules/marketing/social/worker.js";
 import { startPlatformScheduler, stopPlatformScheduler } from "./modules/platform/platform.scheduler.js";
+import { startInfrastructureMonitor, stopInfrastructureMonitor } from "./modules/platform/infrastructure/monitor.js";
+import { reportIn } from "./modules/platform/infrastructure/checks.js";
+import { flushAllAlertEmails } from "./modules/network/network.announce.js";
+import { jobsFinished } from "./lib/jobs.js";
+import { isDraining, setSchemaReady, startDraining } from "./lib/instance.js";
+import { closeRedis, redis } from "./lib/redis.js";
+import { closeStreams, startLiveEvents } from "./lib/sse.js";
 import { startExecAiWorker, stopExecAiWorker } from "./modules/execai/worker.js";
 const PORT = process.env.PORT || 5555;
 
 // ── Apply pending migrations on boot ──────────────────────────────────────────
 // Keeps the database schema in lockstep with the code on every start, so a
-// pulled commit can never run against a drifted database. Non-fatal: if the
-// prisma CLI is unavailable (e.g. offline), we log and boot anyway.
-function applyMigrations() {
+// pulled commit can never run against a drifted database. Several copies may
+// start together: PostgreSQL lets one migrate while the others wait.
+//
+// If it fails we boot anyway and keep trying. In production this copy reports
+// "not ready" until it succeeds, so a deployment whose migration fails is never
+// given traffic and the previous release stays up.
+async function applyMigrations() {
   try {
-    execSync("npx prisma migrate deploy", { stdio: "pipe", timeout: 60_000, env: process.env });
+    await promisify(execFile)("npx", ["prisma", "migrate", "deploy"], { timeout: 60_000, env: process.env });
+    setSchemaReady(true);
     log.info("migrations_applied");
   } catch (err) {
+    if (process.env.NODE_ENV === "production") {
+      setSchemaReady(false);
+      setTimeout(() => { if (!isDraining()) applyMigrations(); }, 15_000).unref();
+    }
     log.warn("migrations_skipped", {
       hint: "run `npx prisma migrate deploy` manually",
-      error: String(err.stderr ?? err.message).slice(0, 300),
+      error: String(err.stderr || err.message).slice(0, 300),
     });
   }
 }
@@ -73,9 +90,9 @@ async function ensureDatabase(attempt = 1) {
   }
 }
 
-applyMigrations();
+await applyMigrations();
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   posthogLog("info", "api_listening", { transport: "http" });
 });
@@ -121,9 +138,33 @@ startExecAiWorker();
 // SUL TECH's own daily jobs: general totals, newsletter sync, old secrets.
 startPlatformScheduler();
 
-// Flush buffered analytics on graceful shutdown so nothing is lost.
+// Report this copy as running, check the infrastructure, and back up daily.
+startInfrastructureMonitor();
+
+// Connect to Redis now, so the first sign-in is already counted across copies.
+redis();
+startLiveEvents();
+
+// ── Shutting down ─────────────────────────────────────────────────────────────
+// Say "not ready" and take no new jobs. Keep accepting requests for LINGER_SECONDS,
+// because a load balancer goes on sending until it notices. Then finish the
+// requests and jobs in progress, and leave. DRAIN_SECONDS must be shorter than the host's own patience
+// (Railway: RAILWAY_DEPLOYMENT_DRAINING_SECONDS), or it ends us mid-request.
+const LINGER_MS = Number(process.env.LINGER_SECONDS ?? 4) * 1000;
+const DRAIN_MS = (Number(process.env.DRAIN_SECONDS) || 20) * 1000;
+function requestsFinished() {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => { server.closeAllConnections(); resolve(); }, DRAIN_MS);
+    server.close(() => { clearTimeout(timer); resolve(); });
+    server.closeIdleConnections();
+  });
+}
 for (const sig of ["SIGTERM", "SIGINT"]) {
   process.on(sig, async () => {
+    if (isDraining()) return;
+    startDraining();
+    log.info("shutting_down", { signal: sig });
+    stopInfrastructureMonitor();
     stopReportScheduler();
     stopWorkflowEngine();
     stopRetentionScheduler();
@@ -138,6 +179,10 @@ for (const sig of ["SIGTERM", "SIGINT"]) {
     stopExecAiWorker();
     stopPlatformScheduler();
     stopTenantScheduler();
+    if (sig === "SIGTERM") await new Promise((r) => { setTimeout(r, LINGER_MS); });
+    closeStreams();
+    await Promise.all([requestsFinished(), jobsFinished(DRAIN_MS), flushAllAlertEmails().catch(() => {}), reportIn("stopped").catch(() => {})]);
+    closeRedis();
     await closeCache();
     await shutdownAnalytics();
     await shutdownPostHogLogs();

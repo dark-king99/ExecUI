@@ -10,7 +10,7 @@
  *
  * `CLM_SCHEDULER=off` disables it (useful in tests and one-off scripts).
  */
-import { jobFailed } from "../../lib/analytics.js";
+import { scheduleJob } from "../../lib/jobs.js";
 import prisma from "../../config/database.js";
 import { runWithTenant, runUnscoped } from "../../lib/tenantContext.js";
 import { log } from "../../lib/logger.js";
@@ -72,17 +72,13 @@ export function startClmScheduler({ intervalMs = DAY_MS } = {}) {
   }
   if (timer) return timer;
 
-  // Give the process a moment to finish booting before the first pass.
-  setTimeout(() => { runClmSweep().catch(jobFailed("contract_sweep")); }, 60_000).unref?.();
-
-  timer = setInterval(() => { runClmSweep().catch(jobFailed("contract_sweep")); }, intervalMs);
-  timer.unref?.();
+  timer = scheduleJob("contract_sweep", runClmSweep, { everyMs: intervalMs, firstMs: 60_000 });
   log.info?.("clm_scheduler_started", { intervalHours: Math.round(intervalMs / 3_600_000) });
   return timer;
 }
 
 export function stopClmScheduler() {
-  if (timer) clearInterval(timer);
+  timer?.();
   timer = null;
   stopContractHooks();
 }

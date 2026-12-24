@@ -50,7 +50,14 @@ RUN ./node_modules/.bin/prisma generate
 
 # ── Stage 3: runtime ─────────────────────────────────────────────────────────
 FROM node:22-bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
+# pg_dump and pg_restore make and test the off-site backups. They must be at least
+# as new as the database server (18), and Debian's own are older.
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates curl \
+    && install -d /usr/share/postgresql-common/pgdg \
+    && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+    && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update && apt-get install -y --no-install-recommends postgresql-client-18 \
+    && apt-get purge -y curl && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
 
 ENV NODE_ENV=production \
@@ -62,7 +69,8 @@ COPY --from=backend-deps /app/backend/node_modules ./backend/node_modules
 COPY backend/ ./backend/
 COPY --from=frontend-build /build/dist ./frontend/dist
 
-# Uploaded files live outside the image — mount a volume at /data/uploads.
+# Uploaded files must live outside the image: set S3_BUCKET (see .env.example),
+# or, for a single server only, mount a volume at /data/uploads.
 RUN mkdir -p /data/uploads \
     && chown -R node:node /app /data
 USER node

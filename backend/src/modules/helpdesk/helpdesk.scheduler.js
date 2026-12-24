@@ -9,7 +9,7 @@
  *
  * `HELPDESK_SCHEDULER=off` disables it.
  */
-import { jobFailed } from "../../lib/analytics.js";
+import { scheduleJob } from "../../lib/jobs.js";
 import prisma from "../../config/database.js";
 import { runUnscoped, runWithTenant } from "../../lib/tenantContext.js";
 import { log } from "../../lib/logger.js";
@@ -49,14 +49,12 @@ export function startHelpdeskScheduler({ intervalMs = HOUR_MS } = {}) {
   }
   if (timer) return timer;
 
-  setTimeout(() => { runHelpdeskSweep().catch(jobFailed("helpdesk_sweep")); }, 120_000).unref?.();
-  timer = setInterval(() => { runHelpdeskSweep().catch(jobFailed("helpdesk_sweep")); }, intervalMs);
-  timer.unref?.();
+  timer = scheduleJob("helpdesk_sweep", runHelpdeskSweep, { everyMs: intervalMs, firstMs: 120_000 });
   log.info?.("helpdesk_scheduler_started", { intervalMinutes: Math.round(intervalMs / 60_000) });
   return timer;
 }
 
 export function stopHelpdeskScheduler() {
-  if (timer) clearInterval(timer);
+  timer?.();
   timer = null;
 }

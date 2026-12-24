@@ -11,7 +11,7 @@ import { announceAlert } from "./network.announce.js";
 import prisma from "../../config/database.js";
 import { runUnscoped } from "../../lib/tenantContext.js";
 import { log } from "../../lib/logger.js";
-import { jobFailed } from "../../lib/analytics.js";
+import { scheduleJob } from "../../lib/jobs.js";
 import { syncAllMonitoring } from "./network.monitoring.js";
 import { pruneSamples } from "./network.collectors.js";
 import { queueDailyBackups } from "./network.backups.js";
@@ -65,14 +65,12 @@ export async function runNetworkHousekeeping() {
 export function startNetworkScheduler() {
   if (process.env.NETWORK_SCHEDULER === "off") { log.info?.("network_scheduler_disabled"); return null; }
   if (timer) return timer;
-  setTimeout(() => { runNetworkHousekeeping().catch(jobFailed("network_housekeeping")); }, 90_000).unref?.();
-  timer = setInterval(() => { runNetworkHousekeeping().catch(jobFailed("network_housekeeping")); }, 5 * 60_000);
-  timer.unref?.();
+  timer = scheduleJob("network_housekeeping", runNetworkHousekeeping, { everyMs: 5 * 60_000, firstMs: 90_000 });
   log.info?.("network_scheduler_started", { intervalMinutes: 5 });
   return timer;
 }
 
 export function stopNetworkScheduler() {
-  if (timer) clearInterval(timer);
+  timer?.();
   timer = null;
 }

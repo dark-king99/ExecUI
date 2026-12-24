@@ -10,7 +10,6 @@
  * Binaries live in object storage (lib/storage.js); this module owns metadata,
  * tenant scoping and the checksum.
  */
-import fs from "fs";
 import crypto from "crypto";
 import prisma from "../../config/database.js";
 import * as storage from "../../lib/storage.js";
@@ -85,12 +84,7 @@ export async function checksumOf(objectKeyOrUrl) {
   try {
     const key = String(objectKeyOrUrl).replace(/^.*\/uploads\//, "");
     const hash = crypto.createHash("sha256");
-    await new Promise((resolve, reject) => {
-      fs.createReadStream(storage.pathFor(key))
-        .on("data", (c) => hash.update(c))
-        .on("end", resolve)
-        .on("error", reject);
-    });
+    for await (const chunk of await storage.openRead(key)) hash.update(chunk);
     return hash.digest("hex");
   } catch {
     // A missing file must not break the upload record; the certificate will
@@ -294,7 +288,7 @@ export async function addVersion(user, documentId, file, { notes } = {}) {
  */
 export async function addGeneratedVersion(user, documentId, { buffer, fileName, mimeType, notes }) {
   const key = storage.objectKey(fileName, "document");
-  await fs.promises.writeFile(storage.pathFor(key), buffer);
+  await storage.save(key, buffer);
   return addVersion(
     user, documentId,
     { filename: key, originalname: fileName, mimetype: mimeType, size: buffer.length },

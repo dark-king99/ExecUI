@@ -18,13 +18,12 @@ import collectorRoutes from "./modules/network/collector.routes.js";
 import newsletterRoutes from "./modules/newsletter/newsletter.routes.js";
 import marketingPublicRoutes from "./modules/marketing/email/public.routes.js";
 import portalRoutes from "./modules/helpdesk/portal.routes.js";
-import { STORAGE_ROOT } from "./lib/storage.js";
-import { cacheStatus } from "./lib/cache.js";
+import { STORAGE_ROOT, serveFromBucket } from "./lib/storage.js";
+import healthRoutes from "./modules/platform/infrastructure/health.js";
 import { privateByDefault, siteHeaders, trustProxy, uploadHeaders } from "./lib/httpCaching.js";
 import publicPages from "./lib/publicPages.js";
 import { billingWebhook } from "./modules/account/account.controller.js";
 import { paddleWebhookIpAllowlist } from "./modules/billing/paddle-webhook-ips.js";
-import prisma from "./config/database.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -73,7 +72,7 @@ app.use(rateLimit({
   // orchestrators hit — or a traffic spike would 429 the probes and get the pod
   // wrongly restarted/evicted. SCIM is exempt too: a directory sync legitimately
   // bursts far above a human rate, and it carries its own limiter + bearer token.
-  skip: (req) => /^\/(api\/)?health(\/(live|ready))?$/.test(req.path) || req.path.startsWith("/scim/"),
+  skip: (req) => /^\/(api\/)?health(\/(live|ready|database))?$/.test(req.path) || req.path.startsWith("/scim/"),
   message: { message: "Too many requests — slow down and try again shortly.", status: 429 },
 }));
 
@@ -116,30 +115,12 @@ app.use(express.urlencoded({ extended: false, limit: "200kb" }));
 app.use(sanitizeInput);   // reject prototype-pollution / oversized payloads
 
 // ── Health checks ────────────────────────────────────────────────────────────
-// Liveness: is the process up? (No DB — a DB blip must not restart the pod.)
-const live = (_req, res) => res.json({ status: "ok", uptimeSec: Math.round(process.uptime()) });
-app.get("/health/live", live);
-app.get("/api/health/live", live);
+app.use("/health", healthRoutes);
+app.use("/api/health", healthRoutes);
 
-// Readiness / full health: can we actually serve? (DB reachable within 2s.)
-const ready = async (_req, res) => {
-  const started = Date.now();
-  try {
-    await Promise.race([
-      prisma.$queryRaw`SELECT 1`,
-      new Promise((_, rej) => setTimeout(() => rej(new Error("db timeout")), 2000)),
-    ]);
-    res.json({ status: "ok", db: "up", dbMs: Date.now() - started, cache: cacheStatus(), uptimeSec: Math.round(process.uptime()) });
-  } catch (err) {
-    res.status(503).json({ status: "degraded", db: "down", error: err.message, uptimeSec: Math.round(process.uptime()) });
-  }
-};
-app.get("/health", ready);
-app.get("/health/ready", ready);
-app.get("/api/health", ready);
-
-// ── Object storage (uploaded assets served from disk, not the DB) ─────────
-app.use("/api/uploads", express.static(STORAGE_ROOT, { setHeaders: uploadHeaders }));
+// ── Uploaded files: this machine's folder first, then the bucket if set ───
+app.use("/api/uploads", express.static(STORAGE_ROOT, { setHeaders: uploadHeaders }), serveFromBucket(uploadHeaders),
+  (_req, res) => res.status(404).set("Cache-Control", "no-store").json({ message: "Not found" }));
 
 // Everything below is one person's data unless the route says otherwise.
 app.use("/api", privateByDefault);
