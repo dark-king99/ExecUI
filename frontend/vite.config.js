@@ -6,8 +6,9 @@ import tailwindcss from '@tailwindcss/vite' // 1. Add this import
 
 import { PAGE_META } from './src/lib/pageMeta.js'
 
-/** Writes index.html with the home page's title and description, plus one HTML
- *  file per other public page (privacy.html, …), which the API server serves. */
+/** Writes index.html with the home page's title, description and link preview,
+ *  plus one HTML file per other public page (privacy.html, …), which the API
+ *  server serves. */
 function pageMeta(siteOrigin) {
   const origin = (siteOrigin || "").trim().replace(/\/+$/, "");
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -16,8 +17,23 @@ function pageMeta(siteOrigin) {
     const tags = [
       `<title>${esc(title)}</title>`,
       `<meta name="description" content="${esc(description)}" />`,
-      origin && `<link rel="canonical" href="${origin}${page}" />`,
-    ].filter(Boolean).join("\n    ");
+      `<meta property="og:type" content="website" />`,
+      `<meta property="og:site_name" content="ExecUI" />`,
+      `<meta property="og:title" content="${esc(title)}" />`,
+      `<meta property="og:description" content="${esc(description)}" />`,
+      // Chat and social apps need full addresses here, so without the site's
+      // own address these are left out.
+      ...(origin ? [
+        `<link rel="canonical" href="${origin}${page}" />`,
+        `<meta property="og:url" content="${origin}${page}" />`,
+        `<meta property="og:image" content="${origin}/link-preview.png" />`,
+        `<meta property="og:image:type" content="image/png" />`,
+        `<meta property="og:image:width" content="1200" />`,
+        `<meta property="og:image:height" content="630" />`,
+        `<meta property="og:image:alt" content="ExecUI logo" />`,
+        `<meta name="twitter:card" content="summary_large_image" />`,
+      ] : []),
+    ].join("\n    ");
     return html.replace(/<title>.*?<\/title>/s, () => tags);
   };
   let outDir;
