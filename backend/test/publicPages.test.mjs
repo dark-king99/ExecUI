@@ -22,7 +22,7 @@ const get = (path, host) => new Promise((resolve, reject) => {
   http.get({ host: "127.0.0.1", port: server.address().port, path, headers: { host }, agent: false }, (res) => {
     let body = "";
     res.on("data", (d) => { body += d; });
-    res.on("end", () => resolve({ status: res.statusCode, type: res.headers["content-type"], body }));
+    res.on("end", () => resolve({ status: res.statusCode, type: res.headers["content-type"], location: res.headers.location, body }));
   }).on("error", reject);
 });
 const locs = (xml) => [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
@@ -63,4 +63,11 @@ test("every listed page has its own title and description", () => {
   for (const key of ["title", "description"]) {
     assert.equal(new Set(Object.values(PAGE_META).map((m) => m[key])).size, PUBLIC_PAGES.length);
   }
+});
+
+test("the earlier tab icon's address leads to the current icon", async () => {
+  const res = await get("/favicon.svg", "site.test");
+  assert.equal(res.status, 301);
+  assert.equal(res.location, "/favicon.png");
+  assert.ok(fs.existsSync(new URL("../../frontend/public/favicon.png", import.meta.url)));
 });

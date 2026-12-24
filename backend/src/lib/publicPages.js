@@ -6,6 +6,8 @@ import express from "express";
  * One server answers for the website and the workspace, so both files depend on
  * the hostname: only the website (SITE_URL) is meant for search engines.
  * With no separate website, the single domain is treated as the website.
+ *
+ * Also the address of an earlier tab icon, which search engines still ask for.
  */
 
 /** Pages anyone can open and that search engines should list. */
@@ -43,6 +45,10 @@ router.get("/sitemap.xml", (req, res) => {
   res.set("Cache-Control", "public, max-age=3600").type("application/xml").send(
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
   );
+});
+
+router.get("/favicon.svg", (_req, res) => {
+  res.set("Cache-Control", "public, max-age=86400").redirect(301, "/favicon.png");
 });
 
 export default router;
