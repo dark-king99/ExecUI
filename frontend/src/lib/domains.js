@@ -42,6 +42,20 @@ export const appUrl = (path = "/") => (splitDomains ? `${APP}${path}` : path);
 /** Absolute URL on the marketing site (or a plain path on a single domain). */
 export const siteUrl = (path = "/") => (splitDomains ? `${SITE}${path}` : path);
 
+/** The address to link to for one of our own paths, from the domain we're on:
+ *  the path itself when this domain serves it, otherwise the other domain's
+ *  full address. The website's front page is "/", never its duplicate "/home". */
+export function linkFor(path) {
+  const area = domainArea();
+  const pathname = path.split(/[?#]/)[0];
+  if (area === "site") {
+    if (pathname === "/home") return "/";
+    return SITE_PATHS.includes(pathname) ? path : appUrl(path);
+  }
+  if (area === "app" && CHECKOUT_PATHS.includes(pathname)) return siteUrl(path);
+  return path;
+}
+
 /** Only same-app relative paths may be used as a post-sign-in destination. */
 export const safeNext = (next, fallback = "/home") =>
   typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : fallback;

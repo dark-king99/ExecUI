@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-
+import { useState, useEffect, useRef } from "react";
 import { AnimatePresence, motion as Motion } from "motion/react";
 import {
   ArrowRight, ArrowUpRight, Mail, Play, ChevronDown, MessageSquare, Table2, Send, Users, Megaphone, Network, BarChart3, Layers, ShieldCheck, KeyRound, ScrollText, Building2, UserPlus, CreditCard, Check, Zap, Crown, Bell, MessageSquareText,
@@ -9,6 +9,7 @@ import { MeshGradient, FadeUp, Stagger, Item, AnimatedNumber, TiltCard, Marquee 
 import AnimatedLogo from "../components/AnimatedLogo";
 import HomeHero from "../components/hero/HomeHero";
 import Footer from "../components/Footer";
+import PageLink from "../components/PageLink";
 import IndustrySelect from "../components/IndustrySelect";
 import { useUser } from "../context/UserContext";
 import { newsletter } from "../services/api";
@@ -252,7 +253,6 @@ function NewsletterForm() {
 
 // ── Page ───────────────────────────────────────────────────────────────────────
 export default function HomeView({ visitor = false }) {
-  const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
   const [suite, setSuite] = useState(0);
   // Visitors (not signed in) are sent to create their enterprise; signed-in
@@ -261,8 +261,8 @@ export default function HomeView({ visitor = false }) {
   // On the website (executiveui.com) everyone is a visitor: the workspace and
   // its session live on app.executiveui.com.
   const signedIn = !visitor && !!user?.token;
-  const goToSystem = () => navigate(signedIn ? "/overview" : "/signup");
-  const choosePlan = (planId) => navigate(signedIn ? "/account/billing" : `/signup?plan=${encodeURIComponent(planId)}`);
+  const startPath = signedIn ? "/overview" : "/signup";
+  const planPath = (planId) => (signedIn ? "/account/billing" : `/signup?plan=${encodeURIComponent(planId)}`);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 16);
@@ -335,6 +335,28 @@ export default function HomeView({ visitor = false }) {
             Get started
             <ArrowUpRight size={15} className="hidden transition-transform group-hover:translate-x-0.5 sm:block" />
           </button>
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4">
+          <PageLink to="/home" className="flex items-center transition-transform">
+            <AnimatedLogo className="h-8" />
+          </PageLink>
+          <nav className="hidden items-center gap-1 md:flex">
+            {navLinks.map((l) => (
+              <PageLink
+                key={l.label}
+                to={l.to}
+                className="rounded-lg px-3 py-1.5 text-sm text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+              >
+                {l.label}
+              </PageLink>
+            ))}
+          </nav>
+          <PageLink
+            to={startPath}
+            className="group flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:shadow-lg dark:bg-white dark:text-slate-900"
+          >
+            Get started
+            <ArrowUpRight size={15} className="transition-transform group-hover:translate-x-0.5 group-" />
+          </PageLink>
         </div>
       </header>
 
@@ -458,13 +480,13 @@ export default function HomeView({ visitor = false }) {
                         </span>
                       ))}
                     </div>
-                    <button
-                      onClick={() => navigate(active.path)}
+                    <PageLink
+                      to={active.path}
                       className="group mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white"
                     >
                       Open {active.name}
                       <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
-                    </button>
+                    </PageLink>
                   </div>
                   <SuiteBars suite={active} />
                 </Motion.div>
@@ -514,10 +536,9 @@ export default function HomeView({ visitor = false }) {
               const Icon = TIER_ICONS[p.id] ?? Layers;
               return (
                 <Item key={p.id} className="h-full">
-                  <Motion.button
-                    onClick={() => choosePlan(p.id)}
-                    transition={{ type: "spring", stiffness: 300, damping: 22 }}
-                    className={`relative h-full w-full overflow-hidden p-6 text-left ${cardBase} !rounded-xl ${
+                  <PageLink
+                    to={planPath(p.id)}
+                    className={`relative flex h-full w-full flex-col justify-center overflow-hidden p-6 text-left ${cardBase} !rounded-xl ${
                       p.highlighted ? "ring-2 ring-indigo-500/60" : ""
                     }`}
                   >
@@ -552,14 +573,14 @@ export default function HomeView({ visitor = false }) {
                         </li>
                       </ul>
                     </div>
-                  </Motion.button>
+                  </PageLink>
                 </Item>
               );
             })}
           </Stagger>
           <FadeUp delay={0.15} className="mt-4">
-            <button
-              onClick={() => (signedIn ? navigate("/account/billing") : goToSystem())}
+            <PageLink
+              to={signedIn ? "/account/billing" : "/signup"}
               className={`group flex w-full items-center justify-between p-5 text-left transition hover:border-indigo-300 ${cardBase} !rounded-xl`}
             >
               <div>
@@ -569,7 +590,7 @@ export default function HomeView({ visitor = false }) {
                 </p>
               </div>
               <ArrowRight size={16} className="shrink-0 text-slate-300 transition group-hover:translate-x-1 group-hover:text-indigo-500" />
-            </button>
+            </PageLink>
           </FadeUp>
         </section>
 
@@ -614,9 +635,9 @@ export default function HomeView({ visitor = false }) {
                   </div>
                 ))}
               </dl>
-              <button type="button" onClick={() => navigate("/privacy#ai")} className="mt-6 text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
+              <PageLink to="/privacy#ai" className="mt-6 inline-block text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
                 Read the full AI disclosure
-              </button>
+              </PageLink>
             </div>
           </FadeUp>
         </section>
@@ -625,8 +646,8 @@ export default function HomeView({ visitor = false }) {
         <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           {/* Left tall — "Explained" video card */}
           <FadeUp className="lg:col-span-3">
-            <button
-              onClick={goToSystem}
+            <PageLink
+              to={startPath}
               className={`group relative flex h-full min-h-[360px] w-full flex-col justify-between overflow-hidden p-6 text-left transition ${cardBase}`}
             >
               <div className="flex items-start justify-between">
@@ -648,15 +669,15 @@ export default function HomeView({ visitor = false }) {
                 <span className="flex-1 text-sm font-medium">Learn what we do</span>
                 <span className="text-xs text-slate-400">2:37</span>
               </div>
-            </button>
+            </PageLink>
           </FadeUp>
 
           {/* Middle — feature list */}
           <div className="grid grid-rows-4 gap-4 lg:col-span-4">
             {FEATURES.map(({ title, blurb, path, icon: Icon }, i) => (
               <FadeUp key={title} delay={0.08 + i * 0.08} className="h-full">
-                <button
-                  onClick={() => navigate(path)}
+                <PageLink
+                  to={path}
                   className={`group flex h-full w-full items-center gap-3.5 p-4 text-left transition ${cardBase} !rounded-xl`}
                 >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 ring-1 ring-slate-200 transition group-hover:bg-indigo-50 dark:bg-slate-900 dark:ring-white/10 dark:group-hover:bg-indigo-500/10">
@@ -667,7 +688,7 @@ export default function HomeView({ visitor = false }) {
                     <span className="block truncate text-xs text-slate-400">{blurb}</span>
                   </span>
                   <ArrowRight size={15} className="shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-500 dark:text-slate-600" />
-                </button>
+                </PageLink>
               </FadeUp>
             ))}
           </div>
@@ -695,8 +716,8 @@ export default function HomeView({ visitor = false }) {
 
           {/* Right — Analytics */}
           <FadeUp delay={0.2} className="lg:col-span-2">
-            <button
-              onClick={() => navigate("/analytics")}
+            <PageLink
+              to="/analytics"
               className={`group flex h-full w-full flex-col p-6 text-left transition ${cardBase}`}
             >
               <h3 className="text-2xl font-semibold">Analytics</h3>
@@ -709,7 +730,7 @@ export default function HomeView({ visitor = false }) {
                 <ArrowUpRight size={14} className="text-emerald-500" />
               </p>
               <p className="text-xs text-slate-400">More than just graphs and numbers.</p>
-            </button>
+            </PageLink>
           </FadeUp>
         </section>
 
@@ -723,13 +744,13 @@ export default function HomeView({ visitor = false }) {
               <p className="mx-auto mt-3 max-w-xl text-sm text-slate-300">
                 Step into your Executive Overview and see every service, solution, and signal in one place.
               </p>
-              <Motion.button
-                onClick={goToSystem} whileTap={{ scale: 0.97 }}
-                className="group mt-8 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-slate-900 shadow-xl"
+              <PageLink
+                to={startPath}
+                className="group mt-8 inline-flex items-center gap-2 rounded-full transition-transform active:scale-[0.97] bg-white px-6 py-3 text-sm font-semibold text-slate-900 shadow-xl"
               >
                 Get started
                 <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
-              </Motion.button>
+              </PageLink>
             </div>
           </div>
         </FadeUp>
