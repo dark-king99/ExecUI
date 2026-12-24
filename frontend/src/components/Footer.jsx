@@ -1,5 +1,5 @@
 import AnimatedLogo from "./AnimatedLogo";
-import { useNavigate } from "react-router-dom";
+import PageLink from "./PageLink";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 
 // Marketing-site footer, shared by the Home landing page and legal pages.
@@ -50,7 +50,6 @@ const COLUMNS = [
 ];
 
 export default function Footer() {
-  const navigate = useNavigate();
   const year = new Date().getFullYear();
 
   return (
@@ -59,12 +58,12 @@ export default function Footer() {
         <div className="grid grid-cols-2 gap-10 md:grid-cols-6">
           {/* Brand */}
           <div className="col-span-2">
-            <button
-              onClick={() => navigate("/home")}
-              className="flex items-center transition-transform"
+            <PageLink
+              to="/home"
+              className="flex w-fit items-center transition-transform"
             >
               <AnimatedLogo className="h-8" />
-            </button>
+            </PageLink>
             <p className="mt-4 max-w-xs text-sm text-slate-500 dark:text-slate-400">
               One operating layer for the enterprise — CRM, marketing, network,
               analytics and business services, unified and secured per tenant.
@@ -84,8 +83,8 @@ export default function Footer() {
               <ul className="mt-4 space-y-2.5">
                 {col.links.map((l) => (
                   <li key={l.label}>
-                    <button
-                      onClick={() => navigate(l.to)}
+                    <PageLink
+                      to={l.to}
                       className="group inline-flex items-center gap-1 text-sm text-slate-600 transition hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400"
                     >
                       {l.label}
@@ -93,7 +92,7 @@ export default function Footer() {
                         size={12}
                         className="opacity-0 transition group-hover:opacity-100"
                       />
-                    </button>
+                    </PageLink>
                   </li>
                 ))}
               </ul>
@@ -107,24 +106,24 @@ export default function Footer() {
             © {year} SUL TECH. ExecUI is a product of SUL TECH. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-slate-400 dark:text-slate-500">
-            <button onClick={() => navigate("/privacy")} className="transition hover:text-slate-700 dark:hover:text-slate-200">
+            <PageLink to="/privacy" className="transition hover:text-slate-700 dark:hover:text-slate-200">
               Privacy Policy
-            </button>
-            <button onClick={() => navigate("/refunds")} className="transition hover:text-slate-700 dark:hover:text-slate-200">
+            </PageLink>
+            <PageLink to="/refunds" className="transition hover:text-slate-700 dark:hover:text-slate-200">
               Refund Policy
-            </button>
-            <button onClick={() => navigate("/terms")} className="transition hover:text-slate-700 dark:hover:text-slate-200">
+            </PageLink>
+            <PageLink to="/terms" className="transition hover:text-slate-700 dark:hover:text-slate-200">
               Terms of Service
-            </button>
-            <button onClick={() => navigate("/acceptable-use")} className="transition hover:text-slate-700 dark:hover:text-slate-200">
+            </PageLink>
+            <PageLink to="/acceptable-use" className="transition hover:text-slate-700 dark:hover:text-slate-200">
               Acceptable Use
-            </button>
-            <button onClick={() => navigate("/security")} className="transition hover:text-slate-700 dark:hover:text-slate-200">
+            </PageLink>
+            <PageLink to="/security" className="transition hover:text-slate-700 dark:hover:text-slate-200">
               Security
-            </button>
-            <button onClick={() => navigate("/account/billing")} className="transition hover:text-slate-700 dark:hover:text-slate-200">
+            </PageLink>
+            <PageLink to="/account/billing" className="transition hover:text-slate-700 dark:hover:text-slate-200">
               Plans
-            </button>
+            </PageLink>
           </div>
         </div>
       </div>
