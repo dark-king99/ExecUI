@@ -1,11 +1,13 @@
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
-
-import { AnimatePresence, motion as Motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion as Motion } from "motion/react";
 import {
   ArrowRight, ArrowUpRight, Mail, Play, ChevronDown, MessageSquare, Table2, Send, Users, Megaphone, Network, BarChart3, Layers, ShieldCheck, KeyRound, ScrollText, Building2, UserPlus, CreditCard, Check, Zap, Crown, Bell, MessageSquareText,
 } from "lucide-react";
 import { MeshGradient, FadeUp, Stagger, Item, AnimatedNumber, TiltCard, Marquee } from "../components/motionfx";
 import AnimatedLogo from "../components/AnimatedLogo";
+import HomeHero from "../components/hero/HomeHero";
 import Footer from "../components/Footer";
 import PageLink from "../components/PageLink";
 import IndustrySelect from "../components/IndustrySelect";
@@ -14,43 +16,6 @@ import { newsletter } from "../services/api";
 import { PLANS, CRM_SOLUTIONS, MKT_SOLUTIONS, SERVICES_SOLUTIONS } from "../lib/plans";
 import { SOLUTIONS as NET_SOLUTIONS } from "./network/solutions.config";
 import { SOLUTIONS as ANA_SOLUTIONS } from "./analytics/solutions.config";
-
-// ── Hero title ────────────────────────────────────────────────────────────────
-// Cinzel Decorative. Words rise into place once on load; each word turns black
-// (white in dark mode) under the pointer.
-const HERO_LINES = [
-  { words: ["The", "operating", "system"], className: "font-bold text-slate-900 dark:text-white" },
-  { words: ["for", "your", "entire", "enterprise."], className: "font-normal text-slate-500 dark:text-slate-400" },
-];
-
-function HeroTitle() {
-  const reduce = useReducedMotion();
-  return (
-    <h1
-      className="font-display text-3xl leading-[1.2] sm:text-5xl lg:text-[3.5rem]"
-      aria-label={HERO_LINES.map((l) => l.words.join(" ")).join(" ")}
-    >
-      {HERO_LINES.map((line, li) => (
-        <span key={line.words[0]} className="block pb-1" aria-hidden="true">
-          {line.words.map((word, i) => {
-            const n = HERO_LINES.slice(0, li).reduce((t, l) => t + l.words.length, 0) + i;
-            return (
-              <Motion.span
-                key={word}
-                className={`inline-block cursor-default transition-colors duration-200 hover:text-black dark:hover:text-white ${line.className}`}
-                initial={reduce ? false : { opacity: 0, y: "0.45em" }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.1 + n * 0.07, ease: [0.23, 1, 0.32, 1] }}
-              >
-                {word}{i < line.words.length - 1 ? "\u00a0" : ""}
-              </Motion.span>
-            );
-          })}
-        </span>
-      ))}
-    </h1>
-  );
-}
 
 // ── Feature list (bento middle column) ────────────────────────────────────────
 const FEATURES = [
@@ -316,28 +281,60 @@ export default function HomeView({ visitor = false }) {
   const pickSuite = (i) => { pinned.current = Date.now(); setSuite(i); };
   const active = SUITES[suite];
 
-  const navLinks = signedIn
-    ? [
-        { label: "Overview",  to: "/overview" },
-        { label: "Services",  to: "/services" },
-        { label: "Analytics", to: "/analytics" },
-        { label: "Access",   to: "/account/billing" },
-      ]
-    : [{ label: "Sign in", to: "/login" }];
+  // Over the hero the header takes its ink from the scene behind it; once the
+  // page scrolls it gets its own background and follows the theme again.
+  const [heroDark, setHeroDark] = useState(false);
+  const topLink = signedIn ? { label: "Overview", to: "/overview" } : { label: "Sign In", to: "/login" };
+
+  // "Explore …" opens the suite for signed-in people and shows it in the tour
+  // below for everyone else.
+  const explore = useCallback((id) => {
+    const i = SUITES.findIndex((s) => s.id === id);
+    if (signedIn) { navigate(SUITES[i].path); return; }
+    pinned.current = Date.now();
+    setSuite(i);
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("suites")?.scrollIntoView({ behavior: smooth ? "smooth" : "auto" });
+  }, [signedIn, navigate]);
 
   const cardBase =
     "rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.03] dark:shadow-none";
 
   return (
-    <div className="relative isolate min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="relative isolate min-h-screen w-full overflow-x-clip bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* ── Sticky header ─────────────────────────────────────────────────── */}
       <header
-        className={`sticky top-0 z-50 transition duration-300 ${
+        className={`sticky top-0 z-50 h-[72px] transition-colors duration-300 ${
           scrolled
             ? "border-b border-slate-200/70 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-[#0a0a0c]/80"
-            : "border-b border-transparent bg-transparent"
+            : `border-b border-transparent ${heroDark ? "text-white" : "text-slate-950"}`
         }`}
       >
+        <div className="mx-auto grid h-full max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 md:px-[clamp(24px,4.4vw,64px)]">
+          <button onClick={() => navigate("/home")} className="flex items-center justify-self-start">
+            {scrolled
+              ? <AnimatedLogo className="h-8" />
+              : <img src={heroDark ? "/execui-logo-dark.png" : "/execui-logo.png"} alt="ExecUI" draggable="false" className="h-8 w-auto select-none" />}
+          </button>
+          <nav aria-label="Main">
+            <button
+              onClick={() => navigate(topLink.to)}
+              className="min-h-11 whitespace-nowrap rounded-lg px-3 text-[15px] font-semibold underline-offset-[6px] hover:underline"
+            >
+              {topLink.label}
+            </button>
+          </nav>
+          <button
+            onClick={goToSystem}
+            className={`group flex min-h-11 items-center gap-1.5 justify-self-end whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors sm:px-5 ${
+              scrolled
+                ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
+                : heroDark ? "bg-white text-slate-950" : "bg-slate-950 text-white"
+            }`}
+          >
+            Get started
+            <ArrowUpRight size={15} className="hidden transition-transform group-hover:translate-x-0.5 sm:block" />
+          </button>
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4">
           <PageLink to="/home" className="flex items-center transition-transform">
             <AnimatedLogo className="h-8" />
@@ -363,62 +360,45 @@ export default function HomeView({ visitor = false }) {
         </div>
       </header>
 
-      <div className="relative z-10 mx-auto max-w-7xl px-6 pb-24">
-        {/* Reminder for admins who haven't picked an industry yet (plan-gated). */}
-        <div className="mx-auto max-w-2xl pt-6">
-          {signedIn && <IndustrySelect variant="banner" promptOnly />}
-        </div>
+      {/* ── Hero: runs up behind the header ───────────────────────────────── */}
+      <div className="-mt-[72px]">
+        <HomeHero onScene={setHeroDark} onExplore={explore} />
+      </div>
 
-        {/* ── Hero ──────────────────────────────────────────────────────── */}
-        <section className="mx-auto flex min-h-[82vh] max-w-4xl flex-col items-center justify-center pt-8 text-center">
-          <HeroTitle />
+      {/* Reminder for admins who haven't picked an industry yet (plan-gated). */}
+      <div className="mx-auto max-w-2xl px-6 pt-6">
+        {signedIn && <IndustrySelect variant="banner" promptOnly />}
+      </div>
 
-          <Motion.p
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.1 }}
-            className="mx-auto mt-6 max-w-2xl text-base text-slate-500 dark:text-slate-400 sm:text-lg"
-          >
+      {/* ── Summary, newsletter and the product in numbers ─────────────── */}
+      <section className="mx-auto mb-20 grid max-w-[1440px] items-end gap-x-16 gap-y-10 px-5 pt-10 md:px-[clamp(24px,4.4vw,64px)] md:pt-16 lg:grid-cols-2">
+        <div>
+          <p className="mb-6 max-w-[34em] text-lg leading-relaxed text-slate-600 dark:text-slate-300">
             From CRM and marketing automation to network operations and analytics —
             {" "}{TOTAL_SOLUTIONS} solutions across five suites, shaped to each department and plan.
-          </Motion.p>
-
-          {/* Email capture */}
-          <Motion.div
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.1 }}
-            className="mx-auto mt-10 w-full max-w-md"
-          >
+          </p>
+          <div className="max-w-md">
             <NewsletterForm />
-          </Motion.div>
-
-          {/* Live product numbers */}
-          <Stagger className="mt-14 grid w-full max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4" gap={0.1} delay={0.2}>
-            {[
-              { value: TOTAL_SOLUTIONS, suffix: "", label: "Solutions" },
-              { value: 5, suffix: "", label: "Product suites" },
-              { value: PLANS.length + 1, suffix: "", label: "Plans + custom" },
-              { value: 1, suffix: "", label: "Sign-in for all" },
-            ].map((s) => (
-              <Item key={s.label}>
-                <div className="rounded-xl border border-slate-200 bg-white/60 px-3 py-4 backdrop-blur dark:border-white/10 dark:bg-white/[0.03]">
-                  <p className="text-2xl font-bold tracking-tight">
-                    <AnimatedNumber value={s.value} suffix={s.suffix} prefix={s.prefix ?? ""} />
-                  </p>
-                  <p className="mt-0.5 text-[11px] uppercase tracking-widest text-slate-400">{s.label}</p>
-                </div>
-              </Item>
-            ))}
-          </Stagger>
-
-          {/* Scroll hint */}
-          <div className="mt-12 flex flex-col items-center gap-1 text-slate-400 dark:text-slate-600">
-            <span className="text-[11px] uppercase tracking-widest">Scroll</span>
-            <ChevronDown size={16} />
           </div>
-        </section>
+        </div>
+        <Stagger className="grid grid-cols-2 gap-6 sm:grid-cols-4" gap={0.1} delay={0.2}>
+          {[
+            { value: TOTAL_SOLUTIONS, label: "Solutions" },
+            { value: 5, label: "Product suites" },
+            { value: PLANS.length + 1, label: "Plans + custom" },
+            { value: 1, label: "Sign-in for all" },
+          ].map((s) => (
+            <Item key={s.label}>
+              <div className="border-t-2 border-slate-900 pt-3 dark:border-white">
+                <p className="text-3xl font-bold tracking-tight"><AnimatedNumber value={s.value} /></p>
+                <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{s.label}</p>
+              </div>
+            </Item>
+          ))}
+        </Stagger>
+      </section>
 
+      <div className="relative z-10 mx-auto max-w-7xl px-6 pb-24">
         {/* ── Solutions marquee — every solution in the platform ─────────── */}
         <FadeUp className="mb-20">
           <p className="mb-4 text-center text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">
@@ -441,7 +421,7 @@ export default function HomeView({ visitor = false }) {
         </FadeUp>
 
         {/* ── Suite tour — what each product actually does ────────────────── */}
-        <section className="mb-24">
+        <section id="suites" className="mb-24 scroll-mt-28">
           <FadeUp className="mx-auto mb-10 max-w-2xl text-center">
             <h2 className="text-3xl font-bold italic tracking-tight sm:text-4xl">Five suites, one system</h2>
             <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
