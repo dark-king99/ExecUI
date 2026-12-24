@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { useState, useEffect, useRef } from "react";
 import { AnimatePresence, motion as Motion } from "motion/react";
 import {
   ArrowRight, ArrowUpRight, Mail, Play, ChevronDown, MessageSquare, Table2, Send, Users, Megaphone, Network, BarChart3, Layers, ShieldCheck, KeyRound, ScrollText, Building2, UserPlus, CreditCard, Check, Zap, Crown, Bell, MessageSquareText,
@@ -253,6 +252,7 @@ function NewsletterForm() {
 
 // ── Page ───────────────────────────────────────────────────────────────────────
 export default function HomeView({ visitor = false }) {
+  const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
   const [suite, setSuite] = useState(0);
   // Visitors (not signed in) are sent to create their enterprise; signed-in
@@ -324,8 +324,8 @@ export default function HomeView({ visitor = false }) {
               {topLink.label}
             </button>
           </nav>
-          <button
-            onClick={goToSystem}
+          <PageLink
+            to={startPath}
             className={`group flex min-h-11 items-center gap-1.5 justify-self-end whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors sm:px-5 ${
               scrolled
                 ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
@@ -334,28 +334,6 @@ export default function HomeView({ visitor = false }) {
           >
             Get started
             <ArrowUpRight size={15} className="hidden transition-transform group-hover:translate-x-0.5 sm:block" />
-          </button>
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4">
-          <PageLink to="/home" className="flex items-center transition-transform">
-            <AnimatedLogo className="h-8" />
-          </PageLink>
-          <nav className="hidden items-center gap-1 md:flex">
-            {navLinks.map((l) => (
-              <PageLink
-                key={l.label}
-                to={l.to}
-                className="rounded-lg px-3 py-1.5 text-sm text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
-              >
-                {l.label}
-              </PageLink>
-            ))}
-          </nav>
-          <PageLink
-            to={startPath}
-            className="group flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:shadow-lg dark:bg-white dark:text-slate-900"
-          >
-            Get started
-            <ArrowUpRight size={15} className="transition-transform group-hover:translate-x-0.5 group-" />
           </PageLink>
         </div>
       </header>
