@@ -22,7 +22,7 @@ const STATUSES = [
   ["needs_information", "Needs information"],
   ["approved", "Approved for refund"],
   ["declined", "Declined"],
-  ["refunded", "Refund issued in Paddle"],
+  ["refunded", "Refund issued"],
 ];
 
 const STATUS_STYLE = {
@@ -50,7 +50,7 @@ function RefundRequestCard({ request, onSave, saving }) {
   const [draft, setDraft] = useState({
     status: request.status,
     adminNote: request.adminNote ?? "",
-    paddleRefundReference: request.paddleRefundReference ?? "",
+    providerRefundReference: request.providerRefundReference ?? "",
   });
 
   return (
@@ -69,7 +69,7 @@ function RefundRequestCard({ request, onSave, saving }) {
 
       <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
         <div>
-          <dt className="text-xs text-slate-500">First paid Paddle transaction</dt>
+          <dt className="text-xs text-slate-500">First paid Dodo payment</dt>
           <dd className="mt-1 break-all font-mono text-xs text-slate-800 dark:text-slate-200">{request.transactionId}</dd>
         </div>
         <div>
@@ -106,11 +106,11 @@ function RefundRequestCard({ request, onSave, saving }) {
           </select>
         </label>
         <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
-          Paddle refund reference
+          Dodo refund reference
           <input
-            value={draft.paddleRefundReference}
-            onChange={(event) => setDraft((current) => ({ ...current, paddleRefundReference: event.target.value }))}
-            placeholder="Required after you issue the refund in Paddle"
+            value={draft.providerRefundReference}
+            onChange={(event) => setDraft((current) => ({ ...current, providerRefundReference: event.target.value }))}
+            placeholder="Required after the refund is issued"
             className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
           />
         </label>
@@ -128,12 +128,10 @@ function RefundRequestCard({ request, onSave, saving }) {
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <a
-          href="https://vendors.paddle.com/transactions"
-          target="_blank"
-          rel="noreferrer"
+          href="/account/billing"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-700 hover:underline dark:text-teal-400"
         >
-          Open Paddle transactions <ExternalLink size={12} />
+          View billing <ExternalLink size={12} />
         </a>
         <button
           type="button"
@@ -171,7 +169,7 @@ export default function RefundRequests() {
   const updateMutation = useMutation(
     ({ id, payload }) => account.billing.updateRefundRequest(id, payload),
     {
-      onSuccess: () => toast({ message: "Refund review updated. Complete refunds separately in Paddle.", type: "success" }),
+      onSuccess: () => toast({ message: "Refund review updated. Complete refunds separately in Dodo.", type: "success" }),
       onError: (updateError) => toast({ message: updateError.message, type: "error" }),
     },
   );
@@ -203,17 +201,17 @@ export default function RefundRequests() {
             subtitle="The one-month request window starts after your first successful paid charge, not during the free trial."
           />
           <CardBody>
-            {center.provider !== "paddle" ? (
+            {center.provider !== "dodo" ? (
               <p className="text-sm text-slate-600 dark:text-slate-300">
-                This request form is currently available for Paddle subscriptions. Contact SUL TECH through your organization support channel for other billing methods.
+                This request form is currently available for Dodo subscriptions. Contact SUL TECH through your organization support channel for other billing methods.
               </p>
             ) : !center.providerConfigured ? (
               <p className="text-sm text-amber-700 dark:text-amber-300">
-                Paddle billing is not configured for this environment. Contact SUL TECH support for help with your request.
+                Dodo billing is not configured for this environment. Contact SUL TECH support for help with your request.
               </p>
             ) : !firstPaid ? (
               <p className="text-sm text-slate-600 dark:text-slate-300">
-                No captured paid subscription charge was found yet. The refund period begins only after the trial ends and Paddle successfully captures your first subscription payment.
+                No captured paid subscription charge was found yet. The refund period begins after Dodo successfully captures the first subscription payment.
               </p>
             ) : (
               <>
@@ -275,7 +273,7 @@ export default function RefundRequests() {
       <Card>
         <CardHeader
           title={<span className="flex items-center gap-2"><ClipboardList size={16} /> {isSystemAdmin ? "All customer requests" : "Request history"}</span>}
-          subtitle={isSystemAdmin ? "Review the customer's transaction and request in Paddle, coordinate with Paddle support if needed, then record the outcome here." : "Updates from SUL TECH appear here."}
+          subtitle={isSystemAdmin ? "Review the customer's Dodo payment and request, coordinate with Dodo support if needed, then record the outcome here." : "Updates from SUL TECH appear here."}
         />
         <CardBody className="space-y-4">
           {loading ? (
@@ -302,7 +300,7 @@ export default function RefundRequests() {
                 </div>
                 <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{request.details}</p>
                 {request.adminNote && <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">{request.adminNote}</p>}
-                {request.paddleRefundReference && <p className="mt-2 text-xs text-slate-500">Paddle refund reference: {request.paddleRefundReference}</p>}
+                {request.providerRefundReference && <p className="mt-2 text-xs text-slate-500">Provider refund reference: {request.providerRefundReference}</p>}
               </article>
             )
           ))}
@@ -311,7 +309,7 @@ export default function RefundRequests() {
 
       {isSystemAdmin && (
         <p className="text-xs text-slate-500">
-          This interface does not send refund commands to Paddle. Issue an approved refund in Paddle or coordinate it with Paddle support first; only then set the request to “Refund issued in Paddle” and enter its reference.
+          This interface does not send refund commands to Dodo. Issue an approved refund in Dodo first; only then mark the request refunded and enter its reference.
         </p>
       )}
     </div>

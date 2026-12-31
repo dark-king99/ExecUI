@@ -23,7 +23,6 @@ import healthRoutes from "./modules/platform/infrastructure/health.js";
 import { privateByDefault, siteHeaders, trustProxy, uploadHeaders } from "./lib/httpCaching.js";
 import publicPages from "./lib/publicPages.js";
 import { billingWebhook } from "./modules/account/account.controller.js";
-import { paddleWebhookIpAllowlist } from "./modules/billing/paddle-webhook-ips.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -79,7 +78,6 @@ app.use(rateLimit({
 // Payment-provider signatures are checked against the original request bytes.
 app.post(
   "/api/account/billing/webhook",
-  paddleWebhookIpAllowlist,
   express.raw({ type: "application/json" }),
   billingWebhook,
 );

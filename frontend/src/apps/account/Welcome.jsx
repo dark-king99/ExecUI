@@ -70,8 +70,8 @@ export default function Welcome({ onEnter }) {
           </h1>
           <p className="mt-3 text-sm text-slate-500 dark:text-slate-400" role={error ? "alert" : "status"}>
             {error || (status === "pending"
-              ? "Your workspace will open as soon as Paddle confirms the subscription. You can retry the status check or return to plan selection."
-              : "Paddle is confirming your subscription. Your plan includes a 14-day free trial, so no subscription charge is due today.")}
+              ? "Your workspace will open as soon as Dodo confirms the subscription. You can retry the status check or return to plan selection."
+              : "Dodo Payments is confirming your subscription.")}
           </p>
           {status === "pending" && (
             <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -100,7 +100,7 @@ export default function Welcome({ onEnter }) {
         <CheckCircle2 size={42} className="mx-auto text-emerald-500" />
         <h1 className="mt-4 text-2xl font-semibold text-slate-900 dark:text-white">Thank you for subscribing</h1>
         <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-          Paddle is confirming your payment. Your organization’s plan will update as soon as confirmation arrives.
+          Dodo Payments is confirming your payment. Your organization’s plan will update as soon as server-side confirmation arrives.
         </p>
         <a
           className="mt-6 inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"

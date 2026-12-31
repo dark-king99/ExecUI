@@ -345,6 +345,9 @@ export const updateRefundRequest = handle((req) => refunds.updateRefundRequest(r
 // Confirming one takes money on the platform's behalf, so it is system_admin
 // only at the route — a tenant able to call it would grant itself any plan.
 export const createPortalSession = handle((req) => billing.createPortalSession(tid(req)));
+export const cancelSubscription = handle((req) => billing.cancelSubscription(tid(req), req.body ?? {}));
+export const pauseSubscription = handle((req) => billing.setSubscriptionPaused(tid(req), req.body?.paused === true));
+export const getAdminRevenueMetrics = handle(() => billing.getAdminRevenueMetrics());
 export const billingWebhook = async (req, res) => {
   try {
     const result = await billing.handleWebhook(req.body, req.headers);

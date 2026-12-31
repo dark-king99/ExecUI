@@ -157,10 +157,10 @@ export default function Login({ onLogin, initialMode = "signin" }) {
         };
         setToken(res.token);
         // Checkout stays on this domain (the website, when there are two); the
-        // hand-off to the workspace happens after Paddle confirms (Welcome).
+        // hand-off to the workspace happens after Dodo confirms (Welcome).
         sessionStorage.setItem(ENTERPRISE_ONBOARDING_KEY, JSON.stringify(onboarding));
-        // Straight to Paddle checkout for the chosen plan. The workspace opens
-        // after Paddle confirms the subscription (the trial means $0 today).
+        // Send the new organization to ExecUI checkout. The workspace opens
+        // after Dodo confirms the subscription.
         navigate("/onboarding?checkout=start", { replace: true });
       } else {
         if (!enterpriseCode.trim() || !employeeId.trim() || !email.trim() || !password.trim()) {
@@ -383,7 +383,7 @@ export default function Login({ onLogin, initialMode = "signin" }) {
                         ))}
                       </div>
                     )}
-                    <p className="text-[11px] text-slate-400 dark:text-slate-500">Free trial first — Paddle checkout won't charge you today. You can change plan later in Billing.</p>
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500">Secure Dodo checkout — your plan is activated only after server-side payment confirmation.</p>
                   </div>
                 </>
               )}

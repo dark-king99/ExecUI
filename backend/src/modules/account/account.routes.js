@@ -66,6 +66,9 @@ router.patch("/billing/refund-requests/:id", auth, requireRole("system_admin"), 
 // Offline billing. Listing is admin; confirming a payment is the PLATFORM
 // taking money, so it is restricted to system_admin.
 router.post("/billing/portal",           auth, c.createPortalSession);
+router.post("/billing/cancel",          auth, adminOnly, c.cancelSubscription);
+router.post("/billing/pause",           auth, adminOnly, c.pauseSubscription);
+router.get("/billing/admin-metrics",    auth, requireRole("system_admin"), c.getAdminRevenueMetrics);
 // NOTE: the payment webhook (POST /api/account/billing/webhook) is registered
 // directly in app.js with a raw body parser, ahead of express.json(), because
 // signature verification needs the unparsed request body.

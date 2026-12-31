@@ -30,7 +30,7 @@ function requestDto(record) {
     details: record.details,
     status: record.status,
     adminNote: record.adminNote,
-    paddleRefundReference: record.paddleRefundReference,
+    providerRefundReference: record.providerRefundReference,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
   };
@@ -45,7 +45,7 @@ async function firstPaidTransaction(tenantId) {
   if (!tenant.providerCustomerId || !tenant.providerSubscriptionId) return null;
 
   const active = provider();
-  if (active.id !== "paddle" || !active.findFirstPaidSubscriptionTransaction) return null;
+  if (active.id !== "dodo" || !active.findFirstPaidSubscriptionTransaction) return null;
   return active.findFirstPaidSubscriptionTransaction(tenantId, {
     customerId: tenant.providerCustomerId,
     subscriptionId: tenant.providerSubscriptionId,
@@ -88,11 +88,11 @@ export async function getRefundCenter(tenantId, isSystemAdmin) {
 
 export async function submitRefundRequest(tenantId, userId, { reason, details }) {
   const active = provider();
-  if (active.id !== "paddle") {
-    throw new ValidationError("Refund requests through this form are available for Paddle subscriptions only.");
+  if (active.id !== "dodo") {
+    throw new ValidationError("Refund requests through this form are available for Dodo subscriptions only.");
   }
   if (!active.configured?.()) {
-    throw Object.assign(new Error("Paddle billing is not configured. Please contact SUL TECH support."), { status: 503 });
+    throw Object.assign(new Error("Dodo billing is not configured. Please contact SUL TECH support."), { status: 503 });
   }
 
   const transaction = await firstPaidTransaction(tenantId);
@@ -127,7 +127,7 @@ export async function submitRefundRequest(tenantId, userId, { reason, details })
         action: "refund_request_submitted",
         resource: "refund_request",
         resourceId: record.id,
-        detail: `Paddle transaction ${transaction.transactionId}`,
+        detail: `Dodo payment ${transaction.transactionId}`,
       },
     });
     return requestDto(record);
@@ -142,11 +142,12 @@ export async function submitRefundRequest(tenantId, userId, { reason, details })
 export async function updateRefundRequest(requestId, userId, {
   status,
   adminNote,
-  paddleRefundReference,
+  providerRefundReference,
 }) {
   if (!REQUEST_STATUSES.has(status)) throw new ValidationError("Invalid refund request status.");
-  if (status === "refunded" && !paddleRefundReference?.trim()) {
-    throw new ValidationError("Enter the Paddle refund reference after the refund has been issued in Paddle.");
+  const refundReference = providerRefundReference?.trim() || null;
+  if (status === "refunded" && !refundReference) {
+    throw new ValidationError("Enter the Dodo refund reference after the refund has been issued.");
   }
 
   const current = await runUnscoped(() => prisma.refundRequest.findUnique({
@@ -160,7 +161,7 @@ export async function updateRefundRequest(requestId, userId, {
     data: {
       status,
       adminNote: adminNote?.trim() || null,
-      paddleRefundReference: paddleRefundReference?.trim() || null,
+      providerRefundReference: refundReference,
       reviewedById: userId,
       resolvedAt: ["refunded", "declined"].includes(status) ? new Date() : null,
     },

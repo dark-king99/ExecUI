@@ -17,13 +17,6 @@ COPY . .
 ARG VITE_API_BASE_URL=/api
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 
-# Vite embeds Paddle's public environment and client token into the static
-# bundle, so these must be supplied when building the image.
-ARG VITE_PADDLE_ENV
-ARG VITE_PADDLE_CLIENT_TOKEN
-ENV VITE_PADDLE_ENV=$VITE_PADDLE_ENV
-ENV VITE_PADDLE_CLIENT_TOKEN=$VITE_PADDLE_CLIENT_TOKEN
-
 RUN npm run build
 
 

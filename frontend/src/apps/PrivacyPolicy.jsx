@@ -398,7 +398,7 @@ export default function PrivacyPolicy() {
               <li><strong>Service providers</strong> that help us run the platform, as applicable:
                 <ul className="mt-1.5 list-[circle] space-y-1 pl-5">
                   <li>Cloud hosting and database infrastructure.</li>
-                  <li>The payment provider identified at checkout (which may be Paddle, Dodo Payments, PayPro Global, or another provider). Depending on the transaction, that provider may act as a payment processor, merchant of record, or seller, and may process information under its own privacy notice and terms.</li>
+                  <li>Dodo Payments, for checkout, payment processing, tax and fraud checks, subscription renewal and provider-side receipts. Depending on the transaction, Dodo may act as a payment processor, merchant of record or seller, and processes information under its own privacy notice and terms.</li>
                   <li>Transactional email and other integrations when enabled for the service or selected by your organization.</li>
                   <li>Product analytics and diagnostics (PostHog), which receives general usage numbers without account or organization details.</li>
                 </ul>

@@ -32,7 +32,7 @@ const TOOLS = [
   { name: "Groq", does: "Runs the language models behind ExecAI and AI-drafted text", gets: "Your request and the workspace details needed to answer it" },
   { name: "ExecUI's own reports", does: "Dashboards, forecasts, scores and alerts calculated inside ExecUI with fixed formulas, not machine learning", gets: "Workspace data; nothing is sent elsewhere" },
   { name: "Resend", does: "Delivers email, reports deliveries, opens and clicks, and holds our newsletter list", gets: "Recipient address and message" },
-  { name: "Paddle", does: "Checkout, payments, tax and fraud checks", gets: "Billing contact and payment details" },
+  { name: "Dodo Payments", does: "Checkout, payments, tax and fraud checks", gets: "Billing contact and payment details" },
   { name: "Railway and Cloudflare", does: "Hosting, databases, domain, email forwarding and content delivery", gets: "Data stored in or sent through ExecUI" },
   { name: "Google Fonts", does: "Supplies the typefaces on our pages", gets: "IP address and browser" },
   { name: "Services your organization connects", does: "Google, Microsoft, Slack, Zoom, social networks and others, only once connected", gets: "What the connected feature needs" },

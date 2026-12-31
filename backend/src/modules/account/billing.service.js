@@ -13,6 +13,7 @@ import { provider, providerId, providerInfo, billingEnabled as providerEnabled }
 import { INDUSTRIES } from "../crm/industries/registry.js";
 import { getUsage as getAiUsage } from "../../lib/aiQuota.js";
 import { trialDurationDays, accessBlockReason } from "../billing/trial.config.js";
+import { getPublicPlans, resolvePlanPrice, getPlan } from "../billing/pricing.service.js";
 
 // PAID mode when the active payment provider is configured; FREE early-access
 // mode when it isn't — choosing a plan then activates immediately. Which
@@ -20,49 +21,6 @@ import { trialDurationDays, accessBlockReason } from "../billing/trial.config.js
 // payment-provider availability varies by market.
 const BILLING_ENABLED = () => providerEnabled();
 const APP_URL = process.env.FRONTEND_URL?.replace(/\/$/, "") || "http://localhost:5173";
-// Paddle checkout runs on the website (SITE_URL, e.g. https://executiveui.com) —
-// the one domain approved with Paddle. Unset ⇒ same as the workspace.
-const SITE_URL = process.env.SITE_URL?.replace(/\/$/, "") || APP_URL;
-const PADDLE_PRICE_ENV = {
-  starter: { month: "PADDLE_PRICE_STARTER_MONTH", year: "PADDLE_PRICE_STARTER_YEAR" },
-  standard: { month: "PADDLE_PRICE_STANDARD_MONTH", year: "PADDLE_PRICE_STANDARD_YEAR" },
-  premium: { month: "PADDLE_PRICE_PREMIUM_MONTH", year: "PADDLE_PRICE_PREMIUM_YEAR" },
-  enterprise: { month: "PADDLE_PRICE_ENTERPRISE_MONTH", year: "PADDLE_PRICE_ENTERPRISE_YEAR" },
-  executive: {
-    month: {
-      office: "PADDLE_PRICE_EXECUTIVE_SMALL_OFFICE_MONTH",
-      datacenter: "PADDLE_PRICE_EXECUTIVE_ENTERPRISE_MONTH",
-    },
-    year: {
-      office: "PADDLE_PRICE_EXECUTIVE_SMALL_OFFICE_YEAR",
-      datacenter: "PADDLE_PRICE_EXECUTIVE_ENTERPRISE_YEAR",
-    },
-  },
-};
-
-function paddlePriceIds(planId) {
-  const variables = PADDLE_PRICE_ENV[planId];
-  if (!variables) return null;
-  const value = (key) => process.env[key]?.trim() || null;
-  return Object.fromEntries(Object.entries(variables).map(([interval, entry]) => [
-    interval,
-    typeof entry === "string"
-      ? value(entry)
-      : Object.fromEntries(Object.entries(entry).map(([profile, envName]) => [profile, value(envName)])),
-  ]));
-}
-
-function paddlePriceIdFor(plan, interval, networkProfile) {
-  const configured = paddlePriceIds(plan);
-  const selected = plan === "executive"
-    ? configured?.[interval]?.[networkProfile === "datacenter" ? "datacenter" : "office"]
-    : configured?.[interval];
-  if (selected) return selected;
-  const variable = plan === "executive"
-    ? PADDLE_PRICE_ENV.executive[interval]?.[networkProfile === "datacenter" ? "datacenter" : "office"]
-    : PADDLE_PRICE_ENV[plan]?.[interval];
-  throw new ValidationError(`Paddle price is not configured. Set ${variable ?? `the ${interval} price ID for ${plan}`} in the backend environment.`);
-}
 
 // ── Plan catalogue + entitlements (new model) ────────────────────────────────
 const planSummary = (p) => ({
@@ -92,13 +50,7 @@ export const getPlanCatalog = async (tenantId, countryCode) => {
   const opts = { country: tenant?.country ?? null, segment: tenant?.segment ?? null };
 
   return {
-    plans: PLAN_TIERS.map((p) => ({
-      ...planSummary(p),
-      ...(providerId() === "paddle" ? { priceIds: paddlePriceIds(p.id) } : {}),
-      // `price` stays the published list price so the comparison table reads
-      // consistently; `quote` is what this tenant would actually pay.
-      quote: quoteFor(p.id, [], { ...opts, networkProfile: p.network ? tenant?.networkProfile : undefined }),
-    })),
+    plans: getPublicPlans(),
     custom: CUSTOM,
     market: marketFor(opts),
     segments: SEGMENTS.map(({ id, label, describe }) => ({ id, label, describe })),
@@ -140,7 +92,7 @@ export const getBilling = async (tenantId) => {
     networkProfile: tenant.networkProfile || "office",
     entitlements: entitlementsFor(planId, customSolutions),
     ai: await getAiUsage(tenantId),
-    // subscription_required: a new enterprise that hasn't finished Paddle
+    // subscription_required: a new enterprise that hasn't finished payment
     // checkout yet — the workspace stays closed until it does.
     status: !BILLING_ENABLED() || tenant.providerPlanId === planId
       ? "active"
@@ -154,7 +106,7 @@ export const getBilling = async (tenantId) => {
     trialDurationDays: tenant.trialEndsAt ? trialDurationDays(planId) : null,
     freeEarlyAccess: !BILLING_ENABLED(),
     billingEnabled: BILLING_ENABLED(),
-    ...(providerId() === "paddle" ? { paddleCustomerId: tenant.providerCustomerId ?? null } : {}),
+    ...(providerId() === "dodo" ? { dodoCustomerId: tenant.providerCustomerId ?? null } : {}),
     subscription: null,
     nextRenewal: null,
   };
@@ -287,6 +239,7 @@ function buildLineItems(plan, solutions, opts = {}) {
  */
 export const selectPlan = async (tenantId, {
   plan, customSolutions = [], industry, networkProfile, billingInterval = "month",
+  customerInfo = {}, billingAddress = {},
 }, actorId = null) => {
   const { solutions } = resolvePlan(plan, customSolutions);
   // A chosen industry (e.g. the Custom plan's add-on) is applied to the tenant.
@@ -338,58 +291,59 @@ export const selectPlan = async (tenantId, {
     select: { email: true, firstName: true, lastName: true },
   });
 
-  let lineItems = buildLineItems(plan, solutions, priceOpts);
-  if (active.id === "paddle") {
-    if (plan === "custom") throw new ValidationError("Custom plans are not available through Paddle checkout.");
-    lineItems = [{ priceId: paddlePriceIdFor(plan, billingInterval, extra.networkProfile), quantity: 1 }];
+  let dodoPlan = plan;
+  if (dodoPlan === "executive") {
+    dodoPlan = extra.networkProfile === "datacenter" ? "executive_big_office" : "executive_office";
   }
-
-  let subscriptionId = tenant.providerSubscriptionId;
-  if (active.id === "paddle" && !subscriptionId && tenant.providerCustomerId && active.findActiveSubscription) {
-    const existing = await active.findActiveSubscription(tenantId, { customerId: tenant.providerCustomerId });
-    if (existing) {
-      subscriptionId = existing.id;
-      await prisma.tenant.update({
-        where: { id: tenantId },
-        data: { providerSubscriptionId: existing.id },
-      });
-    }
+  if (plan === "custom") {
+    throw new ValidationError("Custom plans are not available through Dodo checkout.");
   }
-  if (active.id === "paddle" && subscriptionId && active.updateSubscription) {
+  const authorizedPrice = resolvePlanPrice(dodoPlan, billingInterval);
+  if (tenant.providerSubscriptionId && active.id === "dodo" && active.updateSubscription) {
     const updated = await active.updateSubscription({
-      subscriptionId,
-      plan,
-      planSolutions: solutions,
-      amountUsd,
-      lineItems,
-      customData: metadata,
+      subscriptionId: tenant.providerSubscriptionId,
+      plan: dodoPlan,
+      billingInterval,
+      effectiveAt: "next_billing_date",
     });
-    if (updated.status === "active" || updated.status === "trialing") {
-      const activated = await activatePlan(tenantId, plan, solutions, {
-        providerCustomerId: updated.customerId ?? tenant.providerCustomerId,
-        providerSubscriptionId: updated.id,
-        ...extra,
-      }, actorId);
-      return { ...activated, updatedSubscription: true };
+    if (updated.paymentLink) {
+      return {
+        requiresPayment: true,
+        provider: "dodo",
+        checkoutUrl: updated.paymentLink,
+        successUrl: `${APP_URL}/account/billing?checkout=success`,
+        cancelUrl: `${APP_URL}/account/billing?checkout=cancelled`,
+        sessionId: null,
+        amountUsd: authorizedPrice.amount / 100,
+        display: { local: authorizedPrice.amount / 100, currency: "USD" },
+        plan,
+        planName: planLabel(plan),
+      };
     }
-    throw new ValidationError(`Paddle did not confirm this subscription change (status: ${updated.status}). No second subscription was created.`);
+    return {
+      requiresPayment: false,
+      scheduledPlanChange: true,
+      provider: "dodo",
+      plan,
+      planName: planLabel(plan),
+      billingInterval,
+    };
   }
 
   const result = await active.createCheckout({
-    tenantId, plan, planSolutions: solutions,
-    amountUsd,
+    tenantId, plan: dodoPlan, planSolutions: solutions,
+    amountMinor: authorizedPrice.amount,
+    amountUsd: authorizedPrice.amount / 100,
     localAmount: shown.local,
     currency,
-    lineItems,
     customerId: tenant.providerCustomerId,
-    customerEmail: admin?.email ?? null,
-    customerName: [admin?.firstName, admin?.lastName].filter(Boolean).join(" ") || null,
+    customerEmail: customerInfo.email || admin?.email || null,
+    customerName: customerInfo.name || [admin?.firstName, admin?.lastName].filter(Boolean).join(" ") || null,
+    customerPhone: customerInfo.phone || null,
+    billingAddress,
     billingInterval,
     networkProfile: extra.networkProfile,
     metadata,
-    successUrl: SITE_URL === APP_URL ? `${APP_URL}/welcome` : `${APP_URL}/account/billing?checkout=success`,
-    cancelUrl: `${APP_URL}/account/billing?checkout=cancelled`,
-    checkoutPageUrl: `${SITE_URL}/checkout`,
   });
 
   // A provider that can't take money right now (nothing configured) activates
@@ -432,6 +386,72 @@ export const createPortalSession = async (tenantId) => {
   });
 };
 
+export const cancelSubscription = async (tenantId, { cancelAtNextBillingDate = true, reason, comment } = {}) => {
+  const tenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
+  if (!tenant?.providerSubscriptionId) throw new ValidationError("No active Dodo subscription exists");
+  const active = provider();
+  if (!active.cancelSubscription) throw new NotFoundError("Subscription cancellation is not supported");
+  const result = await active.cancelSubscription({
+    subscriptionId: tenant.providerSubscriptionId,
+    cancelAtNextBillingDate,
+    reason,
+    comment,
+  });
+  await auditPlanChange(tenantId, null, "Subscription cancellation requested");
+  notifyAdmins(tenantId, {
+    title: "Subscription cancellation requested",
+    body: cancelAtNextBillingDate
+      ? "The subscription will remain active until the end of the current billing period."
+      : "The subscription has been requested for immediate cancellation.",
+  });
+  return { success: true, result };
+};
+
+export const setSubscriptionPaused = async (tenantId, paused) => {
+  const tenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
+  if (!tenant?.providerSubscriptionId) throw new ValidationError("No active Dodo subscription exists");
+  const active = provider();
+  if (!active.pauseSubscription) throw new NotFoundError("Subscription pause/resume is not supported");
+  await active.pauseSubscription({ subscriptionId: tenant.providerSubscriptionId, paused });
+  await auditPlanChange(tenantId, null, paused ? "Subscription paused" : "Subscription resumed");
+  return { success: true, paused: !!paused };
+};
+
+export const getAdminRevenueMetrics = async () => {
+  const [activeSubscriptions, payments, recentCancelled] = await Promise.all([
+    prisma.billingSubscription.findMany({
+      where: { status: "active" },
+      select: { billingInterval: true, amount: true, currency: true, planId: true },
+    }),
+    prisma.billingPayment.findMany({
+      where: { status: "succeeded" },
+      select: { amount: true, currency: true, transactionDate: true },
+    }),
+    prisma.billingSubscription.count({
+      where: { status: "cancelled" },
+    }),
+  ]);
+  const mrrMinor = activeSubscriptions.reduce((sum, subscription) =>
+    sum + (subscription.billingInterval === "year"
+      ? Math.round(subscription.amount / 12)
+      : subscription.amount), 0);
+  const arrMinor = mrrMinor * 12;
+  const collectedMinor = payments.reduce((sum, payment) => sum + payment.amount, 0);
+  const byPlan = activeSubscriptions.reduce((result, subscription) => {
+    result[subscription.planId] = (result[subscription.planId] ?? 0) + 1;
+    return result;
+  }, {});
+  return {
+    currency: "USD",
+    activeSubscriptions: activeSubscriptions.length,
+    cancelledSubscriptions: recentCancelled,
+    collectedMinor,
+    mrrMinor,
+    arrMinor,
+    byPlan,
+  };
+};
+
 export const getInvoicePdf = async (tenantId, invoiceId) => {
   const tenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
   if (!tenant) throw new NotFoundError("Tenant not found");
@@ -461,79 +481,149 @@ export const handleWebhook = async (payload, headers) => {
   }
 
   const data = event.data ?? {};
-  const customData = data.customData ?? {};
-  const tenantId = customData.tenantId;
-  const customerId = data.customerId ?? null;
-  const subscriptionId = data.subscriptionId ?? null;
+  const metadata = data.metadata ?? data.customData ?? {};
+  const tenantId = metadata.tenantId ?? data.tenantId ?? null;
+  const customerId = data.customer_id ?? data.customerId ?? null;
+  const subscriptionId = data.subscription_id ?? data.subscriptionId ?? null;
+  const paymentId = data.payment_id ?? data.paymentId ?? null;
+  const dodoStatus = data.status ?? null;
 
-  if (event.eventType === "transaction.completed") {
-    if (tenantId && customData.plan) {
-      let solutions = [];
-      try {
-        const values = customData.planSolutions;
-        solutions = Array.isArray(values) ? values : JSON.parse(values ?? "[]");
-      } catch (err) {
-        throw Object.assign(new Error(`Invalid planSolutions in payment metadata: ${err.message}`), { status: 400 });
-      }
-      await activatePlan(tenantId, customData.plan, solutions, {
-        providerCustomerId: customerId,
-        providerSubscriptionId: subscriptionId,
+  const tenant = tenantId
+    ? await prisma.tenant.findUnique({ where: { id: tenantId } })
+    : customerId
+      ? await prisma.tenant.findFirst({ where: { providerCustomerId: customerId } })
+      : null;
+
+  if (!tenant) return { received: true, processed: false, reason: "tenant_not_found" };
+
+  if (customerId || subscriptionId) {
+    await prisma.tenant.update({
+      where: { id: tenant.id },
+      data: {
+        ...(customerId ? { providerCustomerId: customerId } : {}),
+        ...(subscriptionId ? { providerSubscriptionId: subscriptionId } : {}),
+      },
+    });
+  }
+
+  if (["payment.succeeded", "subscription.active", "subscription.renewed"].includes(event.eventType)) {
+    const plan = metadata.plan;
+    if (!plan) return { received: true, processed: false, reason: "missing_plan_metadata" };
+    const internalPlan = ["executive_office", "executive_big_office"].includes(plan) ? "executive" : plan;
+    const interval = metadata.billingInterval === "year" ? "year" : "month";
+    const authorized = resolvePlanPrice(plan, interval);
+
+    if (customerId) {
+      const customerUser = await prisma.user.findFirst({
+        where: { tenantId: tenant.id },
+        select: { id: true, email: true, firstName: true, lastName: true },
+      });
+      await prisma.billingCustomer.upsert({
+        where: { tenantId: tenant.id },
+        create: {
+          tenantId: tenant.id,
+          userId: customerUser?.id ?? null,
+          provider: "dodo",
+          providerCustomerId: customerId,
+          email: customerUser?.email ?? "",
+          name: [customerUser?.firstName, customerUser?.lastName].filter(Boolean).join(" ") || null,
+          billingAddress: {},
+        },
+        update: {
+          providerCustomerId: customerId,
+          provider: "dodo",
+          email: customerUser?.email ?? "",
+          name: [customerUser?.firstName, customerUser?.lastName].filter(Boolean).join(" ") || null,
+        },
       });
     }
-  } else if (event.eventType === "subscription.created" || event.eventType === "subscription.updated") {
-    const tenant = tenantId
-      ? await prisma.tenant.findUnique({ where: { id: tenantId } })
-      : customerId
-        ? await prisma.tenant.findFirst({ where: { providerCustomerId: customerId } })
-        : null;
-    if (tenant) {
-      const providerFields = {
-        providerCustomerId: customerId ?? tenant.providerCustomerId,
-        providerSubscriptionId: subscriptionId ?? data.id ?? tenant.providerSubscriptionId,
-      };
-      if (data.status === "canceled") {
-        await activatePlan(tenant.id, "standard", [], {
-          ...providerFields,
-          providerSubscriptionId: null,
-          providerPlanId: null,
-        });
-        notifyAdmins(tenant.id, {
-          title: "Subscription cancelled — plan set to Standard",
-          body: "Your paid period ended. Choose a plan in Billing to restore full access.",
-        });
-      } else {
-        const trialFields = data.status === "trialing" && data.nextBilledAt
-          ? { trialEndsAt: new Date(data.nextBilledAt) }
-          : {};
-        if (customData.plan && ["active", "trialing"].includes(data.status)) {
-          let solutions = [];
-          try {
-            const values = customData.planSolutions;
-            solutions = Array.isArray(values) ? values : JSON.parse(values ?? "[]");
-          } catch (err) {
-            throw Object.assign(new Error(`Invalid planSolutions in subscription metadata: ${err.message}`), { status: 400 });
-          }
-          await activatePlan(tenant.id, customData.plan, solutions, {
-            ...providerFields,
-            ...trialFields,
-          });
-        } else {
-          await prisma.tenant.update({
-            where: { id: tenant.id },
-            data: {
-              ...providerFields,
-              ...trialFields,
-            },
-          });
-        }
-        if (["past_due", "paused"].includes(data.status)) {
-          notifyAdmins(tenant.id, {
-            title: "Payment problem on your subscription",
-            body: "Your subscription needs attention. Open Billing to review payment options.",
-          });
-        }
-      }
+
+    if (subscriptionId) {
+      await prisma.billingSubscription.upsert({
+        where: { providerSubscriptionId: subscriptionId },
+        create: {
+          organizationId: tenant.id,
+          planId: internalPlan,
+          provider: "dodo",
+          providerSubscriptionId: subscriptionId,
+          status: "active",
+          billingInterval: interval,
+          currency: authorized.currency,
+          amount: authorized.amount,
+        },
+        update: {
+          planId: internalPlan,
+          status: "active",
+          billingInterval: interval,
+          currency: authorized.currency,
+          amount: authorized.amount,
+        },
+      });
     }
+
+    if (paymentId) {
+      await prisma.billingPayment.upsert({
+        where: { providerPaymentId: paymentId },
+        create: {
+          organizationId: tenant.id,
+          subscriptionId: subscriptionId ?? null,
+          provider: "dodo",
+          providerPaymentId: paymentId,
+          amount: authorized.amount,
+          currency: authorized.currency,
+          status: "succeeded",
+        },
+        update: {
+          organizationId: tenant.id,
+          subscriptionId: subscriptionId ?? null,
+          status: "succeeded",
+        },
+      });
+    }
+
+    await activatePlan(tenant.id, internalPlan, [], {
+      providerCustomerId: customerId,
+      providerSubscriptionId: subscriptionId,
+      ...(plan === "executive_office" ? { networkProfile: "office" } : {}),
+      ...(plan === "executive_big_office" ? { networkProfile: "datacenter" } : {}),
+    });
+  }
+
+  if (event.eventType === "subscription.cancelled") {
+    await prisma.tenant.update({
+      where: { id: tenant.id },
+      data: { providerSubscriptionId: null, providerPlanId: null },
+    });
+    notifyAdmins(tenant.id, {
+      title: "Subscription cancelled",
+      body: "The Dodo subscription cancellation was confirmed.",
+    });
+  }
+
+  if (["payment.failed", "subscription.failed", "subscription.on_hold", "subscription.past_due", "subscription.paused", "subscription.updated"].includes(event.eventType)) {
+    if (paymentId) {
+      await prisma.billingPayment.upsert({
+        where: { providerPaymentId: paymentId },
+        create: {
+          organizationId: tenant.id,
+          subscriptionId: subscriptionId ?? null,
+          provider: "dodo",
+          providerPaymentId: paymentId,
+          amount: 0,
+          currency: "USD",
+          status: dodoStatus ?? "failed",
+        },
+        update: {
+          organizationId: tenant.id,
+          subscriptionId: subscriptionId ?? null,
+          status: dodoStatus ?? "failed",
+        },
+      });
+    }
+    notifyAdmins(tenant.id, {
+      title: "Billing attention required",
+      body: `Dodo reported ${event.eventType}${dodoStatus ? ` (${dodoStatus})` : ""}${paymentId ? ` for payment ${paymentId}` : ""}.`,
+    });
   }
 
   return { received: true };

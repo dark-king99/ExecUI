@@ -12,16 +12,12 @@ import { account } from "../../services/api";
 import { useUser } from "../../context/UserContext";
 import MarketCard from "./MarketCard";
 import { aiLimitFor } from "../../lib/plans";
-import { initializePaddleClient, paddleConfigurationError } from "../../lib/paddle";
-import { domainArea, siteUrl } from "../../lib/domains";
 
 const STATUS_VARIANT = {
   active: "success", trialing: "success",
   past_due: "warning", paused: "warning", pending: "warning",
   none: "neutral", expired: "warning", canceled: "neutral",
 };
-
-const CHECKOUT_CONTEXT_KEY = "paddle-checkout-context";
 
 function invoiceDate(value) {
   return value ? new Date(value).toLocaleDateString() : "Date unavailable";
@@ -38,22 +34,6 @@ function isAdmin(u) {
   return u?.role === "enterprise_admin" || u?.role === "system_admin";
 }
 
-function paddleErrorMessage(error) {
-  if (error instanceof Error && error.message) return error.message;
-  if (typeof error === "string" && error.trim()) return error;
-  if (error && typeof error === "object") {
-    const details = [error.message, error.detail, error.error?.message, error.error?.detail]
-      .find((value) => typeof value === "string" && value.trim());
-    if (details) return details;
-    try {
-      const serialized = JSON.stringify(error);
-      if (serialized && serialized !== "{}") return serialized;
-    } catch {
-      // Some SDK error objects may contain circular references.
-    }
-  }
-  return "Paddle returned no error details. Check that the live client token and live price IDs belong to the same Paddle account.";
-}
 
 const TIER_STYLE = {
   starter:    { accent: "emerald", icon: Sprout,   badge: "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300" },
@@ -87,17 +67,11 @@ function planFeatures(plan) {
   return lines;
 }
 
-function planPriceId(plan, interval, networkProfile) {
-  const intervalPrice = plan.priceIds?.[interval];
-  return typeof intervalPrice === "string"
-    ? intervalPrice
-    : intervalPrice?.[networkProfile === "datacenter" ? "datacenter" : "office"] ?? null;
-}
 
 function PlanCard({
   plan, current, currentNetworkProfile = "office", onSelect, loading, canSelect,
   networkProfile = "office", onNetworkProfileChange, billingInterval = "month",
-  paddleMode = false, pricePreview = null, priceReady = true, currentBillingInterval = "month",
+  dodoMode = false, priceReady = true, currentBillingInterval = "month",
   selectionDisabledLabel = "Unavailable", trialing = false,
 }) {
   const s = TIER_STYLE[plan.id] ?? TIER_STYLE.standard;
@@ -112,12 +86,13 @@ function PlanCard({
   const quote = plan.quote ?? null;
   const listPrice = hasNetworkTiers && networkProfile === "datacenter" ? plan.networkDatacenterPrice : plan.price;
   const price = quote?.usd ?? listPrice;
+  const dodoPrice = dodoMode ? plan.prices?.[billingInterval]?.formatted : null;
   const discounted = quote && quote.usd !== quote.listUsd;
   const isCurrentPlan = plan.id === current;
   // "Current" only when the tier also matches, so switching Executive's tier is a real change.
   const isCurrent = isCurrentPlan
     && (!hasNetworkTiers || networkProfile === currentNetworkProfile)
-    && (!paddleMode || billingInterval === currentBillingInterval);
+    && (!dodoMode || billingInterval === currentBillingInterval);
   const canStartSubscription = isCurrent && trialing;
 
   return (
@@ -146,13 +121,13 @@ function PlanCard({
           <Icon size={12} /> {plan.name}
         </span>
         <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
-          {paddleMode
-            ? pricePreview?.formattedTotals?.total ?? "Price unavailable"
+          {dodoMode
+            ? dodoPrice ?? "Price unavailable"
             : <>${price.toLocaleString()}<span className="text-sm font-normal text-slate-500">/mo</span></>}
         </p>
-        {paddleMode ? (
+        {dodoMode ? (
           <p className="mt-0.5 text-xs text-slate-400">
-            {billingInterval === "year" ? "Billed yearly" : "Billed monthly"} · tax-inclusive Paddle total
+            {billingInterval === "year" ? "Billed yearly" : "Billed monthly"} · USD
           </p>
         ) : discounted && (
           <p className="mt-0.5 text-xs">
@@ -164,7 +139,7 @@ function PlanCard({
             </span>
           </p>
         )}
-        {!paddleMode && quote?.localFormatted && (
+        {!dodoMode && quote?.localFormatted && (
           /* Labelled every time it is shown: this is NOT the amount charged. */
           <p className="mt-0.5 text-xs text-slate-400"
              title={`Indicative, at rates from ${quote.ratesAsOf}. You are charged in USD.`}>
@@ -206,18 +181,18 @@ function PlanCard({
 
       <button
         onClick={() => (!isCurrent || canStartSubscription) && canSelect && onSelect(plan.id, [], undefined, hasNetworkTiers ? networkProfile : undefined, billingInterval)}
-        disabled={(isCurrent && !canStartSubscription) || loading || !canSelect || (paddleMode && !priceReady)}
+        disabled={(isCurrent && !canStartSubscription) || loading || !canSelect || (dodoMode && !priceReady)}
         className={`w-full py-2 rounded-lg text-sm font-medium transition ${
           isCurrent && !canStartSubscription
             ? "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 cursor-default"
-            : !canSelect || (paddleMode && !priceReady)
+            : !canSelect || (dodoMode && !priceReady)
             ? "border border-slate-200 dark:border-slate-700 text-slate-400 cursor-not-allowed"
             : plan.highlighted
             ? "bg-indigo-600 hover:bg-indigo-700 text-white"
             : "border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400"
         }`}
       >
-        {isCurrent && !canStartSubscription ? "Active" : !canSelect ? selectionDisabledLabel : paddleMode && !priceReady ? "Price unavailable" : loading ? "Opening checkout…" : canStartSubscription ? "Choose paid plan" : (isCurrentPlan && hasNetworkTiers) ? "Switch tier" : "Choose plan"}
+        {isCurrent && !canStartSubscription ? "Active" : !canSelect ? selectionDisabledLabel : dodoMode && !priceReady ? "Price unavailable" : loading ? "Opening checkout…" : canStartSubscription ? "Choose paid plan" : (isCurrentPlan && hasNetworkTiers) ? "Switch tier" : "Choose plan"}
       </button>
     </div>
   );
@@ -350,43 +325,15 @@ export default function Billing() {
   const plans   = useMemo(() => catalogData?.plans ?? [], [catalogData?.plans]);
   const custom  = catalogData?.custom ?? { id: "custom", unitPrice: 49, minUnits: 8, industryPrice: 100 };
   const catalog = catalogData?.catalog ?? { crm: [], marketing: [], services: [], industries: [] };
-  const paddleMode = catalogData?.provider?.id === "paddle";
-  const paddleBackendConfigured = catalogData?.provider?.configured === true;
-  const paddleBackendError = paddleMode && catalogData?.provider && !paddleBackendConfigured
-    ? "Paddle backend configuration does not match its environment. For production, set PADDLE_ENV=production with a Live pdl_live_ server API key, then restart the backend."
+  const dodoMode = catalogData?.provider?.id === "dodo";
+  const dodoBackendConfigured = catalogData?.provider?.configured === true;
+  const dodoBackendError = dodoMode && catalogData?.provider && !dodoBackendConfigured
+    ? "Dodo billing is not configured. Set a matching test/live API key and environment on the backend."
     : "";
-  const [paddle, setPaddle] = useState(null);
-  const [paddleInitError, setPaddleInitError] = useState("");
-  const [pricePreviews, setPricePreviews] = useState({});
-  const [pricePreviewError, setPricePreviewError] = useState("");
   const [billingInterval, setBillingInterval] = useState("month");
   const currentNetworkProfile = billing?.networkProfile ?? "office";
   const [networkProfile, setNetworkProfile] = useState(null);
   const selectedNetworkProfile = networkProfile ?? currentNetworkProfile;
-  const countryCode = catalogData?.countryCode;
-  const priceTargets = useMemo(() => plans.map((plan) => ({
-    planId: plan.id,
-    priceId: planPriceId(plan, billingInterval, selectedNetworkProfile),
-  })), [plans, billingInterval, selectedNetworkProfile]);
-  const pricePreviewScope = `${countryCode ?? "auto"}:${billingInterval}:${selectedNetworkProfile}:${priceTargets.map(({ priceId }) => priceId ?? "-").join(",")}`;
-  const activePricePreviewError = pricePreviewError?.scope === pricePreviewScope ? pricePreviewError.message : "";
-  const missingPaddlePrice = paddleMode && priceTargets.some(({ priceId }) => !priceId);
-  const availablePriceTargets = useMemo(() => priceTargets.filter(({ priceId }) => priceId), [priceTargets]);
-  const pricePreviewLoading = paddleMode
-    && !!paddle
-    && paddleBackendConfigured
-    && availablePriceTargets.length > 0
-    && availablePriceTargets.some(({ priceId }) => !pricePreviews[`${countryCode ?? "auto"}:${priceId}`])
-    && !activePricePreviewError;
-
-  useEffect(() => {
-    if (!paddleMode) return undefined;
-    let cancelled = false;
-    initializePaddleClient(billing?.paddleCustomerId)
-      .then((instance) => { if (!cancelled) setPaddle(instance); })
-      .catch((error) => { if (!cancelled) setPaddleInitError(error.message); });
-    return () => { cancelled = true; };
-  }, [paddleMode, billing?.paddleCustomerId]);
 
   const currentPlan = billing && ["active", "trialing", "past_due", "paused"].includes(billing.status)
     ? billing.plan
@@ -400,85 +347,30 @@ export default function Billing() {
       ? "Loading billing…"
       : billingError || !billing
         ? "Billing unavailable"
-        : paddleMode && !paddle
-          ? "Paddle unavailable"
+        : dodoMode && !dodoBackendConfigured
+          ? "Dodo billing unavailable"
           : "Unavailable";
-
-  useEffect(() => {
-    if (!paddleMode || !paddle || !paddleBackendConfigured) return undefined;
-    let cancelled = false;
-    Promise.all(availablePriceTargets.map(async ({ planId, priceId }) => {
-      const request = { items: [{ priceId, quantity: 1 }] };
-      if (countryCode) request.address = { countryCode };
-      const preview = await paddle.PricePreview(request);
-      const lineItem = preview.data.details.lineItems[0];
-      if (!lineItem?.formattedTotals?.total) {
-        throw new Error(`Paddle did not return a formatted total for ${planId}.`);
-      }
-      const actualInterval = lineItem.price.billingCycle?.interval;
-      if (actualInterval !== billingInterval) {
-        throw new Error(`The configured ${planId} price is ${actualInterval ?? "non-recurring"}, not ${billingInterval}.`);
-      }
-      return [`${countryCode ?? "auto"}:${priceId}`, { ...lineItem, priceId }];
-    })).then((entries) => {
-      if (!cancelled) {
-        setPricePreviews((previous) => ({ ...previous, ...Object.fromEntries(entries) }));
-      }
-    }).catch((error) => {
-      if (!cancelled) {
-        console.error("Paddle PricePreview failed", error);
-        setPricePreviewError({
-          scope: pricePreviewScope,
-          message: `Paddle could not load localized prices: ${paddleErrorMessage(error)}`,
-        });
-      }
-    });
-    return () => { cancelled = true; };
-  }, [paddleMode, paddle, paddleBackendConfigured, availablePriceTargets, countryCode, billingInterval, pricePreviewScope]);
 
   const { data: invoicesData, error: invoicesError } = useApi(
     () => (billingEnabled ? account.billing.invoices() : Promise.resolve([])), [billingEnabled]
   );
   const invoices = invoicesData ?? [];
+  const { data: adminMetrics } = useApi(
+    () => me?.role === "system_admin" ? account.billing.adminMetrics() : Promise.resolve(null),
+    [me?.role],
+  );
 
   const selectMut = useMutation(
     ({ plan, customSolutions, industry, networkProfile, billingInterval }) =>
       account.billing.select({ plan, customSolutions, industry, networkProfile, billingInterval }),
     {
       onSuccess: (data) => {
-        if (data.requiresPayment && data.provider === "paddle" && data.sessionId && domainArea() === "app") {
-          // Checkout only runs on the website (the one domain approved with
-          // Paddle); it sends the browser back here when it's done.
-          window.location.assign(siteUrl(`/checkout?${new URLSearchParams({ _ptxn: data.sessionId, return: "billing" })}`));
-          return;
-        }
-        if (data.requiresPayment && data.provider === "paddle" && data.sessionId) {
-          if (!paddle) {
-            toast({ message: paddleConfigurationError() ?? "Paddle checkout is still loading. Please try again.", type: "error" });
-            return;
-          }
-          try {
-            paddle.Checkout.open({
-              transactionId: data.sessionId,
-              ...(me?.email ? { customer: { email: me.email } } : {}),
-              settings: {
-                displayMode: "overlay",
-                variant: "one-page",
-                successUrl: `${window.location.origin}/welcome`,
-              },
-            });
-          } catch (error) {
-            toast({ message: `Could not open Paddle checkout: ${error.message}`, type: "error" });
-          }
+        if (data.scheduledPlanChange) {
+          toast({ message: "Plan change scheduled for the next billing date.", type: "success" });
+          refetchBilling();
           return;
         }
         if (data.requiresPayment && data.checkoutUrl) {
-          sessionStorage.setItem(CHECKOUT_CONTEXT_KEY, JSON.stringify({
-            successUrl: data.successUrl,
-            cancelUrl: data.cancelUrl,
-            plan: data.plan,
-          }));
-          toast({ message: "Redirecting to secure checkout…", type: "info" });
           window.location.href = data.checkoutUrl;
           return;
         }
@@ -509,58 +401,58 @@ export default function Billing() {
     onError: (e) => toast({ message: e.message, type: "error" }),
   });
 
-  // Poll while Paddle's asynchronous webhook activates the selected plan.
+  const cancelMut = useMutation(
+    () => account.billing.cancel({ cancelAtNextBillingDate: true, reason: "cancelled_by_customer" }),
+    {
+      onSuccess: () => {
+        toast({ message: "Cancellation requested. The subscription remains active until its paid period ends.", type: "success" });
+        refetchBilling();
+      },
+      onError: (e) => toast({ message: e.message, type: "error" }),
+    },
+  );
+
+  // Poll while Dodo's asynchronous webhook activates the selected plan.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const checkout = params.get("checkout");
     if (!checkout) return;
-    let cancelled = false;
     if (checkout === "success") {
       toast({ message: "Payment received — your plan is being activated.", type: "success" });
-      const context = (() => {
-        try { return JSON.parse(sessionStorage.getItem(CHECKOUT_CONTEXT_KEY) || "{}"); }
-        catch { return {}; }
-      })();
       const delays = [1000, 2000, 3000, 5000, 8000, 12000, 15000, 15000];
       const refreshUntilActive = async () => {
-        let refreshError = null;
         for (const delay of delays) {
           await new Promise((resolve) => setTimeout(resolve, delay));
-          if (cancelled) return;
           try {
             const latest = await account.billing.get();
-            refreshError = null;
             refetchBilling();
-            if (["active", "trialing"].includes(latest.status) && (!context.plan || latest.plan === context.plan)) {
+            if (["active", "trialing"].includes(latest.status)) {
               updateUser({ plan: latest.plan, planSolutions: latest.customSolutions ?? [] });
-              sessionStorage.removeItem(CHECKOUT_CONTEXT_KEY);
               return;
             }
-          } catch (error) {
-            refreshError = error;
-          }
+          } catch { /* retry on webhook or network lag */ }
         }
-        if (!cancelled) {
-          toast({
-            message: refreshError
-              ? `Payment status could not be refreshed: ${refreshError.message}`
-              : "Payment is still processing. Billing will update when the provider confirms it.",
-            type: refreshError ? "warning" : "info",
-          });
-          refetchBilling();
-        }
+        toast({ message: "Payment is processing. Billing will update when Dodo confirms it.", type: "info" });
       };
       refreshUntilActive();
     } else if (checkout === "cancelled") {
-      sessionStorage.removeItem(CHECKOUT_CONTEXT_KEY);
       toast({ message: "Checkout cancelled — no changes were made.", type: "info" });
     }
     window.history.replaceState({}, "", "/account/billing");
-    return () => { cancelled = true; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleSelect = (plan, customSolutions = [], industry, netProfile, selectedInterval = billingInterval) =>
+  const handleSelect = (plan, customSolutions = [], industry, netProfile, selectedInterval = billingInterval) => {
+    if (dodoMode && plan !== "custom") {
+      const query = new URLSearchParams({
+        plan,
+        interval: selectedInterval,
+        ...(netProfile ? { network: netProfile } : {}),
+      });
+      window.location.assign(`/checkout?${query.toString()}`);
+      return;
+    }
     selectMut.mutate({ plan, customSolutions, industry, networkProfile: netProfile, billingInterval: selectedInterval });
+  };
 
   const activeModules = useMemo(
     () => (currentPlan ? billing?.entitlements?.sections ?? [] : []).filter((s) => MODULE_META[s]),
@@ -589,13 +481,22 @@ export default function Billing() {
                 <Tag size={12} /> Free during early access
               </span>
             ) : (admin && billing?.subscription && billing?.provider?.capabilities?.customerPortal) ? (
-              <button
-                onClick={() => portalMut.mutate()}
-                disabled={portalMut.loading}
-                className="flex items-center gap-2 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm px-4 py-2 rounded-lg hover:border-indigo-400 transition"
-              >
-                <ExternalLink size={14} /> {portalMut.loading ? "Opening…" : "Manage subscription"}
-              </button>
+              <>
+                <button
+                  onClick={() => portalMut.mutate()}
+                  disabled={portalMut.loading}
+                  className="flex items-center gap-2 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-sm px-4 py-2 rounded-lg hover:border-indigo-400 transition"
+                >
+                  <ExternalLink size={14} /> {portalMut.loading ? "Opening…" : "Manage subscription"}
+                </button>
+                <button
+                  onClick={() => cancelMut.mutate()}
+                  disabled={cancelMut.loading}
+                  className="text-sm px-4 py-2 rounded-lg border border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300"
+                >
+                  {cancelMut.loading ? "Cancelling…" : "Cancel at period end"}
+                </button>
+              </>
             ) : null}
           </div>
         }
@@ -606,14 +507,14 @@ export default function Billing() {
           <p className="font-semibold">Your {billing.trialDurationDays === 30 ? "1-month" : `${billing.trialDurationDays ?? 14}-day`} trial is active</p>
           <p className="mt-1 text-cyan-800 dark:text-cyan-200">
             Workspace access is available through {new Date(billing.trialEndsAt).toLocaleDateString()}.
-            Choose a plan to open Paddle checkout and continue after your trial.
+            Choose a plan to open secure Dodo checkout and continue after your trial.
           </p>
         </div>
       )}
       {billing?.status === "subscription_required" && (
         <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-4 text-sm text-cyan-900 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-100" role="alert">
           <p className="font-semibold">Finish subscribing to open your workspace</p>
-          <p className="mt-1 text-cyan-800 dark:text-cyan-200">Choose your plan and complete Paddle checkout. Your free trial runs inside the subscription, so nothing is charged today.</p>
+          <p className="mt-1 text-cyan-800 dark:text-cyan-200">Choose your plan and complete Dodo Payments checkout.</p>
         </div>
       )}
       {billing?.status === "expired" && (
@@ -624,12 +525,12 @@ export default function Billing() {
       )}
       {new URLSearchParams(window.location.search).get("checkout") === "success" && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-100" role="status">
-          Checkout complete. Paddle confirms the subscription in a moment — refresh this page if your plan hasn't updated yet.
+          Checkout complete. Dodo confirms the subscription in a moment — refresh this page if your plan hasn't updated yet.
         </div>
       )}
       {new URLSearchParams(window.location.search).get("onboarding") === "1" && (
         <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-          Select a plan below to start your subscription. Paddle checkout opens after you choose.
+          Select a plan below to start your subscription. ExecUI checkout opens after you choose.
         </div>
       )}
 
@@ -696,7 +597,7 @@ export default function Billing() {
                 </div>
                 <p className="text-sm text-slate-500 dark:text-slate-400">
                   {currentPlan
-                    ? paddleMode ? "Subscription billing is managed by Paddle" : `$${billing.price.toLocaleString()}/month`
+                    ? dodoMode ? "Subscription billing is managed by Dodo Payments" : `$${billing.price.toLocaleString()}/month`
                     : billing.status === "expired" ? "Trial ended" : "Select a plan to get started"}
                   {billing?.status === "trialing" && billing.trialEndsAt && (
                     <span className="text-cyan-700 dark:text-cyan-300">
@@ -750,16 +651,37 @@ export default function Billing() {
         </CardBody>
       </Card>
 
+      {me?.role === "system_admin" && adminMetrics && (
+        <Card>
+          <CardHeader title="Subscription revenue" subtitle="Collected and normalized recurring revenue" />
+          <CardBody>
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {[
+                ["Collected", `$${(adminMetrics.collectedMinor / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}`],
+                ["MRR", `$${(adminMetrics.mrrMinor / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}`],
+                ["ARR", `$${(adminMetrics.arrMinor / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}`],
+                ["Active subscriptions", adminMetrics.activeSubscriptions],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+                  <p className="text-xs text-slate-500">{label}</p>
+                  <p className="mt-1 text-xl font-semibold">{value}</p>
+                </div>
+              ))}
+            </div>
+          </CardBody>
+        </Card>
+      )}
+
       {/* Where this org sits in the price book — shown above the tiers, because
           it is what makes the numbers below make sense. */}
-      {admin && !paddleMode && <MarketCard />}
+      {admin && !dodoMode && <MarketCard />}
 
       {/* Plan tiers. Five columns now that Starter exists, so the grid steps to
           5 at xl rather than wrapping one card onto its own row. */}
       <div>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300">Available plans</h3>
-          {paddleMode && (
+          {dodoMode && (
             <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5" aria-label="Billing interval">
               {[["month", "Monthly"], ["year", "Yearly"]].map(([interval, label]) => (
                 <button
@@ -779,18 +701,13 @@ export default function Billing() {
             </div>
           )}
         </div>
-        {paddleMode && (paddleInitError || paddleBackendError || activePricePreviewError || missingPaddlePrice) && (
+        {dodoBackendError && (
           <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200" role="alert">
-            {paddleInitError || paddleBackendError || activePricePreviewError || "Configure monthly and yearly Paddle price IDs for all tiers in the backend environment."}
+            {dodoBackendError}
           </p>
-        )}
-        {paddleMode && pricePreviewLoading && (
-          <p className="mb-3 text-xs text-slate-500 dark:text-slate-400" role="status">Loading country-localized Paddle prices…</p>
         )}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4">
           {plans.map((p) => {
-            const priceId = planPriceId(p, billingInterval, selectedNetworkProfile);
-            const preview = priceId ? pricePreviews[`${countryCode ?? "auto"}:${priceId}`] : null;
             return (
               <PlanCard
                 key={p.id}
@@ -802,13 +719,12 @@ export default function Billing() {
                 onSelect={handleSelect}
                 loading={selectMut.loading}
                 billingInterval={billingInterval}
-                paddleMode={paddleMode}
-                pricePreview={preview ?? null}
-                priceReady={!paddleMode || (paddleBackendConfigured && !!paddle && !!preview)}
+                dodoMode={dodoMode}
+                priceReady={dodoBackendConfigured && !!p.name}
                 currentBillingInterval={billing?.subscription?.billingInterval ?? billing?.interval ?? "month"}
                 trialing={billing?.status === "trialing"}
                 selectionDisabledLabel={selectionDisabledLabel}
-                canSelect={admin && !billingLoading && !billingError && !!billing && (!paddleMode || (paddleBackendConfigured && !!paddle))}
+                canSelect={admin && !billingLoading && !billingError && !!billing && (!dodoMode || dodoBackendConfigured)}
               />
             );
           })}
@@ -816,7 +732,7 @@ export default function Billing() {
       </div>
 
       {/* Custom builder */}
-      {!paddleMode && <CustomBuilder
+      {!dodoMode && <CustomBuilder
         custom={custom}
         catalog={catalog}
         current={currentPlan}

@@ -129,7 +129,7 @@ const HOW_IT_WORKS = [
   },
   {
     icon: CreditCard, step: "03", title: "Pick the plan that fits",
-    text: "Choose from five tiers, including two Executive profiles. View Paddle's localized totals and subscribe from Billing. Your plan caps what the org can reach; departments shape it per person.",
+    text: "Choose from six subscription tiers and monthly or yearly billing. ExecUI presents a complete checkout and Dodo Payments processes the subscription securely.",
   },
 ];
 

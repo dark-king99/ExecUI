@@ -5,7 +5,7 @@
 #
 #  Resources (top-to-bottom):
 #    1. Namespace
-#    2. Secret          – DATABASE_URL, JWT/SECRETS keys, Paddle, Resend, AI
+#    2. Secret          – DATABASE_URL, JWT/SECRETS keys, Dodo, Resend, AI
 #    3. ConfigMap       – non-sensitive runtime config
 #    4. PostgreSQL      – StatefulSet + Service (postgres-svc :5432) + PVC
 #    5. StorageClass    – EKS Auto Mode EBS gp3, used by both PVCs
@@ -20,12 +20,9 @@
 #      generate keys with `openssl rand -hex 32`).
 #    • Replace image references with your registry paths. Build them with:
 #        docker build -t <registry>/execui-backend:TAG  backend/
-#        docker build --build-arg VITE_PADDLE_ENV=production \
-#          --build-arg VITE_PADDLE_CLIENT_TOKEN=<live_client_token> \
-#          -t <registry>/execui-frontend:TAG frontend/
-#      VITE values are embedded in the static bundle at build time. The client
-#      token is public; never pass PADDLE_API_KEY or webhook secrets to frontend.
-#    • Paddle webhook endpoint to register:
+#        docker build -t <registry>/execui-frontend:TAG frontend/
+#      Dodo credentials stay server-side; the frontend never receives API secrets.
+#    • Dodo webhook endpoint to register:
 #        POST https://<your-host>/api/account/billing/webhook
 #
 #  Apply:
@@ -68,10 +65,9 @@ stringData:
   JWT_SECRET: "REPLACE_ME_LONG_RANDOM"
   # Dedicated AES-256 key for the outbound-integration secret store.
   SECRETS_KEY: "REPLACE_ME_LONG_RANDOM"
-  # Replace both with credentials from the Paddle Live account before enabling
-  # live billing. Keep the API key server-side only.
-  PADDLE_API_KEY: "pdl_live_REPLACE_ME"
-  PADDLE_WEBHOOK_SECRET: "REPLACE_ME"
+  # Replace both with credentials from the Dodo account before enabling live billing.
+  DODO_PAYMENTS_API_KEY: "REPLACE_ME"
+  DODO_PAYMENTS_WEBHOOK_KEY: "REPLACE_ME"
   # Resend — leave empty and outbound email is logged as "skipped".
   RESEND_API_KEY: ""
   RESEND_FROM: ""
@@ -93,22 +89,24 @@ data:
   LOG_LEVEL: "info"
   # Object storage path inside the pod (backed by the uploads PVC).
   STORAGE_DIR: "/data/uploads"
-  PAYMENT_PROVIDER: "paddle"
-  PADDLE_ENV: "production"
+  PAYMENT_PROVIDER: "dodo"
+  DODO_PAYMENTS_ENVIRONMENT: "live_mode"
+  DODO_PAYMENTS_SUCCESS_URL: "https://execui.example.com/welcome"
+  DODO_PAYMENTS_CANCEL_URL: "https://execui.example.com/account/billing?checkout=cancelled"
   # Replace with the approved public HTTPS domain serving the frontend.
   FRONTEND_URL: "https://execui.example.com"
-  PADDLE_PRICE_STARTER_MONTH: "pri_REPLACE_ME"
-  PADDLE_PRICE_STARTER_YEAR: "pri_REPLACE_ME"
-  PADDLE_PRICE_STANDARD_MONTH: "pri_REPLACE_ME"
-  PADDLE_PRICE_STANDARD_YEAR: "pri_REPLACE_ME"
-  PADDLE_PRICE_PREMIUM_MONTH: "pri_REPLACE_ME"
-  PADDLE_PRICE_PREMIUM_YEAR: "pri_REPLACE_ME"
-  PADDLE_PRICE_ENTERPRISE_MONTH: "pri_REPLACE_ME"
-  PADDLE_PRICE_ENTERPRISE_YEAR: "pri_REPLACE_ME"
-  PADDLE_PRICE_EXECUTIVE_SMALL_OFFICE_MONTH: "pri_REPLACE_ME"
-  PADDLE_PRICE_EXECUTIVE_SMALL_OFFICE_YEAR: "pri_REPLACE_ME"
-  PADDLE_PRICE_EXECUTIVE_ENTERPRISE_MONTH: "pri_REPLACE_ME"
-  PADDLE_PRICE_EXECUTIVE_ENTERPRISE_YEAR: "pri_REPLACE_ME"
+  DODO_PRODUCT_STARTER_MONTH: "pdt_REPLACE_ME"
+  DODO_PRODUCT_STARTER_YEAR: "pdt_REPLACE_ME"
+  DODO_PRODUCT_STANDARD_MONTH: "pdt_REPLACE_ME"
+  DODO_PRODUCT_STANDARD_YEAR: "pdt_REPLACE_ME"
+  DODO_PRODUCT_PREMIUM_MONTH: "pdt_REPLACE_ME"
+  DODO_PRODUCT_PREMIUM_YEAR: "pdt_REPLACE_ME"
+  DODO_PRODUCT_ENTERPRISE_MONTH: "pdt_REPLACE_ME"
+  DODO_PRODUCT_ENTERPRISE_YEAR: "pdt_REPLACE_ME"
+  DODO_PRODUCT_EXECUTIVE_SMALL_OFFICE_MONTH: "pdt_REPLACE_ME"
+  DODO_PRODUCT_EXECUTIVE_SMALL_OFFICE_YEAR: "pdt_REPLACE_ME"
+  DODO_PRODUCT_EXECUTIVE_BIG_OFFICE_MONTH: "pdt_REPLACE_ME"
+  DODO_PRODUCT_EXECUTIVE_BIG_OFFICE_YEAR: "pdt_REPLACE_ME"
   # AI assist — provider-agnostic, OpenAI-compatible. Defaults to Groq's free
   # tier. Only used when AI_API_KEY (in the Secret above) is set; otherwise the
   # app returns deterministic template responses at no cost. Per-plan monthly

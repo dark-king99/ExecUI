@@ -15,7 +15,7 @@ export function trialDurationLabel(planId = "starter") {
   return trialDurationDays(planId) === 30 ? "one-month" : `${trialDurationDays(planId)}-day`;
 }
 
-export function paddleTrialPeriodForPlan(planId = "starter") {
+export function providerTrialPeriodForPlan(planId = "starter") {
   return trialDurationDays(planId) === 30
     ? { interval: "month", frequency: 1 }
     : { interval: "day", frequency: 14 };
@@ -41,19 +41,18 @@ export function trialPeriodDays(period) {
   return days ? days * period.frequency : null;
 }
 
-export function hasPaddleTrialPeriod(period, planId = "starter") {
-  const expected = paddleTrialPeriodForPlan(planId);
+export function hasProviderTrialPeriod(period, planId = "starter") {
+  const expected = providerTrialPeriodForPlan(planId);
   return period?.interval === expected.interval && period?.frequency === expected.frequency;
 }
 
 /**
  * May this tenant use the workspace?
  *
- * A new enterprise subscribes through Paddle checkout before entering — the
- * free trial runs inside that subscription, so nothing is charged today, but
- * the workspace opens only once Paddle has confirmed it.
+ * A new enterprise subscribes through Dodo checkout before entering — the
+ * workspace opens only once Dodo has confirmed the subscription.
  *   - no trialEndsAt: created before billing was switched on → keeps access
- *   - providerPlanId === plan: Paddle confirmed the current plan (trialing or paid)
+ *   - providerPlanId === plan: Dodo confirmed the current plan (trialing or paid)
  *   - an existing subscriber changing plan keeps access until the trial ends
  */
 export function hasPlanAccess(tenant, now = new Date()) {

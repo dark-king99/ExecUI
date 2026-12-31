@@ -375,8 +375,8 @@ export default function App() {
     return () => window.removeEventListener("trial:expired", handleTrialExpired);
   }, [navigate]);
 
-  // The enterprise hasn't finished Paddle checkout: admins are taken to Billing
-  // to subscribe (the workspace opens once Paddle confirms). Other members can't
+  // The enterprise hasn't finished Dodo checkout: admins are taken to Billing
+  // to subscribe (the workspace opens once Dodo confirms). Other members can't
   // subscribe for the organization, so they just see the API's explanation.
   useEffect(() => {
     function handleSubscriptionRequired() {

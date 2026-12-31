@@ -60,7 +60,7 @@ export async function requireTrialAccess(req, res, next) {
     const reason = await tenantBlockReason(req.user.tenantId);
     if (!reason) return next();
     return res.status(403).json(reason === "SUBSCRIPTION_REQUIRED"
-      ? { message: "Finish subscribing through Paddle checkout to open your workspace. Nothing is charged during the free trial.", code: "SUBSCRIPTION_REQUIRED" }
+      ? { message: "Complete your Dodo subscription checkout to open your workspace.", code: "SUBSCRIPTION_REQUIRED" }
       : { message: "Your free trial has ended. Choose a plan in Billing to restore workspace access.", code: "TRIAL_EXPIRED" });
   } catch (err) {
     next(err);
