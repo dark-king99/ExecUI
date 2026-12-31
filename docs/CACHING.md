@@ -45,10 +45,10 @@ With one server, memory alone works and is slightly faster. Redis is needed once
 2. Change the nameservers at your domain registrar to the two Cloudflare gives you.
 3. Under **SSL/TLS**, choose **Full (strict)**. *Flexible* causes a redirect loop.
 4. Once Railway shows each domain as active, switch `executiveui.com`, `www` and `app` to **Proxied** (orange cloud). Leave email records as **DNS only**.
-5. Leave these off: **Rocket Loader** (it can break Paddle checkout) and any **Cache Everything** rule (it could show one person's page to another). If you use **Bot Fight Mode**, check that Paddle's webhook still arrives.
+5. Leave these off: **Rocket Loader** (it can interfere with checkout) and any **Cache Everything** rule (it could show one person's page to another). If you use **Bot Fight Mode**, allow Dodo's webhook delivery.
 6. Reload a page twice. In the browser's network panel, files under `/assets/` should show `cf-cache-status: HIT`.
 
-The default caching level is right: Cloudflare keeps files by type and follows the headers below. The app recognizes Cloudflare's addresses and reads the visitor's real address from behind them, which rate limits and Paddle's webhook check rely on. If Cloudflare changes its [published ranges](https://www.cloudflare.com/ips/), update `backend/src/lib/httpCaching.js`.
+The default caching level is right: Cloudflare keeps files by type and follows the headers below. the app recognizes Cloudflare's addresses and reads the visitor's real address from behind them, which is required by its rate limiting. If Cloudflare changes its [published ranges](https://www.cloudflare.com/ips/), update `backend/src/lib/httpCaching.js`.
 
 Optional: customer help centres are the same for every visitor and allow one minute of caching, but Cloudflare doesn't keep JSON by default. To include them, add a **Cache Rule** for paths starting `/api/portal/`: *Eligible for cache*, with Edge TTL *Use cache-control header if present, bypass cache if not*.
 

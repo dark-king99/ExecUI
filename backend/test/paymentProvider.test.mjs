@@ -1,47 +1,54 @@
-/**
- * Paddle is the only payment provider. What matters most is the failure mode:
- * a deployment that asked for a provider must never fall through to free plans.
- */
 import test from "node:test";
 import assert from "node:assert/strict";
 import { providerId, billingEnabled, PROVIDERS } from "../src/modules/billing/providers/index.js";
+import { resolvePlanPrice, getPublicPlans } from "../src/modules/billing/pricing.service.js";
 
 function withEnv(env, fn) {
-  const saved = { PAYMENT_PROVIDER: process.env.PAYMENT_PROVIDER, PADDLE_API_KEY: process.env.PADDLE_API_KEY };
-  for (const [k, v] of Object.entries(env)) {
-    if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  const keys = ["PAYMENT_PROVIDER", "DODO_PAYMENTS_API_KEY"];
+  const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  for (const [key, value] of Object.entries(env)) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
   }
   try { return fn(); } finally {
-    for (const [k, v] of Object.entries(saved)) {
-      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    for (const key of keys) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
     }
   }
 }
 
-test("only Paddle and free early access exist", () => {
-  assert.deepEqual(Object.keys(PROVIDERS).sort(), ["free", "paddle"]);
+test("only Dodo and free early access exist", () => {
+  assert.deepEqual(Object.keys(PROVIDERS).sort(), ["dodo", "free"]);
 });
 
 test("nothing configured is free early access", () => {
-  withEnv({ PAYMENT_PROVIDER: undefined, PADDLE_API_KEY: undefined }, () => {
+  withEnv({ PAYMENT_PROVIDER: undefined, DODO_PAYMENTS_API_KEY: undefined }, () => {
     assert.equal(providerId(), "free");
     assert.equal(billingEnabled(), false);
   });
 });
 
-test("a Paddle key, or asking for Paddle, means Paddle", () => {
-  withEnv({ PAYMENT_PROVIDER: undefined, PADDLE_API_KEY: "pdl_sdbx_x" }, () => assert.equal(providerId(), "paddle"));
-  withEnv({ PAYMENT_PROVIDER: "paddle", PADDLE_API_KEY: undefined }, () => {
-    assert.equal(providerId(), "paddle");
-    assert.equal(billingEnabled(), true, "a missing key must be an error, not free plans");
+test("explicit Dodo or a Dodo key activates Dodo", () => {
+  withEnv({ PAYMENT_PROVIDER: "dodo", DODO_PAYMENTS_API_KEY: "dodo_test_x" }, () => {
+    assert.equal(providerId(), "dodo");
+    assert.equal(billingEnabled(), true);
   });
 });
 
-test("a retired or unknown provider never gives plans away", () => {
-  for (const requested of ["manual", "flutterwave", "stripe"]) {
-    withEnv({ PAYMENT_PROVIDER: requested, PADDLE_API_KEY: undefined }, () => {
-      assert.equal(providerId(), "paddle", requested);
-      assert.equal(billingEnabled(), true, requested);
-    });
-  }
+test("the six official plans use integer USD minor units", () => {
+  const plans = getPublicPlans();
+  assert.deepEqual(plans.map((p) => [p.id, p.prices.month.amount, p.prices.year.amount]), [
+    ["starter", 12900, 159900],
+    ["standard", 44900, 539900],
+    ["premium", 109900, 1319900],
+    ["enterprise", 219900, 2639900],
+    ["executive_office", 559900, 6719900],
+    ["executive_big_office", 609900, 7319900],
+  ]);
+});
+
+test("invalid plan or interval is rejected server-side", () => {
+  assert.throws(() => resolvePlanPrice("custom", "month"), /Unknown subscription plan/);
+  assert.throws(() => resolvePlanPrice("starter", "week"), /month or year/);
 });

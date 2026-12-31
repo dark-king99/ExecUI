@@ -1,8 +1,8 @@
 /**
  * Payment providers.
  *
- * Paddle is the payment provider. The adapter interface stays so the billing
- * service doesn't need to know Paddle's API, and so "nothing configured" can be
+ * Dodo is the payment provider. The adapter interface stays so the billing
+ * service doesn't need to know Dodo's API, and so "nothing configured" can be
  * a provider of its own (free early access) rather than a special case.
  * Providers differ in what they can actually do, and pretending otherwise
  * produces a UI full of buttons that fail. So an adapter DECLARES its
@@ -19,14 +19,14 @@
  * error — it is a fact about that market, and the caller renders accordingly.
  */
 import { log } from "../../../lib/logger.js";
-import paddleProvider from "./paddle.provider.js";
+import dodoProvider from "./dodo.provider.js";
 
 /**
  * No payment provider configured: free early access.
  *
  * Choosing a plan activates it immediately. This is how a deployment runs
  * before a merchant account exists, and how local development works without
- * Paddle keys. It is never chosen silently in place of a provider someone
+ * Dodo keys. It is never chosen silently in place of a provider someone
  * asked for — see providerId().
  */
 const freeProvider = {
@@ -46,27 +46,26 @@ const freeProvider = {
 };
 
 export const PROVIDERS = {
-  paddle: paddleProvider,
+  dodo: dodoProvider,
   free: freeProvider,
 };
 
 /**
  * Which provider is in force.
  *
- * Paddle is the only payment provider. With no Paddle key and no explicit
- * choice, plans are free (early access). Any other explicit value — including
- * the retired "manual" and "flutterwave" — resolves to Paddle, so a deployment
- * that meant to collect money fails loudly with a Paddle configuration error
- * instead of quietly giving plans away.
+ * Dodo is the only payment provider. With no Dodo key and no explicit choice,
+ * plans remain on free early access. An explicit Dodo configuration never
+ * silently falls back to free plans when credentials are missing.
  */
 export function providerId() {
   const explicit = process.env.PAYMENT_PROVIDER?.trim().toLowerCase();
   if (explicit === "free") return "free";
-  if (explicit && explicit !== "paddle") {
-    log.warn("payment_provider_unsupported", { requested: explicit, using: "paddle" });
-    return "paddle";
+  if (explicit === "dodo") return "dodo";
+  if (explicit && explicit !== "dodo") {
+    log.warn("payment_provider_unsupported", { requested: explicit, using: "dodo" });
+    return "dodo";
   }
-  if (explicit === "paddle" || process.env.PADDLE_API_KEY?.trim()) return "paddle";
+  if (process.env.DODO_PAYMENTS_API_KEY?.trim()) return "dodo";
   return "free";
 }
 
@@ -78,7 +77,7 @@ export const supports = (capability) => !!provider().capabilities?.[capability];
 /**
  * Is money actually being collected? False only in free early access.
  */
-export const billingEnabled = () => provider().id === "paddle";
+export const billingEnabled = () => provider().id === "dodo";
 
 /** What the admin UI shows about payment configuration. */
 export function providerInfo() {

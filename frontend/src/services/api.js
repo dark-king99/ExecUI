@@ -1347,6 +1347,9 @@ export const account = {
     submitRefundRequest: (data)  => post('/account/billing/refund-requests', data),
     updateRefundRequest: (id, data) => patch(`/account/billing/refund-requests/${encodeURIComponent(id)}`, data),
     portal:          (data)      => post('/account/billing/portal', data),
+    cancel:          (data)      => post('/account/billing/cancel', data),
+    pause:           (paused)    => post('/account/billing/pause', { paused }),
+    adminMetrics:    ()          => get('/account/billing/admin-metrics'),
   },
   auditLogs: {
     list: (params) => get('/account/audit-logs', params),

@@ -1,12 +1,11 @@
 /**
  * Two-domain deployment.
  *
- *   VITE_SITE_ORIGIN=https://executiveui.com       Home, enterprise sign-up, Paddle checkout
+ *   VITE_SITE_ORIGIN=https://executiveui.com       Home and enterprise sign-up
  *   VITE_APP_ORIGIN=https://app.executiveui.com    sign-in and the workspace
  *
- * Paddle checkout always opens on the website, so only that one domain needs
- * Paddle approval. The workspace's Billing page sends people there to pay and
- * Paddle brings them back.
+ * ExecUI checkout may render on either site or app host; Dodo's secure hosted
+ * payment page is opened only after ExecUI creates a server-side session.
  *
  * The same build serves both hostnames and decides what to show from the one
  * it's on. When the two aren't set (local development, single-domain hosting)

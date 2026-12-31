@@ -8,7 +8,7 @@ Read from Railway and the code on 22 December 2026. Nothing was changed.
 Visitors ─ Cloudflare DNS ─ Railway edge (TLS, CDN)
                               │
                               ▼
-                     ExecUI (1 copy, iad)  ── Resend, Paddle, AI provider, Google, Slack, Zoom, PostHog
+                     ExecUI (1 copy, iad)  ── Resend, Dodo Payments, AI provider, Google, Slack, Zoom, PostHog
                         │            │
                         ▼            ▼
               PostgreSQL 18.7     Redis 8.2

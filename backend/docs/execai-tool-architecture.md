@@ -123,14 +123,14 @@ under `frontend/src/apps/`.
 - **Calendar**: find availability and draft meeting invitations.
 - **Payment-provider support**: only through a dedicated, server-side billing
   service with seller-level credentials; never expose a seller account's
-  Paddle/Dodo MCP credentials to tenant users.
+  Dodo MCP credentials to tenant users.
 
 Do not connect a generic database MCP server to production. Prefer registered
 ExecUI tools so tenant filters, row/field permissions, auditing, and plan
 entitlements stay enforced. Third-party MCP connections require an explicit
 server URL, authentication strategy, per-tool allowlist, data-sharing review,
 timeouts, and audit/redaction behavior. None is inferred from this repository's
-Paddle support tooling.
+Dodo support tooling.
 
 ## Why automation is not yet application-wide
 

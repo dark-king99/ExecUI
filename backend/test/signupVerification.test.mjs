@@ -120,7 +120,7 @@ test("enterprise sign-up end to end", { skip: !HAS_DB && "DATABASE_URL not set" 
     assert.ok(await bcrypt.compare("correct horse 9", u.passwordHash), "the password chosen at sign-up works");
     assert.equal(await tenants(company), 1);
 
-    // The workspace stays closed until Paddle confirms the subscription; Billing stays open.
+    // The workspace stays closed until Dodo confirms the subscription; Billing stays open.
     const { billingEnabled } = await import("../src/modules/billing/providers/index.js");
     const authed = (path) => original(`http://127.0.0.1:${server.address().port}/api${path}`, { headers: { Authorization: `Bearer ${ok.data.token}` } });
     if (billingEnabled()) {
@@ -130,9 +130,9 @@ test("enterprise sign-up end to end", { skip: !HAS_DB && "DATABASE_URL not set" 
       const bill = await authed("/account/billing");
       assert.equal(bill.status, 200);
       assert.equal((await bill.json()).status, "subscription_required");
-      // Paddle's subscription.created (trialing) webhook sets these.
+      // Dodo's subscription.active/renewed webhook sets these.
       await runUnscoped(() => prisma.tenant.update({ where: { id: u.tenantId }, data: { providerPlanId: "starter", plan: "starter", providerSubscriptionId: `sub_${stamp}` } }));
-      assert.equal((await authed("/notifications")).status, 200, "the workspace opens once Paddle confirms");
+      assert.equal((await authed("/notifications")).status, 200, "the workspace opens once Dodo confirms");
     }
 
     assert.equal((await post("/signup/verify", { email: addr("ann"), code })).status, 410, "a code works once");

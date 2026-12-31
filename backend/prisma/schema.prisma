@@ -128,6 +128,11 @@ model Tenant {
   scimTokens              ScimToken[]
   ssoLoginRequests        SsoLoginRequest[]
   settings                TenantSetting[]
+  billingCustomer         BillingCustomer?
+  billingSubscriptions    BillingSubscription[]
+  billingPayments         BillingPayment[]
+  billingInvoices         BillingInvoice[]
+  billingAuditLogs        BillingAuditLog[]
 
   // ── Scheduled deletion ────────────────────────────────────────────────────
   // Removing an organization is staged, never immediate: an admin requests it,
@@ -477,7 +482,7 @@ model RefundRequest {
   details               String
   status                String    @default("submitted")
   adminNote             String?
-  paddleRefundReference String?
+  providerRefundReference String?
   reviewedById          String?
   resolvedAt            DateTime?
   createdAt             DateTime  @default(now())
@@ -1294,6 +1299,105 @@ model Attachment {
   createdAt    DateTime @default(now())
 
   @@index([tenantId, entityType, entityId])
+}
+
+model BillingCustomer {
+  id                 String   @id @default(uuid())
+  tenantId           String   @unique
+  userId             String?
+  provider           String
+  providerCustomerId String
+  email              String
+  name               String?
+  billingAddress     Json     @default("{}")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([provider, providerCustomerId])
+}
+
+model BillingSubscription {
+  id                      String    @id @default(uuid())
+  organizationId          String
+  billingCustomerId       String?
+  planId                  String
+  priceId                 String?
+  provider                String
+  providerSubscriptionId  String    @unique
+  status                  String
+  billingInterval         String
+  currency                String    @default("USD")
+  amount                  Int
+  startDate               DateTime?
+  currentPeriodStart      DateTime?
+  currentPeriodEnd        DateTime?
+  nextBillingDate         DateTime?
+  cancelledAt             DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  organization Tenant @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status])
+  @@index([provider, providerSubscriptionId])
+}
+
+model BillingPayment {
+  id                 String   @id @default(uuid())
+  organizationId     String
+  subscriptionId     String?
+  provider           String
+  providerPaymentId  String   @unique
+  amount             Int
+  currency           String   @default("USD")
+  status             String
+  paymentMethod      String?
+  transactionDate    DateTime @default(now())
+  createdAt          DateTime @default(now())
+
+  organization Tenant @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status, transactionDate])
+}
+
+model BillingInvoice {
+  id             String    @id @default(uuid())
+  organizationId String
+  subscriptionId String?
+  provider       String
+  providerInvoiceId String? @unique
+  invoiceNumber  String
+  amount         Int
+  currency       String    @default("USD")
+  taxAmount      Int       @default(0)
+  status         String
+  issueDate      DateTime  @default(now())
+  dueDate        DateTime?
+  paidAt         DateTime?
+  pdfUrl         String?
+  createdAt      DateTime  @default(now())
+
+  organization Tenant @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, invoiceNumber])
+  @@index([organizationId, status])
+}
+
+model BillingAuditLog {
+  id             String   @id @default(uuid())
+  organizationId String
+  actorId        String?
+  action         String
+  previousValue  Json?
+  newValue       Json?
+  metadata       Json     @default("{}")
+  createdAt      DateTime @default(now())
+
+  organization Tenant @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
 }
 
 // Processed payment webhook event ids — makes webhook handling idempotent.

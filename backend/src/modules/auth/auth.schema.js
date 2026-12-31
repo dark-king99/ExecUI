@@ -57,6 +57,18 @@ export const selectPlanSchema = z.object({
   // Executive's network tier — "office" (base) or "datacenter" (enterprise price).
   networkProfile: z.enum(["office", "datacenter"]).optional(),
   billingInterval: z.enum(["month", "year"]).optional(),
+  customerInfo: z.object({
+    email: z.string().email().optional(),
+    name: z.string().trim().max(120).optional(),
+    phone: z.string().trim().max(40).optional(),
+  }).optional(),
+  billingAddress: z.object({
+    country: z.string().length(2).optional(),
+    city: z.string().trim().max(100).optional(),
+    state: z.string().trim().max(100).optional(),
+    street: z.string().trim().max(200).optional(),
+    zipcode: z.string().trim().max(20).optional(),
+  }).optional(),
 });
 
 export const refundRequestSchema = z.object({
@@ -67,7 +79,7 @@ export const refundRequestSchema = z.object({
 export const refundRequestUpdateSchema = z.object({
   status: z.enum(["submitted", "under_review", "needs_information", "approved", "declined", "refunded"]),
   adminNote: z.string().trim().max(2000).optional(),
-  paddleRefundReference: z.string().trim().max(120).optional(),
+  providerRefundReference: z.string().trim().max(120).optional(),
 });
 
 export const inviteSchema = z.object({
