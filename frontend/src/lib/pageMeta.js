@@ -9,7 +9,7 @@ export const DEFAULT_TITLE = "ExecUI";
 
 export const PAGE_META = {
   "/": {
-    title: "ExecUI (Executive UI): business software for every department",
+    title: "Executive UI (ExecUI): business software for every department",
     description: "ExecUI, short for Executive UI, brings CRM, marketing automation, network operations, business services and analytics together under one login.",
   },
   "/signup": {
